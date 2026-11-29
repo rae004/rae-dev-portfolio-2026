@@ -90,6 +90,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 - **Resume Items**: `/wp/v2/resume` (with employment dates)
 - **Software Projects**: `/wp/v2/software-projects`
 - **Media Projects**: `/wp/v2/media-projects`
+- **📷 Photo Collections**: `/wp/v2/photo-collections` (lean: title, cover, photo_count; `?slug=`) and `/wp/v2/photo-collections/<id>/photos` (paginated, totals in the body)
 - **Skills**: `/wp/v2/skills` (with categories and grouping)
 - **Blog Posts**: `/wp/v2/posts`
 - **🔗 Social Links**: `/wp/v2/social-links` (configurable social media links) ✅
@@ -238,6 +239,17 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **Theme Mapping**: Maps 13 DaisyUI dark themes to Google's dark theme, others to light
 - **Performance**: Seamless theme switching without page reloads or visual glitches
 - **Robust Error Handling**: Graceful fallbacks and comprehensive logging for debugging
+
+### 📷 Photos (built, hidden in production until launch)
+- **What**: `/photos` (theme cover tiles) and `/photos/$collectionSlug` (justified wall, load-more on scroll, lightbox). Plan and launch checklist: `documentation/photos_page_plan.md`.
+- **Flag**: `FEATURES.photos` in `frontend/src/config/features.ts` is `!isProduction`: on for local and dev, off for prod. Launch = set it to `true`.
+- **WordPress**: `photo-collection` post type (title, featured image = cover, `menu_order` = theme order; `show_in_rest` false like the others). Photos picked with `RAE_Media_Gallery_Meta_Box`, which is registered twice (media projects use `_media_project_gallery`, collections use `_photo_collection_photos`) and submits the ordered IDs as ONE comma-separated field to stay under PHP `max_input_vars`.
+- **API**: `class-rae-photo-collections-api.php`. The collection response never includes the photo list; photos come a page at a time.
+- **Upload privacy**: `RAE_Upload_Privacy` + `RAE_Image_Metadata_Stripper` strip EXIF/XMP/IPTC (GPS included) from every uploaded JPEG/WebP/PNG by rewriting the container, not re-encoding (instances have GD only, no Imagick). Orientation and ICC profile are kept. HEIC/HEIF/TIFF uploads are refused.
+- **Frontend**: `components/photos/` (`PhotoWall`, `PhotoImage`, `Reveal`, `CollectionTile`), `utils/photoUtils.ts` (`layoutJustifiedRows` is pure and unit tested), shared `components/Lightbox.tsx`. All motion is behind Tailwind `motion-safe:`.
+- **Sample data**: `wordpress/scripts/seed.sh [local|dev] photos` (generated placeholder images; `... photos reset` removes them; refused for prod).
+- **Tests**: `php wordpress/scripts/test-strip-image-metadata.php` (standalone, in CI); frontend tests mock `useElementWidth` because jsdom does no layout, and use `src/test/intersectionObserverMock.ts`.
+- **Gotchas**: local Docker WordPress offloads uploads to the DEV media bucket; dev's own media offload is not configured (issue #262); port 5173 may be taken by another local app, so check before assuming the dev server is this project.
 
 ### Environment Management ✅ Complete
 - **Three Environments**: Local (localhost:8080), Development (api-dev.rae-dev.com), Production (api.rae-dev.com)

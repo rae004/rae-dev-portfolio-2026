@@ -215,7 +215,9 @@ const HomePage: React.FC = () => {
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto text-center'>
             <h2 className='text-3xl font-bold mb-8'>Explore My Work</h2>
-            <div className='grid md:grid-cols-2 lg:grid-cols-4 gap-4'>
+            {/* Flex rather than a fixed-column grid so the row stays centred
+                whether or not the Photos link is present. */}
+            <div className='flex flex-wrap justify-center gap-4'>
               <Link to='/resume' className='btn btn-outline btn-lg'>
                 Resume
               </Link>
@@ -225,6 +227,11 @@ const HomePage: React.FC = () => {
               <Link to='/media' className='btn btn-outline btn-lg'>
                 Media Projects
               </Link>
+              {FEATURES.photos && (
+                <Link to='/photos' className='btn btn-outline btn-lg'>
+                  Photos
+                </Link>
+              )}
               <Link to='/contact' className='btn btn-outline btn-lg'>
                 Contact
               </Link>

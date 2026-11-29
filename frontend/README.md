@@ -32,19 +32,26 @@ src/
   components/
     ReCaptchaGate.tsx        # Site-wide reCAPTCHA gate (page_view verification + theme observer)
     SocialLinks.tsx          # Connect-with-me block, conditional on configured links
+    Lightbox.tsx             # Accessible modal image viewer (media gallery + Photos)
+    photos/                  # Photos pages: CollectionTile, PhotoWall, PhotoImage, Reveal
     icons/                   # Reusable SVG icon components
     ui/                      # LoadingSpinner and other shared UI primitives
     ...                      # Navigation, ThemeSwitcher, Skill/Resume/Media/Software cards
   hooks/
     useWordPress.ts          # TanStack Query hooks for all WordPress data
     useReCaptchaForm.ts      # Form-submission reCAPTCHA token helper
+    useInView.ts             # One-off "has scrolled into view" (reveals)
+    useElementWidth.ts       # Element width via ResizeObserver (photo wall layout)
   services/wordpress.ts      # WordPress API service layer
   utils/
     recaptcha.ts             # Script loader, theme detection, badge cleanup, executeReCaptcha
     mediaProjectUtils.ts, softwareProjectUtils.ts, skillMatching.ts, themeDebug.ts
+    photoUtils.ts            # srcset, alt-text fallback, justified-row layout
   styles/
     index.css, recaptcha.css # Tailwind entry + reCAPTCHA badge theme overrides
   types/wordpress.ts         # WordPress API TypeScript types
+  config/features.ts         # Feature flags (blog, photos)
+  test/                      # Shared test fixtures and mocks (router, IntersectionObserver)
 ```
 
 ## Environment configuration
