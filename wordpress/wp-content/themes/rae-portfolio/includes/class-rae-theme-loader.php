@@ -55,11 +55,13 @@ class RAE_Theme_Loader {
 		// Load theme setup and utilities first
 		$this->load_file( $includes_path . 'theme/class-rae-theme-setup.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-cors-handler.php' );
+		$this->load_file( $includes_path . 'theme/class-rae-upload-privacy.php' );
 
 		// Load utilities
 		$this->load_file( $includes_path . 'utilities/class-rae-date-formatter.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-meta-utilities.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-related-skill-provider.php' );
+		$this->load_file( $includes_path . 'utilities/class-rae-image-metadata-stripper.php' );
 
 		// Load post types
 		$this->load_file( $includes_path . 'post-types/class-rae-resume-post-type.php' );
@@ -117,6 +119,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_CORS_Handler' ) ) {
 			new RAE_CORS_Handler();
+		}
+
+		if ( class_exists( 'RAE_Upload_Privacy' ) ) {
+			new RAE_Upload_Privacy();
 		}
 
 		// Post types

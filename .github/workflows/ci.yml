@@ -121,6 +121,24 @@ jobs:
         working-directory: ./wordpress/wp-content/themes/rae-portfolio
         run: composer run phpcs
 
+  # Standalone PHP tests for theme code that has no WordPress dependency.
+  wordpress-theme-tests:
+    name: WordPress theme tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          extensions: gd, exif
+          coverage: none
+
+      # Removing GPS and other metadata from uploaded photos.
+      - name: Image metadata stripper
+        run: php wordpress/scripts/test-strip-image-metadata.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:
@@ -136,7 +154,7 @@ jobs:
           coverage: none
 
       - name: ShellCheck
-        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh
+        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh
 
       - name: Run the deploy script tests
         run: bash wordpress/scripts/test-deploy-theme.sh
