@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, CloseIcon, SearchIcon } from './icons'
+import React, { useState } from 'react'
+import { ChevronLeft, ChevronRight, SearchIcon } from './icons'
+import Lightbox from './Lightbox'
 import type { GalleryImage } from '../types/wordpress'
 
 interface MediaProjectGalleryProps {
@@ -20,67 +21,16 @@ const MediaProjectGallery: React.FC<MediaProjectGalleryProps> = ({
   const startIndex = (currentPage - 1) * imagesPerPage
   const currentImages = images.slice(startIndex, startIndex + imagesPerPage)
 
-  const lightboxTitleId = useId()
-  const dialogRef = useRef<HTMLDivElement | null>(null)
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
   // The thumbnail that opened the lightbox, so focus can return to it on close
-  const triggerRef = useRef<HTMLElement | null>(null)
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
 
-  const isLightboxOpen = selectedImage !== null
-
-  // Move keyboard focus into the lightbox when it opens
-  useEffect(() => {
-    if (isLightboxOpen) {
-      closeButtonRef.current?.focus()
-    }
-  }, [isLightboxOpen])
-
-  const openLightbox = (index: number, trigger: HTMLElement) => {
-    triggerRef.current = trigger
+  const openLightbox = (index: number, opener: HTMLElement) => {
+    setTrigger(opener)
     setSelectedImage(startIndex + index)
   }
 
   const closeLightbox = () => {
     setSelectedImage(null)
-    triggerRef.current?.focus()
-    triggerRef.current = null
-  }
-
-  const navigateLightbox = (direction: 'prev' | 'next') => {
-    if (selectedImage === null) return
-
-    if (direction === 'prev') {
-      setSelectedImage(selectedImage > 0 ? selectedImage - 1 : images.length - 1)
-    } else {
-      setSelectedImage(selectedImage < images.length - 1 ? selectedImage + 1 : 0)
-    }
-  }
-
-  const handleLightboxKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      closeLightbox()
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      navigateLightbox('prev')
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      navigateLightbox('next')
-    } else if (event.key === 'Tab') {
-      // Keep Tab inside the lightbox while it covers the page
-      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>('button')
-      if (!focusable || focusable.length === 0) return
-
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
   }
 
   if (images.length === 0) {
@@ -167,66 +117,14 @@ const MediaProjectGallery: React.FC<MediaProjectGalleryProps> = ({
         </div>
       </div>
 
-      {/* Lightbox Modal */}
       {selectedImage !== null && (
-        <div className='modal modal-open' onKeyDown={handleLightboxKeyDown}>
-          <div
-            ref={dialogRef}
-            role='dialog'
-            aria-modal='true'
-            aria-labelledby={lightboxTitleId}
-            className='modal-box max-w-6xl w-full h-full max-h-screen p-4'
-          >
-            <div className='flex justify-between items-center mb-4'>
-              {/* aria-live announces the new position as the visitor steps through */}
-              <h3 id={lightboxTitleId} className='text-lg font-semibold' aria-live='polite'>
-                Image {selectedImage + 1} of {images.length}
-              </h3>
-              <button
-                ref={closeButtonRef}
-                type='button'
-                className='btn btn-sm btn-circle'
-                onClick={closeLightbox}
-                aria-label='Close image viewer'
-              >
-                <CloseIcon size='sm' />
-              </button>
-            </div>
-
-            <div className='relative flex justify-center items-center h-full'>
-              <button
-                type='button'
-                className='btn btn-circle btn-primary absolute left-4 z-10'
-                onClick={() => navigateLightbox('prev')}
-                aria-label='Previous image'
-              >
-                <ChevronLeft size='md' />
-              </button>
-
-              <img
-                src={images[selectedImage].url}
-                alt={images[selectedImage].alt}
-                className='max-w-full max-h-full object-contain'
-              />
-
-              <button
-                type='button'
-                className='btn btn-circle btn-primary absolute right-4 z-10'
-                onClick={() => navigateLightbox('next')}
-                aria-label='Next image'
-              >
-                <ChevronRight size='md' />
-              </button>
-            </div>
-
-            {images[selectedImage].caption && (
-              <div className='mt-4 text-center'>
-                <p className='text-base-content/70'>{images[selectedImage].caption}</p>
-              </div>
-            )}
-          </div>
-          <div className='modal-backdrop' onClick={closeLightbox}></div>
-        </div>
+        <Lightbox
+          images={images}
+          index={selectedImage}
+          onIndexChange={setSelectedImage}
+          onClose={closeLightbox}
+          returnFocusTo={trigger}
+        />
       )}
     </div>
   )
