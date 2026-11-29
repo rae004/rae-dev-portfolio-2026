@@ -1,13 +1,24 @@
 <?php
 /**
- * Media Project Gallery Meta Box
+ * Media Gallery Meta Box
  *
- * Lets an editor attach an ordered set of media-library images to a media
- * project. Stored as attachment IDs in `_media_project_gallery`; the REST API
- * resolves them to URLs via RAE_Media_Gallery_Meta_Box::get_gallery().
+ * Lets an editor attach an ordered set of media-library images to a post.
+ * Used twice, each with its own post type and meta key:
  *
- * The featured image is deliberately separate: it is the album artwork shown
- * at the top of the project page, while the gallery holds everything else.
+ * - Media projects: the project gallery, stored in `_media_project_gallery`.
+ *   The featured image is deliberately separate: it is the album artwork
+ *   shown at the top of the project page, while the gallery holds everything
+ *   else.
+ * - Photo collections: the theme's photos, stored in
+ *   `_photo_collection_photos`. The featured image is the theme's cover.
+ *
+ * Both store a list of attachment IDs in display order. The REST API resolves
+ * them with RAE_Media_Gallery_Meta_Box::get_gallery() and get_gallery_ids().
+ *
+ * The edit screen submits the whole list as one comma-separated field rather
+ * than one field per image, so a collection of several hundred photos does
+ * not run into PHP's max_input_vars limit (1000 by default), which would
+ * otherwise silently drop the images past the limit on save.
  *
  * @package RAE_Portfolio
  * @since 1.9.0
@@ -18,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Media Project Gallery Meta Box
+ * Media Gallery Meta Box
  *
  * @package RAE_Portfolio
  * @since 1.9.0
@@ -26,14 +37,50 @@ if ( ! defined( 'ABSPATH' ) ) {
 class RAE_Media_Gallery_Meta_Box {
 
 	/**
-	 * Post meta key holding the ordered attachment IDs.
+	 * Post meta key holding a media project's ordered gallery attachment IDs.
 	 */
 	public const META_KEY = '_media_project_gallery';
 
 	/**
-	 * Initialize the meta box.
+	 * Post meta key holding a photo collection's ordered attachment IDs.
 	 */
-	public function __construct() {
+	public const PHOTO_COLLECTION_META_KEY = '_photo_collection_photos';
+
+	/**
+	 * Where this instance appears and what it calls things.
+	 *
+	 * Keys: post_type, storage_key (the post meta key), box_id, field,
+	 * title, empty_text, picker_title, picker_button, description.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $config;
+
+	/**
+	 * Initialize the meta box.
+	 *
+	 * With no arguments it is the media project gallery, as it has always
+	 * been. Pass a config to put the same picker on another post type.
+	 *
+	 * @param array<string, string> $config Overrides for the defaults below.
+	 */
+	public function __construct( array $config = array() ) {
+		$this->config = wp_parse_args(
+			$config,
+			array(
+				'post_type'     => 'media-project',
+				'storage_key'   => self::META_KEY,
+				'box_id'        => 'rae_media_project_gallery',
+				'field'         => 'media_project_gallery',
+				'title'         => 'Project Gallery',
+				'empty_text'    => 'No gallery images yet.',
+				'picker_title'  => 'Add gallery images',
+				'picker_button' => 'Add to gallery',
+				'description'   => 'Images shown in the project gallery, in this order. Drag to reorder. '
+					. 'The featured image (album artwork) is set separately in the sidebar and is not repeated here.',
+			)
+		);
+
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ) );
 		add_action( 'save_post', array( $this, 'save_meta_data' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_scripts' ) );
@@ -44,14 +91,15 @@ class RAE_Media_Gallery_Meta_Box {
 	 *
 	 * Attachments that have since been deleted (or are not images) are skipped.
 	 *
-	 * @param int $post_id The post ID.
+	 * @param int    $post_id  The post ID.
+	 * @param string $meta_key Meta key holding the IDs. Defaults to the media project gallery.
 	 *
 	 * @return array<int, array{id: int, url: string, thumbnail_url: string, alt: string, caption: string, width: int, height: int}>
 	 */
-	public static function get_gallery( int $post_id ): array {
+	public static function get_gallery( int $post_id, string $meta_key = self::META_KEY ): array {
 		$images = array();
 
-		foreach ( self::get_gallery_ids( $post_id ) as $attachment_id ) {
+		foreach ( self::get_gallery_ids( $post_id, $meta_key ) as $attachment_id ) {
 			$full = wp_get_attachment_image_src( $attachment_id, 'full' );
 			if ( ! $full ) {
 				continue;
@@ -76,12 +124,13 @@ class RAE_Media_Gallery_Meta_Box {
 	/**
 	 * Read the stored attachment IDs as a clean list of positive integers.
 	 *
-	 * @param int $post_id The post ID.
+	 * @param int    $post_id  The post ID.
+	 * @param string $meta_key Meta key holding the IDs. Defaults to the media project gallery.
 	 *
 	 * @return int[]
 	 */
-	public static function get_gallery_ids( int $post_id ): array {
-		$raw = get_post_meta( $post_id, self::META_KEY, true );
+	public static function get_gallery_ids( int $post_id, string $meta_key = self::META_KEY ): array {
+		$raw = get_post_meta( $post_id, $meta_key, true );
 
 		return self::sanitize_ids( is_array( $raw ) ? $raw : array() );
 	}
@@ -94,27 +143,32 @@ class RAE_Media_Gallery_Meta_Box {
 	 * @return int[]
 	 */
 	private static function sanitize_ids( array $ids ): array {
-		$clean = array();
-
+		// Normalise first: positive integers, first occurrence wins.
+		$unique = array();
 		foreach ( $ids as $id ) {
 			$id = absint( $id );
-			if ( $id > 0 && ! in_array( $id, $clean, true ) && wp_attachment_is_image( $id ) ) {
-				$clean[] = $id;
+			if ( $id > 0 ) {
+				$unique[ $id ] = true;
 			}
 		}
+		$unique = array_keys( $unique );
 
-		return $clean;
+		// Load every attachment and its meta in two queries, so checking a
+		// collection of several hundred photos does not issue one query each.
+		_prime_post_caches( $unique, false, true );
+
+		return array_values( array_filter( $unique, 'wp_attachment_is_image' ) );
 	}
 
 	/**
-	 * Register the meta box on media projects.
+	 * Register the meta box on this instance's post type.
 	 */
 	public function add_meta_box(): void {
 		add_meta_box(
-			'rae_media_project_gallery',
-			'Project Gallery',
+			$this->config['box_id'],
+			$this->config['title'],
 			array( $this, 'meta_box_callback' ),
-			'media-project',
+			$this->config['post_type'],
 			'normal',
 			'default'
 		);
@@ -131,7 +185,7 @@ class RAE_Media_Gallery_Meta_Box {
 		}
 
 		$screen = get_current_screen();
-		if ( ! $screen || 'media-project' !== $screen->post_type ) {
+		if ( ! $screen || $this->config['post_type'] !== $screen->post_type ) {
 			return;
 		}
 
@@ -148,31 +202,41 @@ class RAE_Media_Gallery_Meta_Box {
 	 */
 	public function meta_box_callback( WP_Post $post ): void {
 		wp_nonce_field( 'rae_media_gallery_nonce', 'rae_media_gallery_nonce_field' );
-		$ids = self::get_gallery_ids( $post->ID );
+		$ids = self::get_gallery_ids( $post->ID, $this->config['storage_key'] );
 		?>
-		<div id="rae-media-gallery" class="rae-media-gallery">
+		<div
+			id="rae-media-gallery"
+			class="rae-media-gallery"
+			data-picker-title="<?php echo esc_attr( $this->config['picker_title'] ); ?>"
+			data-picker-button="<?php echo esc_attr( $this->config['picker_button'] ); ?>"
+		>
+			<input
+				type="hidden"
+				class="rae-media-gallery__ids"
+				name="<?php echo esc_attr( $this->config['field'] . '_ids' ); ?>"
+				value="<?php echo esc_attr( implode( ',', $ids ) ); ?>"
+			/>
 			<ul class="rae-media-gallery__list">
 				<?php foreach ( $ids as $attachment_id ) : ?>
 					<?php $this->render_item( $attachment_id ); ?>
 				<?php endforeach; ?>
 			</ul>
 			<p class="rae-media-gallery__empty" <?php echo $ids ? 'hidden' : ''; ?>>
-				No gallery images yet.
+				<?php echo esc_html( $this->config['empty_text'] ); ?>
 			</p>
 			<p>
 				<button type="button" class="button" id="rae-media-gallery-add">+ Add images</button>
 			</p>
 			<p class="description">
-				Images shown in the project gallery, in this order. Drag to reorder. The
-				featured image (album artwork) is set separately in the sidebar and is not
-				repeated here.
+				<?php echo esc_html( $this->config['description'] ); ?>
 			</p>
 		</div>
 		<?php
 	}
 
 	/**
-	 * Render one gallery thumbnail with its hidden ID field.
+	 * Render one gallery thumbnail. Its ID lives in data-id; the order of the
+	 * items is written to the single hidden IDs field by the script.
 	 *
 	 * @param int $attachment_id The attachment ID.
 	 */
@@ -184,7 +248,6 @@ class RAE_Media_Gallery_Meta_Box {
 		?>
 		<li class="rae-media-gallery__item" data-id="<?php echo esc_attr( (string) $attachment_id ); ?>">
 			<img src="<?php echo esc_url( $thumb[0] ); ?>" alt="" />
-			<input type="hidden" name="media_project_gallery[]" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
 			<button type="button" class="rae-media-gallery__remove" aria-label="Remove image">
 				<span class="dashicons dashicons-no-alt"></span>
 			</button>
@@ -193,7 +256,8 @@ class RAE_Media_Gallery_Meta_Box {
 	}
 
 	/**
-	 * Save the gallery. An empty or missing list clears the meta.
+	 * Save the gallery from the comma-separated IDs field. An empty list
+	 * clears the meta; a request without the field changes nothing.
 	 *
 	 * @param int $post_id The post ID.
 	 */
@@ -211,19 +275,24 @@ class RAE_Media_Gallery_Meta_Box {
 			return;
 		}
 
-		if ( 'media-project' !== get_post_type( $post_id ) ) {
+		if ( get_post_type( $post_id ) !== $this->config['post_type'] ) {
 			return;
 		}
 
-		$ids = array();
-		if ( isset( $_POST['media_project_gallery'] ) && is_array( $_POST['media_project_gallery'] ) ) {
-			$ids = self::sanitize_ids( array_map( 'absint', wp_unslash( $_POST['media_project_gallery'] ) ) );
+		// Two instances share the nonce, so only act on a request that carries
+		// this instance's own field; otherwise leave the stored list alone.
+		$ids_field = $this->config['field'] . '_ids';
+		if ( ! isset( $_POST[ $ids_field ] ) ) {
+			return;
 		}
 
+		$raw = sanitize_text_field( wp_unslash( $_POST[ $ids_field ] ) );
+		$ids = self::sanitize_ids( array_map( 'absint', explode( ',', $raw ) ) );
+
 		if ( $ids ) {
-			update_post_meta( $post_id, self::META_KEY, $ids );
+			update_post_meta( $post_id, $this->config['storage_key'], $ids );
 		} else {
-			delete_post_meta( $post_id, self::META_KEY );
+			delete_post_meta( $post_id, $this->config['storage_key'] );
 		}
 	}
 
@@ -315,14 +384,17 @@ class RAE_Media_Gallery_Meta_Box {
 
 				const $list = $root.find(".rae-media-gallery__list");
 				const $empty = $root.find(".rae-media-gallery__empty");
+				const $ids = $root.find(".rae-media-gallery__ids");
 				let frame = null;
-
-				const refresh = () => {
-					$empty.prop("hidden", $list.children().length > 0);
-				};
 
 				const currentIds = () =>
 					$list.children().map(function () { return String($(this).data("id")); }).get();
+
+				// The hidden field carries the whole ordered list in one value.
+				const refresh = () => {
+					$empty.prop("hidden", $list.children().length > 0);
+					$ids.val(currentIds().join(","));
+				};
 
 				const addItem = (attachment) => {
 					if (currentIds().includes(String(attachment.id))) {
@@ -332,7 +404,6 @@ class RAE_Media_Gallery_Meta_Box {
 					const src = (sizes.thumbnail || sizes.medium || sizes.full || {}).url || attachment.url;
 					const $item = $("<li>", { class: "rae-media-gallery__item", "data-id": attachment.id });
 					$item.append($("<img>", { src: src, alt: "" }));
-					$item.append($("<input>", { type: "hidden", name: "media_project_gallery[]", value: attachment.id }));
 					$item.append(
 						$("<button>", { type: "button", class: "rae-media-gallery__remove", "aria-label": "Remove image" })
 							.append($("<span>", { class: "dashicons dashicons-no-alt" }))
@@ -344,8 +415,8 @@ class RAE_Media_Gallery_Meta_Box {
 					event.preventDefault();
 					if (!frame) {
 						frame = wp.media({
-							title: "Add gallery images",
-							button: { text: "Add to gallery" },
+							title: $root.data("picker-title"),
+							button: { text: $root.data("picker-button") },
 							library: { type: "image" },
 							multiple: "add",
 						});
@@ -365,7 +436,11 @@ class RAE_Media_Gallery_Meta_Box {
 				$list.sortable({
 					placeholder: "rae-media-gallery__placeholder",
 					tolerance: "pointer",
+					update: refresh,
 				});
+
+				// Belt and braces: make sure the field is current at submit time.
+				$root.closest("form").on("submit", refresh);
 
 				refresh();
 			});
@@ -373,5 +448,21 @@ class RAE_Media_Gallery_Meta_Box {
 	}
 }
 
-// Initialize the class
+// The media project gallery.
 new RAE_Media_Gallery_Meta_Box();
+
+// The photos of a photo collection (one theme on the Photos page).
+new RAE_Media_Gallery_Meta_Box(
+	array(
+		'post_type'     => 'photo-collection',
+		'storage_key'   => RAE_Media_Gallery_Meta_Box::PHOTO_COLLECTION_META_KEY,
+		'box_id'        => 'rae_photo_collection_photos',
+		'field'         => 'photo_collection_photos',
+		'title'         => 'Photos',
+		'empty_text'    => 'No photos yet.',
+		'picker_title'  => 'Add photos',
+		'picker_button' => 'Add to collection',
+		'description'   => 'Photos shown on this theme\'s page, in this order. Drag to reorder. '
+			. 'The cover photo is set separately in the sidebar; add it here too if it should also appear among the photos.',
+	)
+);
