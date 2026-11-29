@@ -151,9 +151,12 @@ const Lightbox: React.FC<LightboxProps> = ({
         role='dialog'
         aria-modal='true'
         aria-labelledby={titleId}
-        className='modal-box max-w-6xl w-full h-full max-h-screen p-4'
+        // A column: the header and caption take what they need and the image
+        // area takes the rest, so the whole photo fits without scrolling
+        // inside the dialog.
+        className='modal-box flex flex-col max-w-6xl w-full h-full max-h-screen p-4'
       >
-        <div className='flex justify-between items-center mb-4'>
+        <div className='flex shrink-0 justify-between items-center mb-4'>
           {/* aria-live announces the new position as the visitor steps through */}
           <h3 id={titleId} className='text-lg font-semibold' aria-live='polite'>
             Image {index + 1} of {totalCount}
@@ -169,7 +172,7 @@ const Lightbox: React.FC<LightboxProps> = ({
           </button>
         </div>
 
-        <div className='relative flex justify-center items-center h-full'>
+        <div className='relative flex flex-1 min-h-0 justify-center items-center'>
           <button
             type='button'
             className='btn btn-circle btn-primary absolute left-4 z-10'
@@ -194,7 +197,7 @@ const Lightbox: React.FC<LightboxProps> = ({
         </div>
 
         {showCaptions && image.caption && (
-          <div className='mt-4 text-center'>
+          <div className='mt-4 shrink-0 text-center'>
             <p className='text-base-content/70'>{image.caption}</p>
           </div>
         )}
