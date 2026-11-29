@@ -76,6 +76,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'api/class-rae-software-projects-api.php' );
 		$this->load_file( $includes_path . 'api/class-rae-social-links-api.php' );
 		$this->load_file( $includes_path . 'api/class-rae-recaptcha-api.php' );
+		$this->load_file( $includes_path . 'api/class-rae-photo-collections-api.php' );
 
 		// Load admin functionality
 		$this->load_file( $includes_path . 'admin/class-rae-meta-boxes.php' );
@@ -162,6 +163,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_ReCaptcha_API' ) ) {
 			new RAE_ReCaptcha_API();
+		}
+
+		if ( class_exists( 'RAE_Photo_Collections_API' ) ) {
+			new RAE_Photo_Collections_API();
 		}
 
 		// Admin functionality
