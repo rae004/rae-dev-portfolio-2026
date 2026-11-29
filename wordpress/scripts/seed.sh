@@ -112,6 +112,16 @@ seed_remote() {
 		wp_cmd="sudo bash -c 'umask 002 && wp --path=$wp_path eval-file - ${SEED_ARGS[*]}'"
 	fi
 
+	# The reverse of the problem above: when Apache receives the first upload
+	# of a month it creates that month's folder as www-data:www-data, which
+	# the WordPress owner cannot write to from wp-cli ("The uploaded file
+	# could not be moved to wp-content/uploads/2026/11"). Hand such folders
+	# back to the owner, group-writable for Apache, as configure-instance.sh
+	# does for the whole tree.
+	if [[ -n "$wp_user" ]]; then
+		ssh -i "$key" "$host" "sudo find '$wp_path/wp-content/uploads' -type d ! -user '$wp_user' -exec chown '$wp_user':www-data {} + -exec chmod 2775 {} +"
+	fi
+
 	echo "→ Seeding $env_label WordPress at $host ($wp_path) with the $DATASET dataset..."
 	ssh -i "$key" "$host" "$wp_cmd" < "$SEED_FILE"
 }
