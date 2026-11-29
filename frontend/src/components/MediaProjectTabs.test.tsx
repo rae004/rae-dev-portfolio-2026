@@ -123,6 +123,20 @@ describe('MediaProjectTabs', () => {
     expect(cardTitles()).toEqual(['Album One', 'Album Two', 'Mystery Tape'])
   })
 
+  it('shows each uncategorized project once on the All tab', () => {
+    renderTabs({ uncategorizedProjects: uncategorized })
+
+    expect(cardTitles()).toEqual(['Album One', 'Album Two', 'Short Film', 'Mystery Tape'])
+    expect(screen.queryByText('Uncategorized Projects')).not.toBeInTheDocument()
+  })
+
+  it('shows uncategorized projects on the All tab even when nothing else matches', () => {
+    renderTabs({ musicProjects: [], audioPostProjects: [], uncategorizedProjects: uncategorized })
+
+    expect(cardTitles()).toEqual(['Mystery Tape'])
+    expect(screen.queryByText(/no projects found/i)).not.toBeInTheDocument()
+  })
+
   it('omits the uncategorized section when there are none', () => {
     renderTabs()
 

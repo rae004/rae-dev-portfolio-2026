@@ -131,8 +131,9 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
           </div>
         )}
 
-        {/* Show uncategorized projects if any exist */}
-        {uncategorizedProjects.length > 0 && (
+        {/* Show uncategorized projects on the type tabs. The All tab already
+            lists them above, so repeating them here would duplicate them. */}
+        {activeTab !== 'all' && uncategorizedProjects.length > 0 && (
           <div className='mt-8'>
             <div className='divider'>
               <span className='text-base-content/60'>Uncategorized Projects</span>
