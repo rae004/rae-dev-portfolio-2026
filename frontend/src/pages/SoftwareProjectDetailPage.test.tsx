@@ -1,0 +1,203 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { makeSkill, makeSoftwareProject, queryResult } from '../test/fixtures'
+import { useParams } from '../test/routerMock'
+
+vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
+
+const useSoftwareProject = vi.fn()
+const useSoftwareProjects = vi.fn()
+vi.mock('../hooks/useWordPress', () => ({
+  useSoftwareProject: (...args: unknown[]) => useSoftwareProject(...args),
+  useSoftwareProjects: (...args: unknown[]) => useSoftwareProjects(...args),
+}))
+
+import SoftwareProjectDetailPage from './SoftwareProjectDetailPage'
+
+const first = makeSoftwareProject({ id: 1, title: { rendered: 'First App' } })
+const second = makeSoftwareProject({ id: 2, title: { rendered: 'Second App' } })
+const third = makeSoftwareProject({ id: 3, title: { rendered: 'Third App' } })
+
+describe('SoftwareProjectDetailPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useParams.mockReturnValue({ projectId: '2' })
+    useSoftwareProject.mockReturnValue(queryResult({ data: second }))
+    useSoftwareProjects.mockReturnValue(queryResult({ data: [first, second, third] }))
+  })
+
+  it('loads the project named by the route param', () => {
+    render(<SoftwareProjectDetailPage />)
+
+    expect(useSoftwareProject).toHaveBeenCalledWith(2)
+  })
+
+  it('shows a loading message while the project loads', () => {
+    useSoftwareProject.mockReturnValue(queryResult({ isLoading: true }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByText('Loading project details...')).toBeInTheDocument()
+  })
+
+  it('shows the API error with a way back to the list', () => {
+    useSoftwareProject.mockReturnValue(queryResult({ error: new Error('Invalid post ID.') }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByText('Invalid post ID.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to projects/i })).toHaveAttribute(
+      'href',
+      '/projects'
+    )
+  })
+
+  it('shows a not-found message when there is no project and no error', () => {
+    useSoftwareProject.mockReturnValue(queryResult({ data: undefined }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByText('Software project not found.')).toBeInTheDocument()
+  })
+
+  it('renders the decoded title, state badge and release date', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          title: { rendered: 'Tom &amp; Jerry' },
+          project_state: 'Completed',
+          project_release_date: '2025-03-15',
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Tom & Jerry' })).toBeInTheDocument()
+    expect(screen.getAllByText('Completed').length).toBeGreaterThan(0)
+    expect(screen.getByText(/^Released:/)).toHaveTextContent('2025')
+  })
+
+  it('links out to the demo and repository when their URLs are valid', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          project_demo_link: 'https://demo.example.com',
+          project_repo_link: 'https://github.com/example/repo',
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    // The header button and the detailed card below it both link to the demo.
+    const demoLinks = screen.getAllByRole('link', { name: /live demo/i })
+    expect(demoLinks.length).toBeGreaterThan(0)
+    demoLinks.forEach(demo => {
+      expect(demo).toHaveAttribute('href', 'https://demo.example.com')
+      expect(demo).toHaveAttribute('target', '_blank')
+      expect(demo).toHaveAttribute('rel', 'noopener noreferrer')
+    })
+    screen.getAllByRole('link', { name: /view code/i }).forEach(repo => {
+      expect(repo).toHaveAttribute('href', 'https://github.com/example/repo')
+    })
+    expect(screen.getAllByRole('link', { name: /view code/i }).length).toBeGreaterThan(0)
+  })
+
+  it('does not render header link buttons for malformed or unsafe URLs', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          project_demo_link: 'not a url',
+          project_repo_link: null,
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByRole('link', { name: /live demo/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /view code/i })).not.toBeInTheDocument()
+  })
+
+  it('shows every related skill grouped by category', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          related_skills: [
+            makeSkill({ id: 1, skills_type: 'Languages & Frameworks', skills_value: 'React' }),
+            makeSkill({ id: 2, skills_type: 'Cloud & DevOps', skills_value: 'CDK' }),
+          ],
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByRole('heading', { name: 'Technologies & Skills' })).toBeInTheDocument()
+    expect(screen.getByText('Languages & Frameworks')).toBeInTheDocument()
+    expect(screen.getByText('React')).toBeInTheDocument()
+    expect(screen.getByText('CDK')).toBeInTheDocument()
+  })
+
+  it('hides the skills section when the project has none', () => {
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByRole('heading', { name: 'Technologies & Skills' })).not.toBeInTheDocument()
+  })
+
+  it('links to the previous and next projects', () => {
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByRole('link', { name: /previous.*first app/i })).toHaveAttribute(
+      'href',
+      '/projects/1'
+    )
+    expect(screen.getByRole('link', { name: /next.*third app/i })).toHaveAttribute(
+      'href',
+      '/projects/3'
+    )
+  })
+
+  it('offers only "next" on the first project and only "previous" on the last', () => {
+    useParams.mockReturnValue({ projectId: '1' })
+    useSoftwareProject.mockReturnValue(queryResult({ data: first }))
+    const { unmount } = render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByText('← Previous')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /next.*second app/i })).toBeInTheDocument()
+    unmount()
+
+    useParams.mockReturnValue({ projectId: '3' })
+    useSoftwareProject.mockReturnValue(queryResult({ data: third }))
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByText('Next →')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /previous.*second app/i })).toBeInTheDocument()
+  })
+
+  it('omits project navigation when the project is not in the loaded list', () => {
+    useSoftwareProjects.mockReturnValue(queryResult({ data: [first, third] }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByText('Navigate Projects')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to all projects/i })).toHaveAttribute(
+      'href',
+      '/projects'
+    )
+  })
+
+  it('omits project navigation while the list is still loading', () => {
+    useSoftwareProjects.mockReturnValue(queryResult({ isLoading: true }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByText('Navigate Projects')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Second App' })).toBeInTheDocument()
+  })
+})

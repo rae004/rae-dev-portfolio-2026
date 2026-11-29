@@ -1,0 +1,206 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+// Pin the API base so URL assertions don't depend on the build environment.
+vi.mock('../config/environment', () => ({
+  getWordPressApiBase: () => 'http://wp.test',
+  validateEnvironment: () => ({ name: 'local' }),
+  devLog: vi.fn(),
+}))
+
+import { wordpressApi, WordPressAPIError } from './wordpress'
+
+const jsonResponse = (body: unknown, init?: ResponseInit) =>
+  new Response(JSON.stringify(body), { status: 200, ...init })
+
+const calledUrl = (): URL => {
+  const [url] = vi.mocked(globalThis.fetch).mock.calls[0]
+  return new URL(url as string)
+}
+
+const catchError = async (promise: Promise<unknown>): Promise<WordPressAPIError> => {
+  try {
+    await promise
+  } catch (error) {
+    return error as WordPressAPIError
+  }
+  throw new Error('Expected the request to reject')
+}
+
+describe('wordpressApi request building', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(globalThis.fetch).mockImplementation(async () => jsonResponse([]))
+  })
+
+  it('uses the ?rest_route= query format (no pretty permalinks)', async () => {
+    await wordpressApi.getResumeItems()
+
+    const url = calledUrl()
+    expect(url.origin).toBe('http://wp.test')
+    expect(url.pathname).toBe('/')
+    expect(url.searchParams.get('rest_route')).toBe('/wp/v2/resume')
+  })
+
+  it('asks for JSON', async () => {
+    await wordpressApi.getResumeItems()
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        headers: expect.objectContaining({ Accept: 'application/json' }),
+      })
+    )
+  })
+
+  it('appends scalar query params and keeps rest_route intact', async () => {
+    await wordpressApi.getSkills({ per_page: 100, status: 'publish', order: 'desc' })
+
+    const url = calledUrl()
+    expect(url.searchParams.get('rest_route')).toBe('/wp/v2/skills')
+    expect(url.searchParams.get('per_page')).toBe('100')
+    expect(url.searchParams.get('status')).toBe('publish')
+    expect(url.searchParams.get('order')).toBe('desc')
+  })
+
+  it('serializes array params as repeated key[] entries', async () => {
+    await wordpressApi.getBlogPosts({ include: [3, 7, 11] })
+
+    expect(calledUrl().searchParams.getAll('include[]')).toEqual(['3', '7', '11'])
+  })
+
+  it('omits undefined params', async () => {
+    await wordpressApi.getResumeItems({ search: undefined, page: 2 })
+
+    const url = calledUrl()
+    expect(url.searchParams.has('search')).toBe(false)
+    expect(url.searchParams.get('page')).toBe('2')
+  })
+
+  it.each([
+    ['getResumeItems', () => wordpressApi.getResumeItems(), '/wp/v2/resume'],
+    ['getResumeItem', () => wordpressApi.getResumeItem(12), '/wp/v2/resume/12'],
+    ['getSoftwareProjects', () => wordpressApi.getSoftwareProjects(), '/wp/v2/software-projects'],
+    ['getSoftwareProject', () => wordpressApi.getSoftwareProject(4), '/wp/v2/software-projects/4'],
+    ['getMediaProjects', () => wordpressApi.getMediaProjects(), '/wp/v2/media-projects'],
+    ['getMediaProject', () => wordpressApi.getMediaProject(9), '/wp/v2/media-projects/9'],
+    ['getSkills', () => wordpressApi.getSkills(), '/wp/v2/skills'],
+    ['getSkill', () => wordpressApi.getSkill(5), '/wp/v2/skills/5'],
+    ['getBlogPosts', () => wordpressApi.getBlogPosts(), '/wp/v2/posts'],
+    ['getBlogPost', () => wordpressApi.getBlogPost(8), '/wp/v2/posts/8'],
+    ['getSocialLinks', () => wordpressApi.getSocialLinks(), '/wp/v2/social-links'],
+    ['healthCheck', () => wordpressApi.healthCheck(), '/wp/v2/'],
+  ])('%s requests %s', async (_name, call, route) => {
+    await call()
+
+    expect(calledUrl().searchParams.get('rest_route')).toBe(route)
+  })
+
+  it('passes the media project_type filter through', async () => {
+    await wordpressApi.getMediaProjects({ project_type: 'Music' })
+
+    expect(calledUrl().searchParams.get('project_type')).toBe('Music')
+  })
+
+  it('returns the parsed JSON body', async () => {
+    const items = [{ id: 1 }, { id: 2 }]
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse(items))
+
+    await expect(wordpressApi.getResumeItems()).resolves.toEqual(items)
+  })
+})
+
+describe('wordpressApi.getSocialLinks params', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(globalThis.fetch).mockImplementation(async () => jsonResponse({ social_links: [] }))
+  })
+
+  it('converts enabled_only=true to "1" and limit to a string', async () => {
+    await wordpressApi.getSocialLinks({ enabled_only: true, limit: 6 })
+
+    const url = calledUrl()
+    expect(url.searchParams.get('enabled_only')).toBe('1')
+    expect(url.searchParams.get('limit')).toBe('6')
+  })
+
+  it('converts enabled_only=false to "0" instead of dropping it', async () => {
+    await wordpressApi.getSocialLinks({ enabled_only: false })
+
+    expect(calledUrl().searchParams.get('enabled_only')).toBe('0')
+  })
+
+  it('sends neither param when none are given', async () => {
+    await wordpressApi.getSocialLinks()
+
+    const url = calledUrl()
+    expect(url.searchParams.has('enabled_only')).toBe(false)
+    expect(url.searchParams.has('limit')).toBe(false)
+  })
+})
+
+describe('wordpressApi error handling', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('surfaces the WordPress error code, message and status from a JSON error body', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      jsonResponse(
+        { code: 'rest_post_invalid_id', message: 'Invalid post ID.', data: { status: 404 } },
+        { status: 404 }
+      )
+    )
+
+    const error = await catchError(wordpressApi.getResumeItem(999))
+
+    expect(error).toBeInstanceOf(WordPressAPIError)
+    expect(error.name).toBe('WordPressAPIError')
+    expect(error.message).toBe('Invalid post ID.')
+    expect(error.code).toBe('rest_post_invalid_id')
+    expect(error.status).toBe(404)
+    expect(error.data).toMatchObject({ code: 'rest_post_invalid_id' })
+  })
+
+  it('falls back to the HTTP status when the JSON error body is sparse', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse({}, { status: 500 }))
+
+    const error = await catchError(wordpressApi.getSkills())
+
+    expect(error.message).toBe('HTTP 500')
+    expect(error.code).toBe('api_error')
+    expect(error.status).toBe(500)
+  })
+
+  it('reports http_error when the error body is not JSON (e.g. an HTML 502 page)', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      new Response('<html>Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' })
+    )
+
+    const error = await catchError(wordpressApi.getSkills())
+
+    expect(error).toBeInstanceOf(WordPressAPIError)
+    expect(error.code).toBe('http_error')
+    expect(error.status).toBe(502)
+    expect(error.message).toBe('HTTP 502: Bad Gateway')
+  })
+
+  it('reports network_error with status 0 when fetch rejects', async () => {
+    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const error = await catchError(wordpressApi.getMediaProjects())
+
+    expect(error).toBeInstanceOf(WordPressAPIError)
+    expect(error.code).toBe('network_error')
+    expect(error.status).toBe(0)
+    expect(error.message).toBe('Failed to fetch')
+  })
+
+  it('uses a generic message when the rejection is not an Error', async () => {
+    vi.mocked(globalThis.fetch).mockRejectedValue('boom')
+
+    const error = await catchError(wordpressApi.getMediaProjects())
+
+    expect(error.code).toBe('network_error')
+    expect(error.message).toBe('Unknown error occurred')
+  })
+})

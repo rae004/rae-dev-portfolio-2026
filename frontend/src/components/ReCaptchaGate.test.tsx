@@ -1,0 +1,334 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+// The gate reads config.recaptcha at render time, so tests can flip these.
+const envConfig = vi.hoisted(() => ({
+  name: 'development',
+  isLocal: false,
+  isDevelopment: true,
+  recaptcha: { enabled: true, threshold: 0.1 },
+}))
+
+vi.mock('../config/environment', () => ({
+  config: envConfig,
+  devLog: vi.fn(),
+}))
+
+vi.mock('../utils/recaptcha', () => ({
+  fetchReCaptchaConfig: vi.fn(),
+  verifyReCaptchaToken: vi.fn(),
+  loadGoogleReCaptchaScript: vi.fn(),
+  detectCurrentTheme: vi.fn(),
+  removeBadgeElements: vi.fn(),
+  createBadgeContainer: vi.fn(),
+  executeReCaptcha: vi.fn(),
+  setRecaptchaClientId: vi.fn(),
+}))
+
+import ReCaptchaGate from './ReCaptchaGate'
+import {
+  fetchReCaptchaConfig,
+  verifyReCaptchaToken,
+  loadGoogleReCaptchaScript,
+  detectCurrentTheme,
+  createBadgeContainer,
+  executeReCaptcha,
+  setRecaptchaClientId,
+  type ReCaptchaConfig,
+} from '../utils/recaptcha'
+
+const wpConfig: ReCaptchaConfig = {
+  enabled: true,
+  v3_configured: true,
+  threshold: 0.5,
+  badge_position: 'bottomleft',
+  site_keys: { v3: 'site-key-v3' },
+}
+
+const grecaptcha = {
+  ready: vi.fn((cb: () => void) => cb()),
+  render: vi.fn(() => 7),
+  reset: vi.fn(),
+  execute: vi.fn(),
+  getResponse: vi.fn(),
+}
+
+const renderGate = () => {
+  // retryDelay 0 keeps the gate's own `retry: 3` from slowing failure tests.
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ReCaptchaGate>
+        <div>Portfolio app</div>
+      </ReCaptchaGate>
+    </QueryClientProvider>
+  )
+}
+
+const expectAppVisible = () => expect(screen.getByText('Portfolio app')).toBeInTheDocument()
+const expectBlocked = () => expect(screen.getByText('Access Denied')).toBeInTheDocument()
+
+describe('ReCaptchaGate', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    envConfig.recaptcha.enabled = true
+    envConfig.recaptcha.threshold = 0.1
+    ;(window as unknown as { grecaptcha: typeof grecaptcha }).grecaptcha = grecaptcha
+
+    vi.mocked(fetchReCaptchaConfig).mockResolvedValue(wpConfig)
+    vi.mocked(loadGoogleReCaptchaScript).mockResolvedValue()
+    vi.mocked(detectCurrentTheme).mockReturnValue('light')
+    vi.mocked(createBadgeContainer).mockImplementation(() => {
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      return container
+    })
+    vi.mocked(executeReCaptcha).mockResolvedValue('page-view-token')
+    vi.mocked(verifyReCaptchaToken).mockResolvedValue({ success: true, score: 0.9 })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  describe('while configuration loads', () => {
+    it('shows a spinner instead of the app', () => {
+      vi.mocked(fetchReCaptchaConfig).mockReturnValue(new Promise(() => {}))
+
+      const { container } = renderGate()
+
+      expect(container.querySelector('.loading-spinner')).toBeInTheDocument()
+      expect(screen.queryByText('Portfolio app')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('when reCAPTCHA is switched off', () => {
+    it('renders the app without contacting WordPress when the environment disables it', () => {
+      envConfig.recaptcha.enabled = false
+
+      renderGate()
+
+      expectAppVisible()
+      expect(fetchReCaptchaConfig).not.toHaveBeenCalled()
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+    })
+
+    it('renders the app without loading Google scripts when WordPress disables it', async () => {
+      vi.mocked(fetchReCaptchaConfig).mockResolvedValue({ ...wpConfig, enabled: false })
+
+      renderGate()
+
+      await waitFor(expectAppVisible)
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+      expect(verifyReCaptchaToken).not.toHaveBeenCalled()
+    })
+
+    it('does not initialize when WordPress has no v3 site key', async () => {
+      vi.mocked(fetchReCaptchaConfig).mockResolvedValue({
+        ...wpConfig,
+        v3_configured: false,
+        site_keys: { v3: null },
+      })
+
+      renderGate()
+
+      await waitFor(expectAppVisible)
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+      expect(grecaptcha.render).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('page_view verification', () => {
+    it('renders an invisible widget with the WordPress site key and badge position', async () => {
+      renderGate()
+
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalled())
+      expect(grecaptcha.render).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({
+          sitekey: 'site-key-v3',
+          size: 'invisible',
+          badge: 'bottomleft',
+          theme: 'light',
+        })
+      )
+    })
+
+    it('shares the widget clientId so the contact form can request tokens', async () => {
+      renderGate()
+
+      await waitFor(() => expect(setRecaptchaClientId).toHaveBeenCalledWith(7))
+    })
+
+    it('verifies a page_view token with WordPress and lets a high score through', async () => {
+      renderGate()
+
+      await waitFor(() =>
+        expect(verifyReCaptchaToken).toHaveBeenCalledWith('page-view-token', 'page_view')
+      )
+      expect(executeReCaptcha).toHaveBeenCalledWith(7, 'page_view')
+      expectAppVisible()
+      expect(screen.queryByText('Access Denied')).not.toBeInTheDocument()
+    })
+
+    it('verifies only once per mount', async () => {
+      renderGate()
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      // Give any stray re-verification a chance to fire before counting.
+      await new Promise(resolve => setTimeout(resolve, 20))
+
+      expect(verifyReCaptchaToken).toHaveBeenCalledTimes(1)
+    })
+
+    it('replaces the app with the blocked page when the score is below the threshold', async () => {
+      vi.mocked(verifyReCaptchaToken).mockResolvedValue({ success: true, score: 0.2 })
+
+      renderGate()
+
+      await waitFor(expectBlocked)
+      expect(screen.queryByText('Portfolio app')).not.toBeInTheDocument()
+    })
+
+    it('allows a score exactly at the threshold', async () => {
+      vi.mocked(verifyReCaptchaToken).mockResolvedValue({ success: true, score: 0.5 })
+
+      renderGate()
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      expectAppVisible()
+      expect(screen.queryByText('Access Denied')).not.toBeInTheDocument()
+    })
+
+    it('enforces the WordPress threshold rather than the looser environment default', async () => {
+      // 0.4 passes the 0.1 environment default but fails the 0.5 set in WordPress.
+      vi.mocked(verifyReCaptchaToken).mockResolvedValue({ success: true, score: 0.4 })
+
+      renderGate()
+
+      await waitFor(expectBlocked)
+    })
+
+    it('blocks a score of 0', async () => {
+      vi.mocked(verifyReCaptchaToken).mockResolvedValue({ success: true, score: 0 })
+
+      renderGate()
+
+      await waitFor(expectBlocked)
+    })
+  })
+
+  describe('graceful degradation (fails open)', () => {
+    it('renders the app when the WordPress config request keeps failing', async () => {
+      vi.mocked(fetchReCaptchaConfig).mockRejectedValue(new Error('WordPress is down'))
+
+      renderGate()
+
+      await waitFor(expectAppVisible)
+      expect(fetchReCaptchaConfig).toHaveBeenCalledTimes(4) // first try + 3 retries
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+    })
+
+    it('renders the app when the Google script cannot load', async () => {
+      vi.mocked(loadGoogleReCaptchaScript).mockRejectedValue(new Error('blocked'))
+
+      renderGate()
+
+      await waitFor(() => expect(loadGoogleReCaptchaScript).toHaveBeenCalled())
+      await waitFor(expectAppVisible)
+      expect(verifyReCaptchaToken).not.toHaveBeenCalled()
+    })
+
+    it('renders the app when no token can be generated', async () => {
+      vi.mocked(executeReCaptcha).mockResolvedValue(null)
+
+      renderGate()
+
+      await waitFor(() => expect(executeReCaptcha).toHaveBeenCalled())
+      expectAppVisible()
+      expect(verifyReCaptchaToken).not.toHaveBeenCalled()
+    })
+
+    it('renders the app when the verify request fails', async () => {
+      vi.mocked(verifyReCaptchaToken).mockRejectedValue(new Error('500'))
+
+      renderGate()
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      expectAppVisible()
+      expect(screen.queryByText('Access Denied')).not.toBeInTheDocument()
+    })
+
+    it('renders the app when WordPress reports the verification as unsuccessful', async () => {
+      vi.mocked(verifyReCaptchaToken).mockResolvedValue({
+        success: false,
+        message: 'timeout-or-duplicate',
+      })
+
+      renderGate()
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      expectAppVisible()
+      expect(screen.queryByText('Access Denied')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('badge theming', () => {
+    it('renders the badge in the theme active at load', async () => {
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+
+      renderGate()
+
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalled())
+      expect(grecaptcha.render).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ theme: 'dark' })
+      )
+    })
+
+    // KNOWN BUG, documented with `it.fails`: the theme change is detected, but
+    // the MutationObserver callback holds the `rerenderBadgeWithNewTheme` from
+    // the first render, where `isInitialized` is still false, so it returns
+    // early and the badge keeps its original theme. When the gate is fixed
+    // this test starts passing and Vitest reports it — switch it to `it` then.
+    it.fails(
+      're-renders the badge when the DaisyUI theme switches from light to dark',
+      async () => {
+        renderGate()
+        await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+        expect(grecaptcha.render).toHaveBeenCalledTimes(1)
+
+        vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+        document.documentElement.setAttribute('data-theme', 'dracula')
+
+        await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(2), { timeout: 300 })
+        expect(grecaptcha.render).toHaveBeenLastCalledWith(
+          expect.any(HTMLElement),
+          expect.objectContaining({ theme: 'dark' })
+        )
+      }
+    )
+  })
+
+  describe('cleanup', () => {
+    it('removes the badge container and the global onload hook on unmount', async () => {
+      window.initReCaptcha = () => {}
+      const { unmount } = renderGate()
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalled())
+      const container = vi.mocked(createBadgeContainer).mock.results[0].value as HTMLElement
+      expect(container.isConnected).toBe(true)
+
+      unmount()
+
+      expect(container.isConnected).toBe(false)
+      expect(window.initReCaptcha).toBeUndefined()
+    })
+  })
+})
