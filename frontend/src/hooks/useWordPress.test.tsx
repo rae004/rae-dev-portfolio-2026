@@ -384,7 +384,7 @@ describe('useCollectionPhotos', () => {
 
   beforeEach(() => {
     const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+      defaultOptions: { queries: { retry: false, gcTime: 0, staleTime: Infinity } },
     })
     wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -412,24 +412,35 @@ describe('useCollectionPhotos', () => {
   })
 
   it('fetches following pages in order until the last one', async () => {
-    api.getCollectionPhotos
-      .mockResolvedValueOnce(page(1, 3, [1, 2]))
-      .mockResolvedValueOnce(page(2, 3, [3, 4]))
-      .mockResolvedValueOnce(page(3, 3, [5]))
+    // Answer by the page asked for, not by call order, so a background
+    // refetch of earlier pages cannot shift which response a call receives.
+    const pages: Record<number, ReturnType<typeof page>> = {
+      1: page(1, 3, [1, 2]),
+      2: page(2, 3, [3, 4]),
+      3: page(3, 3, [5]),
+    }
+    api.getCollectionPhotos.mockImplementation(async (_id, params) => pages[params?.page ?? 1])
 
     const { result } = renderHook(() => useCollectionPhotos(7, { perPage: 2 }), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-
-    await act(async () => {
-      await result.current.fetchNextPage()
-    })
-    expect(api.getCollectionPhotos).toHaveBeenLastCalledWith(7, { page: 2, per_page: 2 })
+    // Read `data` and `hasNextPage` up front, as a component would while
+    // rendering. TanStack Query only re-renders for fields that have been
+    // read, so without this the hook result would never show later pages.
+    expect(result.current.data?.pages).toHaveLength(1)
     expect(result.current.hasNextPage).toBe(true)
 
     await act(async () => {
       await result.current.fetchNextPage()
     })
-    expect(api.getCollectionPhotos).toHaveBeenLastCalledWith(7, { page: 3, per_page: 2 })
+    expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 2, per_page: 2 })
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2))
+    expect(result.current.hasNextPage).toBe(true)
+
+    await act(async () => {
+      await result.current.fetchNextPage()
+    })
+    expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 3, per_page: 2 })
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(3))
     expect(result.current.hasNextPage).toBe(false)
 
     const ids = result.current.data?.pages.flatMap(p => p.photos.map(photo => photo.id))
