@@ -341,6 +341,196 @@ describe('RaePortfolioStack (dev with cert)', () => {
       expect(stmt.Resource).not.toBe('*');
     }
   });
+
+  // ---------- WordPress theme deploys ----------
+
+  type Statement = {
+    Sid?: string;
+    Effect: string;
+    Action: string | string[];
+    Resource: unknown;
+    Condition?: Record<string, Record<string, unknown>>;
+  };
+  const actionsOf = (stmt: Statement) => (Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action]);
+  const statementsFor = (attachedTo: 'Roles' | 'Users', logicalIdPart: string): Statement[] =>
+    Object.values(template.findResources('AWS::IAM::Policy'))
+      .filter(p => JSON.stringify(p.Properties[attachedTo] ?? []).includes(logicalIdPart))
+      .flatMap(p => p.Properties.PolicyDocument.Statement as Statement[]);
+
+  test('theme deploy: artifacts bucket is private, TLS-only and expires old builds', () => {
+    template.hasResourceProperties('AWS::S3::Bucket', {
+      BucketName: Match.objectLike({
+        'Fn::Join': Match.arrayWith([
+          Match.arrayWith(['rae-portfolio-theme-artifacts-dev-']),
+        ]),
+      }),
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+      LifecycleConfiguration: {
+        Rules: [Match.objectLike({ ExpirationInDays: 30, Status: 'Enabled' })],
+      },
+    });
+
+    // enforceSSL adds a bucket policy that denies plain-HTTP requests.
+    const bucketPolicies = Object.values(template.findResources('AWS::S3::BucketPolicy')).filter(p =>
+      JSON.stringify(p.Properties.Bucket).includes('ThemeArtifactsBucket'),
+    );
+    expect(JSON.stringify(bucketPolicies)).toContain('aws:SecureTransport');
+  });
+
+  test('theme deploy: instance role is assumable only by SSM in this account', () => {
+    template.hasResourceProperties('AWS::IAM::Role', {
+      RoleName: 'rae-portfolio-wp-ssm-dev',
+      AssumeRolePolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Effect: 'Allow',
+            Action: 'sts:AssumeRole',
+            Principal: { Service: 'ssm.amazonaws.com' },
+            Condition: { StringEquals: { 'aws:SourceAccount': '233416806179' } },
+          }),
+        ],
+      },
+    });
+  });
+
+  test('theme deploy: instance role can only read theme tarballs', () => {
+    const statements = statementsFor('Roles', 'WordPressSsmInstanceRole');
+    expect(statements).toHaveLength(1);
+
+    const [stmt] = statements;
+    expect(actionsOf(stmt)).toEqual(['s3:GetObject']);
+    const resource = JSON.stringify(stmt.Resource);
+    expect(resource).toContain('ThemeArtifactsBucket');
+    expect(resource).toContain('/theme/*');
+    expect(stmt.Resource).not.toBe('*');
+  });
+
+  test('theme deploy: no SSM activation is created in the template (its code is a secret)', () => {
+    expect(Object.keys(template.findResources('AWS::SSM::Activation'))).toHaveLength(0);
+  });
+
+  test('theme deploy: document keeps a stable name and validates every parameter', () => {
+    const documents = template.findResources('AWS::SSM::Document');
+    expect(Object.keys(documents)).toHaveLength(1);
+
+    const props = Object.values(documents)[0].Properties;
+    expect(props.Name).toBe('rae-portfolio-deploy-theme-dev');
+    expect(props.DocumentType).toBe('Command');
+    // A script change publishes a new version instead of replacing the document.
+    expect(props.UpdateMethod).toBe('NewVersion');
+
+    // SSM substitutes parameters into the shell text, so each one must be
+    // constrained to a safe character set.
+    const parameters = props.Content.parameters as Record<
+      string,
+      { allowedPattern?: string; allowedValues?: string[] }
+    >;
+    expect(Object.keys(parameters).sort()).toEqual([
+      'ArtifactKey',
+      'BuildId',
+      'Force',
+      'Sha256',
+      'Version',
+    ]);
+    for (const [name, parameter] of Object.entries(parameters)) {
+      const constrained = Boolean(parameter.allowedPattern) || Boolean(parameter.allowedValues);
+      expect({ name, constrained }).toEqual({ name, constrained: true });
+      if (parameter.allowedPattern) {
+        expect(parameter.allowedPattern.startsWith('^')).toBe(true);
+        expect(parameter.allowedPattern.endsWith('$')).toBe(true);
+      }
+    }
+
+    const hostile = ['x"; rm -rf / #', '$(id)', '`id`', 'a b', "a'b", 'a\nb', '../etc/passwd'];
+    for (const name of ['ArtifactKey', 'Sha256', 'Version', 'BuildId']) {
+      const pattern = new RegExp(parameters[name].allowedPattern!);
+      for (const value of hostile) {
+        expect({ name, value, accepted: pattern.test(value) }).toEqual({ name, value, accepted: false });
+      }
+    }
+    expect(new RegExp(parameters.ArtifactKey.allowedPattern!).test('theme/1.10.0-rc.42.abc1234.tar.gz')).toBe(true);
+    expect(new RegExp(parameters.ArtifactKey.allowedPattern!).test('other/prefix.tar.gz')).toBe(false);
+    expect(new RegExp(parameters.Version.allowedPattern!).test('1.10.0-rc.42.abc1234')).toBe(true);
+  });
+
+  test('theme deploy: document embeds the deploy script and pulls only from the artifacts bucket', () => {
+    const props = Object.values(template.findResources('AWS::SSM::Document'))[0].Properties;
+    const step = props.Content.mainSteps[0];
+    expect(step.action).toBe('aws:runShellScript');
+
+    const commands = JSON.stringify(step.inputs.runCommand);
+    // The script is carried by the document, not by the (PR-supplied) tarball.
+    expect(commands).toContain('point_live_at');
+    expect(commands).toContain('smoke_test');
+    expect(commands).toContain('ThemeArtifactsBucket');
+    expect(commands).toContain('--sha256');
+    // Exactly one download, and no piping of remote content into a shell.
+    expect(commands.match(/aws s3 cp/g)).toHaveLength(1);
+    expect(commands).not.toMatch(/curl[^"]*\|\s*(ba)?sh/);
+  });
+
+  test('theme deploy: GitHub role can upload tarballs only under the theme prefix', () => {
+    const upload = statementsFor('Roles', 'GithubDeployRole').filter(s => s.Sid === 'UploadThemeArtifacts');
+    expect(upload).toHaveLength(1);
+    expect(actionsOf(upload[0])).toEqual(['s3:PutObject']);
+    expect(JSON.stringify(upload[0].Resource)).toContain('ThemeArtifactsBucket');
+    expect(JSON.stringify(upload[0].Resource)).toContain('/theme/*');
+  });
+
+  test('theme deploy: GitHub role can run only the deploy document, only on this environment', () => {
+    const sendCommand = statementsFor('Roles', 'GithubDeployRole').filter(s =>
+      actionsOf(s).includes('ssm:SendCommand'),
+    );
+    expect(sendCommand).toHaveLength(2);
+
+    const onDocument = sendCommand.find(s => s.Sid === 'RunThemeDeployDocument')!;
+    const onInstances = sendCommand.find(s => s.Sid === 'OnThisEnvironmentsInstances')!;
+
+    // One document, by exact name: not AWS-RunShellScript, not a wildcard.
+    expect(onDocument.Resource).toBe(
+      'arn:aws:ssm:us-east-1:233416806179:document/rae-portfolio-deploy-theme-dev',
+    );
+
+    // Managed instances only (no EC2), and only those tagged for this env.
+    expect(onInstances.Resource).toBe('arn:aws:ssm:us-east-1:233416806179:managed-instance/*');
+    expect(onInstances.Condition).toEqual({
+      StringEquals: {
+        'ssm:resourceTag/Project': 'RaePortfolio',
+        'ssm:resourceTag/Environment': 'dev',
+      },
+    });
+
+    for (const stmt of sendCommand) {
+      expect(stmt.Effect).toBe('Allow');
+      expect(JSON.stringify(stmt.Resource)).not.toContain('document/*');
+      expect(JSON.stringify(stmt.Resource)).not.toContain('AWS-Run');
+    }
+  });
+
+  test('theme deploy: GitHub role gets no other SSM or IAM powers', () => {
+    const actions = statementsFor('Roles', 'GithubDeployRole').flatMap(actionsOf);
+    const ssmActions = actions.filter(a => a.startsWith('ssm:')).sort();
+    expect(ssmActions).toEqual([
+      'ssm:GetCommandInvocation',
+      'ssm:ListCommandInvocations',
+      'ssm:SendCommand',
+      'ssm:SendCommand',
+    ]);
+    expect(actions.filter(a => a.startsWith('iam:'))).toEqual([]);
+    expect(actions).not.toContain('ssm:*');
+  });
+
+  test('theme deploy: outputs name the bucket, document and instance role', () => {
+    const outputs = template.findOutputs('*');
+    expect(outputs).toHaveProperty('ThemeArtifactsBucketName');
+    expect(outputs).toHaveProperty('ThemeDeployDocumentName');
+    expect(outputs).toHaveProperty('WordPressSsmInstanceRoleName');
+  });
 });
 
 describe('RaePortfolioStack (prod)', () => {
@@ -469,6 +659,32 @@ describe('RaePortfolioStack (prod)', () => {
         ],
       },
     });
+  });
+
+  test('theme deploy: prod role runs only the prod document on prod-tagged instances', () => {
+    const app = new cdk.App();
+    const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
+    const statements = Object.values(template.findResources('AWS::IAM::Policy'))
+      .filter(p => JSON.stringify(p.Properties.Roles ?? []).includes('GithubDeployRole'))
+      .flatMap(
+        p =>
+          p.Properties.PolicyDocument.Statement as Array<{
+            Sid?: string;
+            Resource: unknown;
+            Condition?: Record<string, Record<string, unknown>>;
+          }>,
+      );
+
+    expect(statements.find(s => s.Sid === 'RunThemeDeployDocument')!.Resource).toBe(
+      'arn:aws:ssm:us-east-1:233416806179:document/rae-portfolio-deploy-theme-prod',
+    );
+    expect(statements.find(s => s.Sid === 'OnThisEnvironmentsInstances')!.Condition).toEqual({
+      StringEquals: {
+        'ssm:resourceTag/Project': 'RaePortfolio',
+        'ssm:resourceTag/Environment': 'prod',
+      },
+    });
+    template.hasResourceProperties('AWS::IAM::Role', { RoleName: 'rae-portfolio-wp-ssm-prod' });
   });
 });
 
