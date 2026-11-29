@@ -66,6 +66,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'post-types/class-rae-skills-post-type.php' );
 		$this->load_file( $includes_path . 'post-types/class-rae-media-projects-post-type.php' );
 		$this->load_file( $includes_path . 'post-types/class-rae-software-projects-post-type.php' );
+		$this->load_file( $includes_path . 'post-types/class-rae-photo-collections-post-type.php' );
 
 		// Load API classes
 		$this->load_file( $includes_path . 'api/class-rae-api-base.php' );
@@ -132,6 +133,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_Software_Projects_Post_Type' ) ) {
 			new RAE_Software_Projects_Post_Type();
+		}
+
+		if ( class_exists( 'RAE_Photo_Collections_Post_Type' ) ) {
+			new RAE_Photo_Collections_Post_Type();
 		}
 
 		// API classes
