@@ -121,6 +121,26 @@ jobs:
         working-directory: ./wordpress/wp-content/themes/rae-portfolio
         run: composer run phpcs
 
+  # The script that installs a theme build on the WordPress instance, and
+  # rolls it back. Runs real deploys against a throwaway directory.
+  theme-deploy-script:
+    name: Theme deploy script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: ShellCheck
+        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh
+
+      - name: Run the deploy script tests
+        run: bash wordpress/scripts/test-deploy-theme.sh
+
   cdk-synth:
     name: CDK synth
     runs-on: ubuntu-latest

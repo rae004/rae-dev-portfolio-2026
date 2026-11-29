@@ -8,6 +8,7 @@ import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as lightsail from 'aws-cdk-lib/aws-lightsail';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as cr from 'aws-cdk-lib/custom-resources';
@@ -769,6 +770,162 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       ],
     }));
 
+    // ---------- WordPress theme deploys (SSM Run Command) ----------
+    //
+    // CI packages the theme, uploads the tarball here, then asks Systems
+    // Manager to run one fixed document on the WordPress instance. The
+    // instance pulls the tarball and installs it with the deploy script
+    // (wordpress/scripts/deploy-theme.sh), which rolls back if the site stops
+    // answering. No SSH key or long-lived AWS key is involved.
+    //
+    // Lightsail instances are not EC2, so each one is registered with Systems
+    // Manager through a hybrid activation created out-of-band (the activation
+    // code is a secret and must not land in a template). The activation names
+    // the instance role below and tags the managed node Project/Environment;
+    // see documentation/AWS_DEPLOYMENT_GUIDE.md -> "WordPress Theme Deploys".
+    const themeArtifactPrefix = 'theme/';
+
+    const themeArtifactsBucket = new s3.Bucket(this, 'ThemeArtifactsBucket', {
+      bucketName: `rae-portfolio-theme-artifacts-${envName}-${cdk.Aws.ACCOUNT_ID}`,
+      publicReadAccess: false,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      // Builds are reproducible from git, so old tarballs are disposable.
+      lifecycleRules: [{ expiration: cdk.Duration.days(30) }],
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    // Role the registered instance assumes through its SSM agent. It can talk
+    // to Systems Manager and read theme tarballs for this environment, and
+    // nothing else.
+    const themeDeployInstanceRole = new iam.Role(this, 'WordPressSsmInstanceRole', {
+      roleName: `rae-portfolio-wp-ssm-${envName}`,
+      description: `Assumed by the ${envName} WordPress instance's SSM agent (hybrid activation)`,
+      assumedBy: new iam.ServicePrincipal('ssm.amazonaws.com', {
+        conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+      }),
+      managedPolicies: [
+        iam.ManagedPolicy.fromAwsManagedPolicyName('AmazonSSMManagedInstanceCore'),
+      ],
+    });
+    themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'],
+      resources: [themeArtifactsBucket.arnForObjects(`${themeArtifactPrefix}*`)],
+    }));
+
+    // The deploy script is embedded in the document rather than shipped in
+    // the tarball: the tarball can come from a pull request, and nothing a
+    // PR controls should run as root on the instance. Changing the script
+    // therefore takes a `cdk deploy`. Every parameter has a strict pattern
+    // because SSM substitutes them into the shell text.
+    const deployThemeScript = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'deploy-theme.sh'),
+      'utf8',
+    );
+    const scriptHeredocMarker = 'RAE_DEPLOY_THEME_SCRIPT_EOF';
+    if (deployThemeScript.includes(scriptHeredocMarker) || deployThemeScript.includes('{{')) {
+      throw new Error('deploy-theme.sh must not contain the heredoc marker or "{{" (SSM parameter syntax)');
+    }
+
+    const themeDeployDocument = new ssm.CfnDocument(this, 'ThemeDeployDocument', {
+      name: `rae-portfolio-deploy-theme-${envName}`,
+      documentType: 'Command',
+      documentFormat: 'JSON',
+      // Keep the name stable across script changes: publish a new default
+      // version instead of replacing the document.
+      updateMethod: 'NewVersion',
+      targetType: '/AWS::SSM::ManagedInstance',
+      content: {
+        schemaVersion: '2.2',
+        description: `Install a build of the rae-portfolio theme on the ${envName} WordPress instance, rolling back if the site stops answering.`,
+        parameters: {
+          ArtifactKey: {
+            type: 'String',
+            description: 'S3 key of the theme tarball in the theme artifacts bucket.',
+            allowedPattern: '^theme/[A-Za-z0-9._+-]{1,120}\\.tar\\.gz$',
+          },
+          Sha256: {
+            type: 'String',
+            description: 'SHA-256 of the tarball.',
+            allowedPattern: '^[0-9a-f]{64}$',
+          },
+          Version: {
+            type: 'String',
+            description: 'Version being deployed, e.g. v1.10.0 or 1.10.0-rc.42.abc1234.',
+            allowedPattern: '^[A-Za-z0-9._+-]{1,80}$',
+          },
+          BuildId: {
+            type: 'String',
+            description: 'Identity of the theme source (its git tree hash). A build that is already live is skipped.',
+            default: 'none',
+            allowedPattern: '^[A-Za-z0-9._-]{1,80}$',
+          },
+          Force: {
+            type: 'String',
+            description: 'Deploy even if the same build is already live.',
+            default: 'false',
+            allowedValues: ['true', 'false'],
+          },
+        },
+        mainSteps: [
+          {
+            action: 'aws:runShellScript',
+            name: 'deployTheme',
+            inputs: {
+              timeoutSeconds: '300',
+              runCommand: [
+                'set -eu',
+                'WORK="$(mktemp -d)"',
+                'trap \'rm -rf "$WORK"\' EXIT',
+                `cat > "$WORK/deploy-theme.sh" <<'${scriptHeredocMarker}'`,
+                ...deployThemeScript.replace(/\n$/, '').split('\n'),
+                scriptHeredocMarker,
+                `aws s3 cp "s3://${themeArtifactsBucket.bucketName}/{{ ArtifactKey }}" "$WORK/theme.tar.gz" --only-show-errors --region ${this.region}`,
+                'FORCE_FLAG=""',
+                'if [ "{{ Force }}" = "true" ]; then FORCE_FLAG="--force"; fi',
+                'bash "$WORK/deploy-theme.sh" --tarball "$WORK/theme.tar.gz" --sha256 "{{ Sha256 }}" --version "{{ Version }}" --build-id "{{ BuildId }}" $FORCE_FLAG',
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    // What the GitHub deploy role may do for a theme deploy: upload tarballs,
+    // run this one document on instances tagged for this environment, and
+    // read the result.
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'UploadThemeArtifacts',
+      actions: ['s3:PutObject'],
+      resources: [themeArtifactsBucket.arnForObjects(`${themeArtifactPrefix}*`)],
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'RunThemeDeployDocument',
+      actions: ['ssm:SendCommand'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:document/${themeDeployDocument.name}`,
+      ],
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'OnThisEnvironmentsInstances',
+      actions: ['ssm:SendCommand'],
+      resources: [`arn:aws:ssm:${this.region}:${this.account}:managed-instance/*`],
+      conditions: {
+        StringEquals: {
+          'ssm:resourceTag/Project': 'RaePortfolio',
+          'ssm:resourceTag/Environment': envName,
+        },
+      },
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ReadThemeDeployResult',
+      // These read APIs do not support resource-level permissions.
+      actions: ['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations'],
+      resources: ['*'],
+    }));
+
     // ---------- Contact form: SSM param + Lambda + HTTP API ----------
 
     // The reCAPTCHA secret + threshold live in WordPress admin (single source
@@ -867,6 +1024,21 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     new cdk.CfnOutput(this, 'MediaUploaderUserName', {
       value: mediaUploaderUser.userName,
       description: 'IAM user for the WP Offload Media plugin. Create an access key after deploy with: aws iam create-access-key --user-name <this value>',
+    });
+
+    new cdk.CfnOutput(this, 'ThemeArtifactsBucketName', {
+      value: themeArtifactsBucket.bucketName,
+      description: 'S3 bucket for theme tarballs — set as THEME_ARTIFACTS_BUCKET on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'ThemeDeployDocumentName', {
+      value: themeDeployDocument.name!,
+      description: 'SSM document that installs a theme build — set as THEME_DEPLOY_DOCUMENT on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'WordPressSsmInstanceRoleName', {
+      value: themeDeployInstanceRole.roleName,
+      description: 'IAM role for the instance SSM hybrid activation: aws ssm create-activation --iam-role <this value>',
     });
 
     new cdk.CfnOutput(this, 'WebsiteBucketName', {
