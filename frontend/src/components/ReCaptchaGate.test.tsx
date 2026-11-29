@@ -32,6 +32,7 @@ import {
   verifyReCaptchaToken,
   loadGoogleReCaptchaScript,
   detectCurrentTheme,
+  removeBadgeElements,
   createBadgeContainer,
   executeReCaptcha,
   setRecaptchaClientId,
@@ -293,28 +294,98 @@ describe('ReCaptchaGate', () => {
       )
     })
 
-    // KNOWN BUG, documented with `it.fails`: the theme change is detected, but
-    // the MutationObserver callback holds the `rerenderBadgeWithNewTheme` from
-    // the first render, where `isInitialized` is still false, so it returns
-    // early and the badge keeps its original theme. When the gate is fixed
-    // this test starts passing and Vitest reports it — switch it to `it` then.
-    it.fails(
-      're-renders the badge when the DaisyUI theme switches from light to dark',
-      async () => {
-        renderGate()
-        await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
-        expect(grecaptcha.render).toHaveBeenCalledTimes(1)
+    it('re-renders the badge when the DaisyUI theme switches from light to dark', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      expect(grecaptcha.render).toHaveBeenCalledTimes(1)
 
-        vi.mocked(detectCurrentTheme).mockReturnValue('dark')
-        document.documentElement.setAttribute('data-theme', 'dracula')
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+      document.documentElement.setAttribute('data-theme', 'dracula')
 
-        await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(2), { timeout: 300 })
-        expect(grecaptcha.render).toHaveBeenLastCalledWith(
-          expect.any(HTMLElement),
-          expect.objectContaining({ theme: 'dark' })
-        )
-      }
-    )
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(2))
+      expect(grecaptcha.render).toHaveBeenLastCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ theme: 'dark' })
+      )
+    })
+
+    it('resets the old widget and shares the new clientId after a theme switch', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+      const firstContainer = vi.mocked(createBadgeContainer).mock.results[0].value as HTMLElement
+
+      grecaptcha.render.mockReturnValueOnce(12)
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+      document.documentElement.setAttribute('data-theme', 'dracula')
+
+      await waitFor(() => expect(setRecaptchaClientId).toHaveBeenLastCalledWith(12))
+      expect(grecaptcha.reset).toHaveBeenCalledWith(7)
+      expect(removeBadgeElements).toHaveBeenCalled()
+      expect(firstContainer.isConnected).toBe(false)
+      expect(grecaptcha.render).toHaveBeenLastCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ sitekey: 'site-key-v3', size: 'invisible', badge: 'bottomleft' })
+      )
+    })
+
+    it('follows the theme back from dark to light', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+      document.documentElement.setAttribute('data-theme', 'dracula')
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(2))
+
+      vi.mocked(detectCurrentTheme).mockReturnValue('light')
+      document.documentElement.setAttribute('data-theme', 'cupcake')
+
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(3))
+      expect(grecaptcha.render).toHaveBeenLastCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ theme: 'light' })
+      )
+    })
+
+    it('leaves the badge alone when switching between two themes of the same shade', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+
+      // detectCurrentTheme still reports light for both.
+      document.documentElement.setAttribute('data-theme', 'cupcake')
+      document.documentElement.setAttribute('data-theme', 'corporate')
+      await new Promise(resolve => setTimeout(resolve, 20))
+
+      expect(grecaptcha.render).toHaveBeenCalledTimes(1)
+      expect(grecaptcha.reset).not.toHaveBeenCalled()
+    })
+
+    it('does not re-verify the visitor when only the theme changes', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+      document.documentElement.setAttribute('data-theme', 'dracula')
+      await waitFor(() => expect(grecaptcha.render).toHaveBeenCalledTimes(2))
+      await new Promise(resolve => setTimeout(resolve, 20))
+
+      expect(verifyReCaptchaToken).toHaveBeenCalledTimes(1)
+      expectAppVisible()
+    })
+
+    it('keeps the app usable if re-rendering the badge throws', async () => {
+      renderGate()
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalled())
+
+      grecaptcha.reset.mockImplementationOnce(() => {
+        throw new Error('widget gone')
+      })
+      vi.mocked(detectCurrentTheme).mockReturnValue('dark')
+      document.documentElement.setAttribute('data-theme', 'dracula')
+      await new Promise(resolve => setTimeout(resolve, 20))
+
+      expectAppVisible()
+      expect(grecaptcha.render).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('cleanup', () => {
