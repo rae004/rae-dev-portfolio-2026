@@ -222,7 +222,7 @@ user-data in a `#!/bin/sh` prelude, so it executed under dash and died on
   `user`, password in `~/application_credentials` (SSH as `admin`). Create
   the real admin, drop/rotate `user`; permalinks as required by the API's
   `?rest_route=` convention; deploy + activate the `rae-portfolio` theme
-  (rsync from the repo — see AWS_DEPLOYMENT_GUIDE "WordPress Theme Deploys")
+  (see AWS_DEPLOYMENT_GUIDE "WordPress Theme Deploys"; done by rsync at the time, now automated)
   and the `rewrite-uploads-to-cdn.php` mu-plugin.
 - ✅ Theme `rae-portfolio` + `rewrite-uploads-to-cdn` mu-plugin deployed and
   active; the image's bundled plugins (Jetpack etc.) removed; WP Offload

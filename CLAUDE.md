@@ -166,6 +166,14 @@ curl -I https://api-dev.rae-dev.com/wp-admin/
 curl -I https://dev.rae-dev.com
 ```
 
+### WordPress Theme Deploys
+- **Automated through SSM Run Command** (`.github/workflows/deploy-theme.yml`): a PR touching the theme deploys to dev; a release deploys to dev then prod. No SSH from CI.
+- The instance runs `wordpress/scripts/deploy-theme.sh` (lint → symlink swap → Apache reload → REST smoke test → rollback on failure). The script is embedded in the SSM document by CDK, so **changing it needs a `cdk deploy`**.
+- Live theme is a symlink: `wp-content/themes/rae-portfolio` → `wp-content/theme-releases/rae-portfolio/<build>`. Never `rsync --delete` into it.
+- Dev is set up (2026-11-29). **Prod is not yet**: run `wordpress/scripts/register-ssm.sh prod` after deploying the prod stack, set the two `THEME_*` variables on the `prod` GitHub Environment, then set repo variable `THEME_DEPLOY_PROD=true`.
+- Instances use Apache `php_module` (no php-fpm); `aws ssm` calls need `--region us-east-1`.
+- Full procedure and break-glass manual deploy: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "WordPress Theme Deploys".
+
 ### WordPress Management
 ```bash
 # WP-CLI commands

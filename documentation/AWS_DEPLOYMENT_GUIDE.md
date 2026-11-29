@@ -346,27 +346,138 @@ No long-lived AWS keys are stored in GitHub. The role's trust policy is scoped
 to `repo:rae004/rae-dev-portfolio-2026:environment:dev`, so only workflow jobs
 that explicitly target the `dev` environment can assume it.
 
-### WordPress Theme Deploys (manual)
+### WordPress Theme Deploys
 
-The repo's custom theme at `wordpress/wp-content/themes/rae-portfolio/` is
-**not** auto-deployed. The Lightsail instance is not part of the release flow.
-When you bump the theme `Version:` in `style.css` and want it live:
+The custom theme at `wordpress/wp-content/themes/rae-portfolio/` deploys from
+GitHub Actions through AWS Systems Manager (SSM) Run Command. There is no SSH
+key or long-lived AWS key in GitHub.
 
-```bash
-# from the repo root, with your Lightsail SSH key on hand
-rsync -avz --delete \
-  --exclude vendor --exclude .composer.lock \
-  wordpress/wp-content/themes/rae-portfolio/ \
-  bitnami@44.216.72.226:/opt/bitnami/wordpress/wp-content/themes/rae-portfolio/
+| Trigger | What deploys | Where |
+|---|---|---|
+| A pull request that touches the theme | The PR's theme, as a release candidate | dev |
+| A release tag on `main` | The tagged theme | dev, then prod |
+| **Deploy Theme** → *Run workflow* | Any ref you choose | dev or prod |
 
-ssh bitnami@44.216.72.226 \
-  'sudo -u root wp cache flush --allow-root --path=/opt/bitnami/wordpress'
+Only the theme directory is replaced. Plugins, WordPress core and database
+content are still managed by hand.
+
+**How a deploy works**
+
+1. `deploy-theme.yml` assumes the environment's OIDC deploy role, packages the
+   theme with `git archive`, and uploads the tarball to the environment's
+   theme artifacts bucket.
+2. It sends one fixed SSM document (`rae-portfolio-deploy-theme-<env>`) to the
+   instance tagged `Project=RaePortfolio`, `Environment=<env>`.
+3. On the instance, the document downloads the tarball and runs
+   `deploy-theme.sh`, which verifies the checksum, unpacks to a new release
+   directory, runs `php -l` over every PHP file, points the live theme
+   symlink at the new release, reloads Apache (which clears opcache) and
+   smoke tests the REST API.
+4. If the smoke test fails, the script points the symlink back at the
+   previous release, reloads Apache again, and the workflow fails. The site
+   is briefly broken (about 15 seconds on dev) between the swap and the
+   rollback.
+
+The deploy script is embedded in the SSM document by CDK, not shipped in the
+tarball, so nothing a pull request controls runs as root on the instance.
+**Changing `wordpress/scripts/deploy-theme.sh` therefore needs a `cdk deploy`
+of each stack to take effect.**
+
+On the instance:
+
+```
+/var/www/html/wp-content/themes/rae-portfolio          -> symlink to the live release
+/var/www/html/wp-content/theme-releases/rae-portfolio/ one directory per build (last 3 kept)
 ```
 
-Plugin and core updates are applied through `wp-admin`. Database content is
-hand-curated. Automating theme sync (likely via SSM Run Command, since SSH +
-long-lived keys are undesirable) is a future enhancement — see the discussion
-in the project's CI/CD planning history.
+A theme that has not changed since the build on the instance is skipped: the
+build is identified by the theme directory's git tree hash, not by the
+version string.
+
+**See what is deployed**
+
+```bash
+ssh admin@<instance-ip> 'cat /var/www/html/wp-content/themes/rae-portfolio/DEPLOYED_VERSION'
+```
+
+It lists the version, the build ID (git tree hash of the theme directory), the
+tarball checksum and when it was deployed.
+
+**Read a failed deploy**
+
+The job log and the run summary carry the deploy script's own output. Lines
+start with `[deploy-theme]`; a failed run says whether it stopped before the
+swap (live theme untouched) or rolled back afterwards. The failed build is
+kept on the instance next to the releases as `<version>-<time>.failed`.
+
+**Redeploy or roll back by hand**
+
+Run the **Deploy Theme** workflow from the Actions tab, choosing the
+environment and the ref to deploy. To roll back, give it the previous release
+tag. Tick *force* to redeploy a build that is already live.
+
+**Setting up an environment**
+
+Needed once per environment, and again if an instance is rebuilt.
+
+1. Deploy the environment's stack. It creates the theme artifacts bucket, the
+   SSM document, the instance role `rae-portfolio-wp-ssm-<env>` and the deploy
+   role's permissions.
+2. Register the instance with SSM (Lightsail instances are not EC2, so this
+   uses a hybrid activation; the script creates a single-use one and deletes
+   it afterwards):
+
+   ```bash
+   PROD_SSH_HOST=admin@<instance-ip> wordpress/scripts/register-ssm.sh prod
+   ```
+
+   Add `--force` to re-register an instance that is already registered.
+3. Set two variables on the GitHub Environment from the stack outputs:
+   `THEME_ARTIFACTS_BUCKET` (`ThemeArtifactsBucketName`) and
+   `THEME_DEPLOY_DOCUMENT` (`ThemeDeployDocumentName`). Without them the
+   workflow skips that environment with a notice.
+4. For prod only, set the repository variable `THEME_DEPLOY_PROD` to `true`.
+   Until then `release.yml` leaves the prod theme deploy out, so a release
+   does not ask for an approval it cannot use.
+
+Dev was set up on 2026-11-29. **Prod has not been set up yet**: steps 1 to 4
+are outstanding there, and until they are done prod's theme is still deployed
+by hand (below).
+
+Things worth knowing about the instances:
+
+- PHP runs as an Apache module (`php_module`). There is no php-fpm; new code
+  is picked up with `systemctl reload apache2`.
+- The SSM agent caches its role credentials in `/root/.aws/credentials` and
+  keeps using them until they expire. If a managed node is moved to a
+  different IAM role, clear that file and restart `amazon-ssm-agent`
+  (`register-ssm.sh --force` does both), and do not delete the old role first.
+- Every `aws ssm` call needs `--region us-east-1`; the default SSO profile has
+  no region.
+
+**Manual deploy (break-glass)**
+
+For an environment that is not set up for SSM, or if SSM is unavailable. Both
+instances run the Lightsail WordPress image: SSH user `admin`, WordPress at
+`/var/www/html`.
+
+```bash
+# from the repo root
+THEME=wordpress/wp-content/themes/rae-portfolio
+git archive --format=tar "HEAD:$THEME" | gzip -n > /tmp/theme.tar.gz
+scp -i ~/.ssh/LightsailDefaultKey-us-east-1.pem \
+  /tmp/theme.tar.gz wordpress/scripts/deploy-theme.sh admin@<instance-ip>:/tmp/
+
+ssh -i ~/.ssh/LightsailDefaultKey-us-east-1.pem admin@<instance-ip> \
+  'sudo bash /tmp/deploy-theme.sh \
+     --tarball /tmp/theme.tar.gz \
+     --sha256 "$(sha256sum /tmp/theme.tar.gz | cut -d " " -f 1)" \
+     --version manual-$(date +%Y%m%d)'
+```
+
+This runs the same script as the automated path, with the same lint, smoke
+test and rollback. Do not `rsync --delete` into the theme directory: once an
+instance has had one scripted deploy the theme path is a symlink.
 
 ### Media offload (WP Offload Media → S3 → CloudFront)
 

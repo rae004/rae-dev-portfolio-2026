@@ -15,6 +15,9 @@
 # Env vars: <ENV>_SSH_HOST (required), <ENV>_SSH_KEY (default
 # ~/.ssh/LightsailDefaultKey-us-east-1.pem).
 #
+# Registering the instance with Systems Manager (needed for automated theme
+# deploys) is a separate step with its own script: register-ssm.sh.
+#
 # What it does:
 #   1. Enables mod_rewrite and AllowOverride for /var/www/html — the image
 #      ships with neither, so pretty permalinks (and WPS Hide Login's custom
