@@ -25,7 +25,11 @@ Filter by milestone at https://github.com/rae004/rae-dev-portfolio-2026/mileston
   a manual order and an ordered list of photos chosen with the existing gallery picker.
 - **API:** `/wp/v2/photo-collections` returns each theme's title, cover and photo count
   and no photo lists. `/wp/v2/photo-collections/<id>/photos` returns a theme's photos a
-  page at a time, each with its dimensions and several sizes.
+  page at a time, each with its dimensions and several sizes. Page totals are in the
+  response body (`total`, `total_pages`) as well as the usual `X-WP-*` headers.
+- **Upload privacy:** every uploaded JPEG, WebP and PNG has its EXIF, XMP and IPTC
+  removed losslessly, keeping orientation and the colour profile. HEIC, HEIF and TIFF
+  uploads are refused.
 - **Frontend:** `/photos` (cover tiles) and `/photos/$collectionSlug` (the wall), using a
   lightbox extracted from the media project gallery.
 
@@ -102,3 +106,19 @@ Performance and accessibility pass, then go live on prod.
 - A map view.
 - Search or filtering across themes.
 - Deep links to an individual photo.
+
+## Notes from the build
+
+- **Theme deploys are automated.** The backend reaches dev through the
+  [Theme deploy automation](https://github.com/rae004/rae-dev-portfolio-2026/milestone/5)
+  milestone, which was done first. A pull request that touches the theme installs it on
+  dev.
+- **Sample data.** `wordpress/scripts/seed.sh [local|dev] photos` creates three sample
+  collections (60, 5 and 0 photos) from generated placeholder images. `... photos reset`
+  removes them. It is refused for prod.
+- **Dev media offload is not configured** (issue #262), so photos uploaded to dev are
+  served from `api-dev.rae-dev.com` rather than `media-dev.rae-dev.com`. The Photos
+  pages work either way. Local Docker does offload, to the dev bucket.
+- **Large collections save as one field.** The photo picker submits its ordered list as
+  a single comma-separated value, because PHP's `max_input_vars` limit would silently
+  drop photos past about a thousand form fields.
