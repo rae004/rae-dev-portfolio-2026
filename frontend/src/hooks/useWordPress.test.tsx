@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { MediaProject } from '../types/wordpress'
@@ -29,6 +29,9 @@ vi.mock('../services/wordpress', () => {
       getBlogPosts: vi.fn(),
       getBlogPost: vi.fn(),
       getSocialLinks: vi.fn(),
+      getPhotoCollections: vi.fn(),
+      getPhotoCollectionBySlug: vi.fn(),
+      getCollectionPhotos: vi.fn(),
       healthCheck: vi.fn(),
     },
   }
@@ -51,6 +54,10 @@ import {
   useWordPressHealth,
   useMediaProjectsWithSeparation,
   useMediaProjectFilters,
+  usePhotoCollections,
+  usePhotoCollection,
+  useCollectionPhotos,
+  PHOTOS_PER_PAGE,
 } from './useWordPress'
 
 const api = vi.mocked(wordpressApi)
@@ -116,6 +123,7 @@ describe('queryKeys', () => {
       queryKeys.skills.all[0],
       queryKeys.socialLinks.all[0],
       queryKeys.blog.all[0],
+      queryKeys.photos.all[0],
       queryKeys.health[0],
     ]
 
@@ -306,5 +314,166 @@ describe('useMediaProjectFilters', () => {
       studios: ['Abbey Road', 'Skywalker'],
       genres: ['Documentary'],
     })
+  })
+})
+
+describe('photos query keys', () => {
+  it('keeps collections, a single collection and photo pages apart under one root', () => {
+    expect(queryKeys.photos.collections()).toEqual(['photos', 'collections'])
+    expect(queryKeys.photos.collection('travel')).toEqual(['photos', 'collection', 'travel'])
+    expect(queryKeys.photos.pages(7, 40)).toEqual(['photos', 'pages', 7, 40])
+    expect(queryKeys.photos.pages(7, 40)).not.toEqual(queryKeys.photos.pages(8, 40))
+    expect(queryKeys.photos.pages(7, 40)).not.toEqual(queryKeys.photos.pages(7, 20))
+  })
+})
+
+describe('usePhotoCollections', () => {
+  it('returns the collections', async () => {
+    const collections = [{ id: 1, slug: 'family' }]
+    api.getPhotoCollections.mockResolvedValue(collections as never)
+
+    const { result } = renderHook(() => usePhotoCollections(), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(collections)
+  })
+
+  it('exposes the error when the request fails', async () => {
+    api.getPhotoCollections.mockRejectedValue(new WordPressAPIError('Down', 'http_error', 502))
+
+    const { result } = renderHook(() => usePhotoCollections(), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.status).toBe(502)
+  })
+})
+
+describe('usePhotoCollection', () => {
+  it('fetches the collection for a slug', async () => {
+    api.getPhotoCollectionBySlug.mockResolvedValue({ id: 7, slug: 'travel' } as never)
+
+    const { result } = renderHook(() => usePhotoCollection('travel'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toMatchObject({ id: 7 })
+    expect(api.getPhotoCollectionBySlug).toHaveBeenCalledWith('travel')
+  })
+
+  it('succeeds with null for a slug that matches nothing', async () => {
+    api.getPhotoCollectionBySlug.mockResolvedValue(null)
+
+    const { result } = renderHook(() => usePhotoCollection('nope'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toBeNull()
+  })
+
+  it('does not fetch without a slug', () => {
+    const { result } = renderHook(() => usePhotoCollection(''), { wrapper })
+
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(api.getPhotoCollectionBySlug).not.toHaveBeenCalled()
+  })
+})
+
+describe('useCollectionPhotos', () => {
+  // The shared wrapper builds a new QueryClient on every render, which is
+  // fine for a single fetch but would throw away the pages already loaded
+  // here. These tests need one client for the life of the hook.
+  let wrapper: ({ children }: { children: ReactNode }) => React.JSX.Element
+
+  beforeEach(() => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    })
+    wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+  })
+
+  const page = (number: number, totalPages: number, ids: number[]) => ({
+    collection_id: 7,
+    page: number,
+    per_page: 2,
+    total: 5,
+    total_pages: totalPages,
+    photos: ids.map(id => ({ id, url: `u${id}`, width: 3, height: 2, alt: '', sizes: [] })),
+  })
+
+  it('loads the first page and knows there is more', async () => {
+    api.getCollectionPhotos.mockResolvedValue(page(1, 3, [1, 2]))
+
+    const { result } = renderHook(() => useCollectionPhotos(7, { perPage: 2 }), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 1, per_page: 2 })
+    expect(result.current.data?.pages).toHaveLength(1)
+    expect(result.current.hasNextPage).toBe(true)
+  })
+
+  it('fetches following pages in order until the last one', async () => {
+    api.getCollectionPhotos
+      .mockResolvedValueOnce(page(1, 3, [1, 2]))
+      .mockResolvedValueOnce(page(2, 3, [3, 4]))
+      .mockResolvedValueOnce(page(3, 3, [5]))
+
+    const { result } = renderHook(() => useCollectionPhotos(7, { perPage: 2 }), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    await act(async () => {
+      await result.current.fetchNextPage()
+    })
+    expect(api.getCollectionPhotos).toHaveBeenLastCalledWith(7, { page: 2, per_page: 2 })
+    expect(result.current.hasNextPage).toBe(true)
+
+    await act(async () => {
+      await result.current.fetchNextPage()
+    })
+    expect(api.getCollectionPhotos).toHaveBeenLastCalledWith(7, { page: 3, per_page: 2 })
+    expect(result.current.hasNextPage).toBe(false)
+
+    const ids = result.current.data?.pages.flatMap(p => p.photos.map(photo => photo.id))
+    expect(ids).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('has no next page for a collection that fits on one page, or is empty', async () => {
+    api.getCollectionPhotos.mockResolvedValue({ ...page(1, 0, []), total: 0 })
+
+    const { result } = renderHook(() => useCollectionPhotos(7), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.hasNextPage).toBe(false)
+  })
+
+  it('uses the default page size when none is given', async () => {
+    api.getCollectionPhotos.mockResolvedValue(page(1, 1, [1]))
+
+    const { result } = renderHook(() => useCollectionPhotos(7), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 1, per_page: PHOTOS_PER_PAGE })
+  })
+
+  it('waits for a collection id before fetching', () => {
+    const { result } = renderHook(() => useCollectionPhotos(undefined), { wrapper })
+
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(api.getCollectionPhotos).not.toHaveBeenCalled()
+  })
+
+  it('can be held back with enabled: false', () => {
+    const { result } = renderHook(() => useCollectionPhotos(7, { enabled: false }), { wrapper })
+
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(api.getCollectionPhotos).not.toHaveBeenCalled()
+  })
+
+  it('exposes the error when a page fails to load', async () => {
+    api.getCollectionPhotos.mockRejectedValue(new WordPressAPIError('Gone', 'not_found', 404))
+
+    const { result } = renderHook(() => useCollectionPhotos(7), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.status).toBe(404)
   })
 })

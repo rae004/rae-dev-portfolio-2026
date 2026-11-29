@@ -1,6 +1,9 @@
 import type {
   MediaProject,
   MediaProjectQueryParams,
+  PhotoCollection,
+  PhotoPage,
+  PhotoPageQueryParams,
   ResumeItem,
   SkillItem,
   SocialLinksQueryParams,
@@ -167,6 +170,27 @@ export const wordpressApi = {
     }
 
     return apiRequest<SocialLinksResponse>('/social-links', queryParams)
+  },
+
+  // Photo collections (the themes on the Photos page)
+  async getPhotoCollections(): Promise<PhotoCollection[]> {
+    return apiRequest<PhotoCollection[]>('/photo-collections')
+  },
+
+  // Resolves to null when no collection has that slug. The slug is compared
+  // again here rather than trusting the first result, so a server that
+  // ignored the filter could never hand back an unrelated collection.
+  async getPhotoCollectionBySlug(slug: string): Promise<PhotoCollection | null> {
+    const matches = await apiRequest<PhotoCollection[]>('/photo-collections', { slug })
+    return matches.find(collection => collection.slug === slug) ?? null
+  },
+
+  // One page of a collection's photos, with the totals needed to page on
+  async getCollectionPhotos(
+    collectionId: number,
+    params?: PhotoPageQueryParams
+  ): Promise<PhotoPage> {
+    return apiRequest<PhotoPage>(`/photo-collections/${collectionId}/photos`, params)
   },
 
   // Health check
