@@ -55,17 +55,20 @@ class RAE_Theme_Loader {
 		// Load theme setup and utilities first
 		$this->load_file( $includes_path . 'theme/class-rae-theme-setup.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-cors-handler.php' );
+		$this->load_file( $includes_path . 'theme/class-rae-upload-privacy.php' );
 
 		// Load utilities
 		$this->load_file( $includes_path . 'utilities/class-rae-date-formatter.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-meta-utilities.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-related-skill-provider.php' );
+		$this->load_file( $includes_path . 'utilities/class-rae-image-metadata-stripper.php' );
 
 		// Load post types
 		$this->load_file( $includes_path . 'post-types/class-rae-resume-post-type.php' );
 		$this->load_file( $includes_path . 'post-types/class-rae-skills-post-type.php' );
 		$this->load_file( $includes_path . 'post-types/class-rae-media-projects-post-type.php' );
 		$this->load_file( $includes_path . 'post-types/class-rae-software-projects-post-type.php' );
+		$this->load_file( $includes_path . 'post-types/class-rae-photo-collections-post-type.php' );
 
 		// Load API classes
 		$this->load_file( $includes_path . 'api/class-rae-api-base.php' );
@@ -75,6 +78,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'api/class-rae-software-projects-api.php' );
 		$this->load_file( $includes_path . 'api/class-rae-social-links-api.php' );
 		$this->load_file( $includes_path . 'api/class-rae-recaptcha-api.php' );
+		$this->load_file( $includes_path . 'api/class-rae-photo-collections-api.php' );
 
 		// Load admin functionality
 		$this->load_file( $includes_path . 'admin/class-rae-meta-boxes.php' );
@@ -117,6 +121,10 @@ class RAE_Theme_Loader {
 			new RAE_CORS_Handler();
 		}
 
+		if ( class_exists( 'RAE_Upload_Privacy' ) ) {
+			new RAE_Upload_Privacy();
+		}
+
 		// Post types
 		if ( class_exists( 'RAE_Resume_Post_Type' ) ) {
 			new RAE_Resume_Post_Type();
@@ -132,6 +140,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_Software_Projects_Post_Type' ) ) {
 			new RAE_Software_Projects_Post_Type();
+		}
+
+		if ( class_exists( 'RAE_Photo_Collections_Post_Type' ) ) {
+			new RAE_Photo_Collections_Post_Type();
 		}
 
 		// API classes
@@ -157,6 +169,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_ReCaptcha_API' ) ) {
 			new RAE_ReCaptcha_API();
+		}
+
+		if ( class_exists( 'RAE_Photo_Collections_API' ) ) {
+			new RAE_Photo_Collections_API();
 		}
 
 		// Admin functionality
