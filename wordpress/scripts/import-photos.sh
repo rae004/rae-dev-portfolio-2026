@@ -112,6 +112,7 @@ import_local() {
 }
 
 # import_remote <ENV_PREFIX>
+# shellcheck disable=SC2029 # the remote commands are built here on purpose.
 import_remote() {
 	local prefix="$1"
 	local env_label
@@ -132,27 +133,49 @@ import_remote() {
 		exit 1
 	fi
 
+	# Open one SSH connection and send every later command through it. The
+	# instances' SSH port is open to the internet and sshd sometimes drops a
+	# new connection before login ("Connection closed by ... port 22"), so
+	# the connection is tried a few times, and only once.
+	local control_dir
+	control_dir="$(mktemp -d)"
+	local ssh_opts=(-i "$key" -o ControlPath="$control_dir/ssh" -o ControlMaster=auto -o ControlPersist=120)
+	# shellcheck disable=SC2064 # expand now: these are locals.
+	trap "ssh -o ControlPath='$control_dir/ssh' -O exit '$host' 2>/dev/null; rm -rf '$control_dir' '$FILE_LIST'" EXIT
+	local attempt
+	for attempt in 1 2 3 4; do
+		if ssh "${ssh_opts[@]}" "$host" true; then
+			break
+		fi
+		if [[ "$attempt" == 4 ]]; then
+			echo "Error: could not connect to $host after 4 attempts. Nothing was changed." >&2
+			exit 1
+		fi
+		echo "  connection attempt $attempt failed; retrying..." >&2
+		sleep 3
+	done
+
 	# Apache creates each month's upload folder as www-data, which wp-cli
 	# (running as the WordPress owner) cannot write to. Hand such folders
 	# back to the owner, as seed.sh does.
-	ssh -i "$key" "$host" "sudo find '$wp_path/wp-content/uploads' -type d ! -user '$wp_user' -exec chown '$wp_user':www-data {} + -exec chmod 2775 {} +"
+	ssh "${ssh_opts[@]}" "$host" "sudo find '$wp_path/wp-content/uploads' -type d ! -user '$wp_user' -exec chown '$wp_user':www-data {} + -exec chmod 2775 {} +"
 
 	local staging
-	staging="$(ssh -i "$key" "$host" "sudo -u $wp_user mktemp -d /tmp/photo-import.XXXXXX")"
+	staging="$(ssh "${ssh_opts[@]}" "$host" "sudo -u $wp_user mktemp -d /tmp/photo-import.XXXXXX")"
 	if [[ ! "$staging" =~ ^/tmp/photo-import\.[A-Za-z0-9]+$ ]]; then
 		echo "Error: unexpected staging folder from the host: '$staging'" >&2
 		exit 1
 	fi
 
 	echo "→ Copying photos to $env_label ($host)..."
-	tar -C "$FOLDER" -czf - -T "$FILE_LIST" | ssh -i "$key" "$host" "sudo -u $wp_user tar -C '$staging' -xzf -"
+	tar -C "$FOLDER" -czf - -T "$FILE_LIST" | ssh "${ssh_opts[@]}" "$host" "sudo -u $wp_user tar -C '$staging' -xzf -"
 
 	echo "→ Importing into $env_label WordPress ($wp_path)..."
 	local status=0
 	# umask 002: upload folders the import creates must stay group-writable
 	# for Apache.
-	ssh -i "$key" "$host" "sudo -u $wp_user bash -c 'umask 002 && wp --path=$wp_path eval-file - dir=$staging $MODE'" <"$IMPORT_FILE" || status=$?
-	ssh -i "$key" "$host" "sudo -u $wp_user rm -rf '$staging'"
+	ssh "${ssh_opts[@]}" "$host" "sudo -u $wp_user bash -c 'umask 002 && wp --path=$wp_path eval-file - dir=$staging $MODE'" <"$IMPORT_FILE" || status=$?
+	ssh "${ssh_opts[@]}" "$host" "sudo -u $wp_user rm -rf '$staging'"
 	return "$status"
 }
 
