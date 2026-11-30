@@ -1,5 +1,8 @@
 import type {
   MediaProject,
+  Photo,
+  PhotoCollection,
+  PhotoPage,
   ResumeItem,
   SkillItem,
   SoftwareProject,
@@ -72,6 +75,41 @@ export const makePost = (overrides: Partial<WordPressPost> = {}): WordPressPost 
     excerpt: { rendered: '<p>Summary</p>', protected: false },
     ...overrides,
   }) as unknown as WordPressPost
+
+export const makePhoto = (id: number, overrides: Partial<Photo> = {}): Photo => ({
+  id,
+  url: `https://cdn.test/photo-${id}-2560.jpg`,
+  width: 2560,
+  height: 1707,
+  alt: `Photo ${id}`,
+  sizes: [
+    { url: `https://cdn.test/photo-${id}-768.jpg`, width: 768, height: 512 },
+    { url: `https://cdn.test/photo-${id}-1536.jpg`, width: 1536, height: 1024 },
+    { url: `https://cdn.test/photo-${id}-2560.jpg`, width: 2560, height: 1707 },
+  ],
+  ...overrides,
+})
+
+export const makePhotoCollection = (overrides: Partial<PhotoCollection> = {}): PhotoCollection => ({
+  id: 7,
+  slug: 'travel',
+  title: { rendered: 'Travel' },
+  order: 1,
+  photo_count: 3,
+  cover: makePhoto(100, { alt: '' }),
+  modified: '2026-11-29 00:00:00',
+  ...overrides,
+})
+
+export const makePhotoPage = (photos: Photo[], overrides: Partial<PhotoPage> = {}): PhotoPage => ({
+  collection_id: 7,
+  page: 1,
+  per_page: 40,
+  total: photos.length,
+  total_pages: 1,
+  photos,
+  ...overrides,
+})
 
 /** Shape of a TanStack Query result, as far as the pages read it. */
 export const queryResult = <T>(
