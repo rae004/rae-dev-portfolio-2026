@@ -113,6 +113,8 @@ aws s3 sync dist/ s3://rae-portfolio-dev-233416806179 --delete
 aws cloudfront create-invalidation --distribution-id EY6SKG56NXSIP --paths '/*'
 ```
 
+The WordPress theme deploys itself: a pull request that touches `wordpress/wp-content/themes/rae-portfolio/` is installed on dev, and a release goes to dev and then prod, through AWS Systems Manager with a smoke test and automatic rollback (`.github/workflows/deploy-theme.yml`). Prod stays manual until its instance is registered; see "WordPress Theme Deploys" in the deployment guide.
+
 For full deploy procedure (including the manual WordPress URL/HTTPS steps and recovery via `claude-working-wp-config.php`), see `documentation/AWS_DEPLOYMENT_GUIDE.md` and `documentation/TROUBLESHOOTING_QUICK_REFERENCE.md`.
 
 ## Constraints worth knowing
