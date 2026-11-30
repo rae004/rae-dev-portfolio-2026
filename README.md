@@ -45,7 +45,7 @@ The custom WP theme is split into modular `class-rae-*` files under `wordpress/w
 - Node.js 22+ (Vite 7 / TanStack stack); 18.16+ works but is not recommended
 - PNPM 8.6+ for the frontend; the infrastructure app also uses PNPM
 - Docker + Docker Compose for the local WordPress stack
-- AWS CLI configured (the `infrastructure/package.json` `cdk` script targets `--profile rae_dev`)
+- AWS CLI logged in with `aws sso login` (CDK and the docs use the default profile; `aws` commands need `--region us-east-1`)
 
 ## Quick start
 

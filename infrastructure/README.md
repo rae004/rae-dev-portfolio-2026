@@ -33,7 +33,7 @@ The certificate must live in `us-east-1` (CloudFront requirement).
 
 ## Commands
 
-The package uses PNPM. The `cdk` script in `package.json` pins `--profile rae_dev`; pass `-- --profile <other>` to override.
+The package uses PNPM, not npm. The `cdk` script uses the default AWS profile (log in with `aws sso login`); pass `--profile <name>` to use another.
 
 ```bash
 pnpm install

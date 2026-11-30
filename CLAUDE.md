@@ -160,7 +160,8 @@ pnpm install && pnpm dev
 ```bash
 # Build for development environment
 cd frontend && pnpm build:dev
-cd ../infrastructure && npm run cdk deploy RaePortfolioDev -- --profile rae_dev
+aws sso login                                   # default profile; no --profile flag
+cd ../infrastructure && pnpm install && pnpm cdk deploy RaePortfolioDev
 
 # Verify deployment
 curl -I https://api-dev.rae-dev.com/wp-admin/
