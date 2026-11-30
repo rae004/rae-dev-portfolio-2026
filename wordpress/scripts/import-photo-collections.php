@@ -11,6 +11,7 @@
  *         "title":  "Studio Years",
  *         "slug":   "studio-years",
  *         "order":  1,
+ *         "status": "draft",
  *         "cover":  "albums/07-studio-years/studio-years-004.jpg",
  *         "photos": [ "albums/07-studio-years/studio-years-001.jpg", ... ]
  *       }
@@ -19,6 +20,10 @@
  *
  * Paths are relative to the folder. "cover" is optional (default: the first
  * photo) and "order" is the collection's position on the Photos page.
+ * "status" is optional: "publish" shows the collection on the site and
+ * "draft" keeps it off the site and out of the REST API. Left out, a new
+ * collection is published and an existing one keeps the status it has, so a
+ * re-run never republishes a collection that was set to Draft in the admin.
  *
  * Idempotent: each imported photo remembers the path it came from, so
  * re-running uploads nothing twice, and a photo used by two collections is
@@ -43,6 +48,7 @@ const RAE_IMPORT_SOURCE_META   = '_rae_photo_import_source';
 const RAE_IMPORT_POST_TYPE     = 'photo-collection';
 const RAE_IMPORT_IDS_META_KEY  = '_photo_collection_photos';
 const RAE_IMPORT_ALLOWED_TYPES = array( 'jpg', 'jpeg', 'png', 'webp' );
+const RAE_IMPORT_STATUSES      = array( 'publish', 'draft' );
 
 if ( ! post_type_exists( RAE_IMPORT_POST_TYPE ) ) {
 	WP_CLI::error( 'The photo-collection post type is not registered. Is the rae-portfolio theme active and up to date?' );
@@ -128,6 +134,26 @@ function rae_import_existing(): array {
 }
 
 /**
+ * Find a collection by slug whatever its status. A draft has to be found
+ * too, or a re-run would create a second copy of it.
+ *
+ * @param string $slug The collection slug.
+ *
+ * @return WP_Post|null
+ */
+function rae_import_find_collection( string $slug ): ?WP_Post {
+	$posts = get_posts(
+		array(
+			'post_type'      => RAE_IMPORT_POST_TYPE,
+			'name'           => $slug,
+			'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+			'posts_per_page' => 1,
+		)
+	);
+	return $posts ? $posts[0] : null;
+}
+
+/**
  * Add one photo to the media library.
  *
  * @param string $path     Absolute path of the file to import.
@@ -177,6 +203,9 @@ foreach ( $rae_import_data['collections'] as $rae_i => $rae_collection ) {
 	} else {
 		$rae_import_slugs[ $rae_collection['slug'] ] = true;
 	}
+	if ( isset( $rae_collection['status'] ) && ! in_array( $rae_collection['status'], RAE_IMPORT_STATUSES, true ) ) {
+		$rae_import_problems[] = "$rae_label: status must be \"publish\" or \"draft\"";
+	}
 	if ( empty( $rae_collection['photos'] ) || ! is_array( $rae_collection['photos'] ) ) {
 		$rae_import_problems[] = "$rae_label: no photos";
 		continue;
@@ -212,7 +241,8 @@ foreach ( $rae_import_data['collections'] as $rae_collection ) {
 	$rae_slug   = $rae_collection['slug'];
 	$rae_photos = array_values( array_unique( $rae_collection['photos'] ) );
 	$rae_cover  = ! empty( $rae_collection['cover'] ) ? $rae_collection['cover'] : $rae_photos[0];
-	$rae_post   = get_page_by_path( $rae_slug, OBJECT, RAE_IMPORT_POST_TYPE );
+	$rae_post   = rae_import_find_collection( $rae_slug );
+	$rae_status = $rae_collection['status'] ?? ( $rae_post ? $rae_post->post_status : 'publish' );
 
 	// The cover does not have to be one of the collection's photos.
 	$rae_wanted = array_values( array_unique( array_merge( $rae_photos, array( $rae_cover ) ) ) );
@@ -221,10 +251,11 @@ foreach ( $rae_import_data['collections'] as $rae_collection ) {
 	if ( $rae_import_dry_run ) {
 		WP_CLI::log(
 			sprintf(
-				'Would %s "%s" (%s): %d photos, %d to upload.',
+				'Would %s "%s" (%s, %s): %d photos, %d to upload.',
 				$rae_post ? 'update' : 'create',
 				$rae_collection['title'],
 				$rae_slug,
+				$rae_status,
 				count( $rae_photos ),
 				count( $rae_new )
 			)
@@ -255,7 +286,7 @@ foreach ( $rae_import_data['collections'] as $rae_collection ) {
 			'post_type'   => RAE_IMPORT_POST_TYPE,
 			'post_name'   => $rae_slug,
 			'post_title'  => $rae_collection['title'],
-			'post_status' => 'publish',
+			'post_status' => $rae_status,
 			'menu_order'  => isset( $rae_collection['order'] ) ? (int) $rae_collection['order'] : 0,
 		),
 		true
@@ -273,10 +304,11 @@ foreach ( $rae_import_data['collections'] as $rae_collection ) {
 
 	WP_CLI::log(
 		sprintf(
-			'%s "%s" (%s): %d photos, %d uploaded.',
+			'%s "%s" (%s, %s): %d photos, %d uploaded.',
 			$rae_post ? 'Updated' : 'Created',
 			$rae_collection['title'],
 			$rae_slug,
+			$rae_status,
 			count( $rae_ids ),
 			count( $rae_new )
 		)
