@@ -89,6 +89,12 @@ describe('wordpressApi request building', () => {
     ['getBlogPost', () => wordpressApi.getBlogPost(8), '/wp/v2/posts/8'],
     ['getSocialLinks', () => wordpressApi.getSocialLinks(), '/wp/v2/social-links'],
     ['healthCheck', () => wordpressApi.healthCheck(), '/wp/v2/'],
+    ['getPhotoCollections', () => wordpressApi.getPhotoCollections(), '/wp/v2/photo-collections'],
+    [
+      'getCollectionPhotos',
+      () => wordpressApi.getCollectionPhotos(323),
+      '/wp/v2/photo-collections/323/photos',
+    ],
   ])('%s requests %s', async (_name, call, route) => {
     await call()
 
@@ -135,6 +141,83 @@ describe('wordpressApi.getSocialLinks params', () => {
     const url = calledUrl()
     expect(url.searchParams.has('enabled_only')).toBe(false)
     expect(url.searchParams.has('limit')).toBe(false)
+  })
+})
+
+describe('wordpressApi photo collections', () => {
+  const collection = (slug: string, id = 1) => ({
+    id,
+    slug,
+    title: { rendered: slug },
+    order: 1,
+    photo_count: 3,
+    cover: null,
+    modified: '2026-11-29 00:00:00',
+  })
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('looks a collection up by slug with the slug filter', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse([collection('travel', 7)]))
+
+    const result = await wordpressApi.getPhotoCollectionBySlug('travel')
+
+    const url = calledUrl()
+    expect(url.searchParams.get('rest_route')).toBe('/wp/v2/photo-collections')
+    expect(url.searchParams.get('slug')).toBe('travel')
+    expect(result).toMatchObject({ id: 7, slug: 'travel' })
+  })
+
+  it('resolves null when no collection has that slug', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse([]))
+
+    await expect(wordpressApi.getPhotoCollectionBySlug('nope')).resolves.toBeNull()
+  })
+
+  it('never returns a collection whose slug does not match', async () => {
+    // A server that ignored the filter and returned everything.
+    vi.mocked(globalThis.fetch).mockImplementation(async () =>
+      jsonResponse([collection('family', 1), collection('travel', 2)])
+    )
+
+    await expect(wordpressApi.getPhotoCollectionBySlug('studio')).resolves.toBeNull()
+    await expect(wordpressApi.getPhotoCollectionBySlug('travel')).resolves.toMatchObject({ id: 2 })
+  })
+
+  it('requests a page of photos and returns the page with its totals', async () => {
+    const page = {
+      collection_id: 323,
+      page: 2,
+      per_page: 40,
+      total: 60,
+      total_pages: 2,
+      photos: [{ id: 9, url: 'https://cdn.test/9.jpg', width: 3, height: 2, alt: '', sizes: [] }],
+    }
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse(page))
+
+    const result = await wordpressApi.getCollectionPhotos(323, { page: 2, per_page: 40 })
+
+    const url = calledUrl()
+    expect(url.searchParams.get('rest_route')).toBe('/wp/v2/photo-collections/323/photos')
+    expect(url.searchParams.get('page')).toBe('2')
+    expect(url.searchParams.get('per_page')).toBe('40')
+    expect(result).toEqual(page)
+  })
+
+  it('surfaces a 404 for an unknown collection', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      jsonResponse(
+        { code: 'not_found', message: 'Photo collection not found', data: { status: 404 } },
+        { status: 404 }
+      )
+    )
+
+    const error = await catchError(wordpressApi.getCollectionPhotos(999999))
+
+    expect(error.status).toBe(404)
+    expect(error.code).toBe('not_found')
   })
 })
 

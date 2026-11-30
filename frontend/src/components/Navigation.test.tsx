@@ -22,7 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('./ThemeSwitcher', () => ({ default: () => null }))
 
-const featuresMock = vi.hoisted(() => ({ FEATURES: { blog: false } }))
+const featuresMock = vi.hoisted(() => ({ FEATURES: { blog: false, photos: false } }))
 vi.mock('../config/features', () => featuresMock)
 
 describe('Navigation feature flags', () => {
@@ -38,5 +38,29 @@ describe('Navigation feature flags', () => {
     featuresMock.FEATURES.blog = true
     render(<Navigation />)
     expect(screen.getAllByRole('link', { name: 'Blog' }).length).toBeGreaterThan(0)
+  })
+
+  it('hides the Photos links while the photos feature is off', () => {
+    featuresMock.FEATURES.photos = false
+    render(<Navigation />)
+    expect(screen.queryByRole('link', { name: 'Photos' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Media' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows a Photos link in both the mobile and desktop menus when the feature is on', () => {
+    featuresMock.FEATURES.photos = true
+    render(<Navigation />)
+    const links = screen.getAllByRole('link', { name: 'Photos' })
+    expect(links).toHaveLength(2)
+    links.forEach(link => expect(link).toHaveAttribute('href', '/photos'))
+  })
+
+  it('places Photos straight after Media', () => {
+    featuresMock.FEATURES.photos = true
+    featuresMock.FEATURES.blog = false
+    render(<Navigation />)
+    const names = screen.getAllByRole('link').map(link => link.textContent)
+    const firstMedia = names.indexOf('Media')
+    expect(names[firstMedia + 1]).toBe('Photos')
   })
 })

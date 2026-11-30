@@ -182,6 +182,7 @@ export interface WordPressQueryParams {
   include?: number[]
   enabled_only?: string
   limit?: string
+  slug?: string
 }
 
 // Extended query parameters for media projects
@@ -224,4 +225,54 @@ export type SocialPlatform =
 export interface SocialLinksQueryParams {
   enabled_only?: boolean
   limit?: number
+}
+
+// Photos page types
+
+// One rendition of a photo, for responsive loading
+export interface PhotoSize {
+  url: string
+  width: number
+  height: number
+}
+
+// A photo in a collection. `width`/`height`/`url` describe the largest
+// rendition; `sizes` lists every available one, smallest first.
+export interface Photo {
+  id: number
+  url: string
+  width: number
+  height: number
+  alt: string
+  sizes: PhotoSize[]
+}
+
+// One theme on the Photos page. Deliberately has no photo list: photos are
+// fetched a page at a time from the collection's photos endpoint.
+export interface PhotoCollection {
+  id: number
+  slug: string
+  title: {
+    rendered: string
+  }
+  order: number
+  photo_count: number
+  cover: Photo | null
+  modified: string
+}
+
+// One page of a collection's photos
+export interface PhotoPage {
+  collection_id: number
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+  photos: Photo[]
+}
+
+// Query parameters for a collection's photos
+export interface PhotoPageQueryParams {
+  page?: number
+  per_page?: number
 }

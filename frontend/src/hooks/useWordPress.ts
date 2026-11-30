@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, type UseQueryOptions } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { wordpressApi, WordPressAPIError } from '../services/wordpress'
 import type {
@@ -8,6 +8,8 @@ import type {
   MediaProjectQueryParams,
   MusicProject,
   AudioPostProject,
+  PhotoCollection,
+  PhotoPage,
   SkillItem,
   SocialLinksQueryParams,
   SocialLinksResponse,
@@ -63,6 +65,13 @@ export const queryKeys = {
     list: (params?: WordPressQueryParams) => [...queryKeys.blog.lists(), params] as const,
     details: () => [...queryKeys.blog.all, 'detail'] as const,
     detail: (id: number) => [...queryKeys.blog.details(), id] as const,
+  },
+  photos: {
+    all: ['photos'] as const,
+    collections: () => [...queryKeys.photos.all, 'collections'] as const,
+    collection: (slug: string) => [...queryKeys.photos.all, 'collection', slug] as const,
+    pages: (collectionId: number, perPage: number) =>
+      [...queryKeys.photos.all, 'pages', collectionId, perPage] as const,
   },
   health: ['wordpress-health'] as const,
 }
@@ -202,6 +211,61 @@ export function useBlogPost(
     queryFn: () => wordpressApi.getBlogPost(id),
     enabled: !!id,
     ...options,
+  })
+}
+
+// Photos hooks
+
+// Photos per request on a theme's wall. Small enough for a quick first paint,
+// large enough that scrolling rarely waits on the network.
+export const PHOTOS_PER_PAGE = 40
+
+// Every theme on the Photos page, in the order set in WordPress
+export function usePhotoCollections(
+  options?: Omit<UseQueryOptions<PhotoCollection[], WordPressAPIError>, 'queryKey' | 'queryFn'>
+) {
+  return useQuery({
+    queryKey: queryKeys.photos.collections(),
+    queryFn: () => wordpressApi.getPhotoCollections(),
+    ...options,
+  })
+}
+
+// One theme by its URL slug. Data is null when no theme has that slug.
+export function usePhotoCollection(
+  slug: string,
+  options?: Omit<UseQueryOptions<PhotoCollection | null, WordPressAPIError>, 'queryKey' | 'queryFn'>
+) {
+  return useQuery({
+    queryKey: queryKeys.photos.collection(slug),
+    queryFn: () => wordpressApi.getPhotoCollectionBySlug(slug),
+    enabled: !!slug,
+    ...options,
+  })
+}
+
+export interface UseCollectionPhotosOptions {
+  perPage?: number
+  enabled?: boolean
+}
+
+// A theme's photos, loaded a page at a time. `data.pages` holds the pages
+// fetched so far; call `fetchNextPage()` while `hasNextPage` is true.
+export function useCollectionPhotos(
+  collectionId: number | undefined,
+  { perPage = PHOTOS_PER_PAGE, enabled = true }: UseCollectionPhotosOptions = {}
+) {
+  return useInfiniteQuery<PhotoPage, WordPressAPIError>({
+    queryKey: queryKeys.photos.pages(collectionId ?? 0, perPage),
+    queryFn: ({ pageParam }) =>
+      wordpressApi.getCollectionPhotos(collectionId as number, {
+        page: pageParam as number,
+        per_page: perPage,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: lastPage =>
+      lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined,
+    enabled: enabled && !!collectionId,
   })
 }
 

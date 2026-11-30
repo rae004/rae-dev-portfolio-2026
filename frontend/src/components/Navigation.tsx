@@ -48,6 +48,13 @@ const Navigation: React.FC = () => {
                 Media
               </Link>
             </li>
+            {FEATURES.photos && (
+              <li>
+                <Link to='/photos' className='[&.active]:font-bold'>
+                  Photos
+                </Link>
+              </li>
+            )}
             {FEATURES.blog && (
               <li>
                 <Link to='/blog' className='[&.active]:font-bold'>
@@ -89,6 +96,13 @@ const Navigation: React.FC = () => {
               Media
             </Link>
           </li>
+          {FEATURES.photos && (
+            <li>
+              <Link to='/photos' className='[&.active]:font-bold'>
+                Photos
+              </Link>
+            </li>
+          )}
           {FEATURES.blog && (
             <li>
               <Link to='/blog' className='[&.active]:font-bold'>

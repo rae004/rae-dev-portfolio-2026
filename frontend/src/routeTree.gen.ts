@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as PhotosRouteImport } from './routes/photos'
 import { Route as MediaRouteImport } from './routes/media'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -19,6 +20,7 @@ import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ResumeResumeIdRouteImport } from './routes/resume/$resumeId'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
+import { Route as PhotosCollectionSlugRouteImport } from './routes/photos/$collectionSlug'
 import { Route as MediaMediaIdRouteImport } from './routes/media/$mediaId'
 
 const ResumeRoute = ResumeRouteImport.update({
@@ -29,6 +31,11 @@ const ResumeRoute = ResumeRouteImport.update({
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotosRoute = PhotosRouteImport.update({
+  id: '/photos',
+  path: '/photos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MediaRoute = MediaRouteImport.update({
@@ -71,6 +78,11 @@ const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   path: '/$projectId',
   getParentRoute: () => ProjectsRoute,
 } as any)
+const PhotosCollectionSlugRoute = PhotosCollectionSlugRouteImport.update({
+  id: '/$collectionSlug',
+  path: '/$collectionSlug',
+  getParentRoute: () => PhotosRoute,
+} as any)
 const MediaMediaIdRoute = MediaMediaIdRouteImport.update({
   id: '/$mediaId',
   path: '/$mediaId',
@@ -84,9 +96,11 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/media': typeof MediaRouteWithChildren
+  '/photos': typeof PhotosRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
+  '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
 }
@@ -97,9 +111,11 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/media': typeof MediaRouteWithChildren
+  '/photos': typeof PhotosRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
+  '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
 }
@@ -111,9 +127,11 @@ export interface FileRoutesById {
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/media': typeof MediaRouteWithChildren
+  '/photos': typeof PhotosRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
+  '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
 }
@@ -126,9 +144,11 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/media'
+    | '/photos'
     | '/projects'
     | '/resume'
     | '/media/$mediaId'
+    | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
   fileRoutesByTo: FileRoutesByTo
@@ -139,9 +159,11 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/media'
+    | '/photos'
     | '/projects'
     | '/resume'
     | '/media/$mediaId'
+    | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
   id:
@@ -152,9 +174,11 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/media'
+    | '/photos'
     | '/projects'
     | '/resume'
     | '/media/$mediaId'
+    | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
   fileRoutesById: FileRoutesById
@@ -166,6 +190,7 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRoute
   ContactRoute: typeof ContactRoute
   MediaRoute: typeof MediaRouteWithChildren
+  PhotosRoute: typeof PhotosRouteWithChildren
   ProjectsRoute: typeof ProjectsRouteWithChildren
   ResumeRoute: typeof ResumeRouteWithChildren
 }
@@ -184,6 +209,13 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photos': {
+      id: '/photos'
+      path: '/photos'
+      fullPath: '/photos'
+      preLoaderRoute: typeof PhotosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/media': {
@@ -242,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof ProjectsRoute
     }
+    '/photos/$collectionSlug': {
+      id: '/photos/$collectionSlug'
+      path: '/$collectionSlug'
+      fullPath: '/photos/$collectionSlug'
+      preLoaderRoute: typeof PhotosCollectionSlugRouteImport
+      parentRoute: typeof PhotosRoute
+    }
     '/media/$mediaId': {
       id: '/media/$mediaId'
       path: '/$mediaId'
@@ -261,6 +300,17 @@ const MediaRouteChildren: MediaRouteChildren = {
 }
 
 const MediaRouteWithChildren = MediaRoute._addFileChildren(MediaRouteChildren)
+
+interface PhotosRouteChildren {
+  PhotosCollectionSlugRoute: typeof PhotosCollectionSlugRoute
+}
+
+const PhotosRouteChildren: PhotosRouteChildren = {
+  PhotosCollectionSlugRoute: PhotosCollectionSlugRoute,
+}
+
+const PhotosRouteWithChildren =
+  PhotosRoute._addFileChildren(PhotosRouteChildren)
 
 interface ProjectsRouteChildren {
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
@@ -292,6 +342,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRoute,
   ContactRoute: ContactRoute,
   MediaRoute: MediaRouteWithChildren,
+  PhotosRoute: PhotosRouteWithChildren,
   ProjectsRoute: ProjectsRouteWithChildren,
   ResumeRoute: ResumeRouteWithChildren,
 }
