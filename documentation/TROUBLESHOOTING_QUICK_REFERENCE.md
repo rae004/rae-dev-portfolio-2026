@@ -27,7 +27,7 @@ down, check `cloud-init status` and `/var/log/wordpress-setup.log`.
 ### WordPress Not Loading
 ```bash
 # Check instance status
-aws lightsail get-instances --profile rae_dev --query 'instances[?contains(name, `rae-portfolio-wp-dev`)].[name,state.name,publicIpAddress]' --output table
+aws lightsail get-instances --region us-east-1 --query 'instances[?contains(name, `rae-portfolio-wp-dev`)].[name,state.name,publicIpAddress]' --output table
 
 # Emergency direct access
 ssh -i /path/to/your-key.pem admin@44.216.72.226
@@ -98,19 +98,19 @@ curl -L -s "https://api-dev.rae-dev.com/wp-admin/" | grep -E 'href=.*\.css|src=.
 ### 2. CloudFront Distribution Issues
 ```bash
 # Check distribution status
-aws cloudfront get-distribution --id E30OWCNPNLLE11 --profile rae_dev --query 'Distribution.Status'
+aws cloudfront get-distribution --id E30OWCNPNLLE11 --query 'Distribution.Status'
 
 # Check origin configuration
-aws cloudfront get-distribution --id E30OWCNPNLLE11 --profile rae_dev --query 'Distribution.DistributionConfig.Origins.Items[0].CustomHeaders'
+aws cloudfront get-distribution --id E30OWCNPNLLE11 --query 'Distribution.DistributionConfig.Origins.Items[0].CustomHeaders'
 ```
 
 ### 3. Static IP Not Attached
 ```bash
 # Check attachment
-aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-dev --profile rae_dev
+aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-dev --region us-east-1
 
 # Manual attach if needed
-aws lightsail attach-static-ip --static-ip-name rae-portfolio-wp-ip-dev --instance-name rae-portfolio-wp-dev --profile rae_dev
+aws lightsail attach-static-ip --static-ip-name rae-portfolio-wp-ip-dev --instance-name rae-portfolio-wp-dev --region us-east-1
 ```
 
 ## 📝 Log Files
@@ -128,7 +128,7 @@ sudo tail -20 /var/log/apache2/error.log
 
 ### CloudFormation Events
 ```bash
-aws cloudformation describe-stack-events --stack-name RaePortfolioDev --profile rae_dev --query 'StackEvents[?contains(ResourceStatus, `FAILED`)]'
+aws cloudformation describe-stack-events --stack-name RaePortfolioDev --region us-east-1 --query 'StackEvents[?contains(ResourceStatus, `FAILED`)]'
 ```
 
 ## 🎯 Validation Commands
@@ -162,8 +162,8 @@ curl -I "https://api-dev.rae-dev.com/" | grep -i cache
 ### Complete Re-deployment
 ```bash
 cd infrastructure
-npm run build
-npm run cdk deploy RaePortfolioDev -- --profile rae_dev --require-approval never
+pnpm build
+pnpm cdk deploy RaePortfolioDev --require-approval never
 ```
 
 ### Rollback wp-config.php

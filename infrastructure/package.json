@@ -9,7 +9,7 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
-    "cdk": "cdk --profile rae_dev",
+    "cdk": "cdk",
     "cdk:synth": "pnpm cdk synth",
     "cdk:diff": "pnpm cdk diff",
     "cdk:deploy": "pnpm cdk deploy",

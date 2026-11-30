@@ -30,8 +30,8 @@ This guide documents the complete deployment process for a WordPress CMS with:
 
 ### AWS Account Setup
 ```bash
-# Required AWS CLI profile with permissions
-aws configure --profile rae_dev
+# Log in with AWS SSO. Commands below use the default profile.
+aws sso login
 
 # Required permissions:
 # - CloudFormation (full)
@@ -50,12 +50,12 @@ aws configure --profile rae_dev
 
 ### Local Development Environment
 ```bash
-# Node.js (v18.16.0+ or v22+)
-# AWS CDK v2
-npm install -g aws-cdk
+# Node.js (v18.16.0+ or v22+) and PNPM (via Corepack)
+# AWS CDK v2 is a dev dependency of infrastructure/, so no global install
+(cd infrastructure && pnpm install)
 
 # Verify CDK installation
-cdk version
+(cd infrastructure && pnpm cdk --version)
 ```
 
 ---
@@ -108,14 +108,14 @@ CDK_DEFAULT_REGION=us-east-1
 # Navigate to infrastructure directory
 cd infrastructure
 
-# Install dependencies
-npm install
+# Install dependencies (PNPM, not npm)
+pnpm install
 
 # Build the CDK project
-npm run build
+pnpm build
 
 # Deploy to AWS (development environment)
-npm run cdk deploy RaePortfolioDev -- --profile rae_dev
+pnpm cdk deploy RaePortfolioDev
 ```
 
 ### 3. Monitor Deployment Progress
@@ -133,10 +133,10 @@ npm run cdk deploy RaePortfolioDev -- --profile rae_dev
 
 ```bash
 # Check LightSail instance status
-aws lightsail get-instances --profile rae_dev --query 'instances[?contains(name, `rae-portfolio-wp-dev`)].[name,state.name,publicIpAddress]' --output table
+aws lightsail get-instances --region us-east-1 --query 'instances[?contains(name, `rae-portfolio-wp-dev`)].[name,state.name,publicIpAddress]' --output table
 
 # Check CloudFront distributions
-aws cloudfront list-distributions --profile rae_dev --query 'DistributionList.Items[?contains(Comment, `WordPress`)].[Id,DomainName,Comment]' --output table
+aws cloudfront list-distributions --query 'DistributionList.Items[?contains(Comment, `WordPress`)].[Id,DomainName,Comment]' --output table
 
 # Test health endpoint
 curl -s "https://api-dev.rae-dev.com/health-check.php" | jq .
@@ -296,7 +296,7 @@ sudo tail -20 /var/log/wordpress-setup.log
 **Diagnosis**:
 ```bash
 # Check CloudFront distribution status
-aws cloudfront get-distribution --id E30OWCNPNLLE11 --profile rae_dev --query 'Distribution.Status'
+aws cloudfront get-distribution --id E30OWCNPNLLE11 --query 'Distribution.Status'
 
 # Check Route 53 DNS
 dig api-dev.rae-dev.com
@@ -312,15 +312,15 @@ nslookup api-dev.rae-dev.com
 **Diagnosis**:
 ```bash
 # Check static IP attachment
-aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-dev --profile rae_dev
+aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-dev --region us-east-1
 
 # Check instance details
-aws lightsail get-instance --instance-name rae-portfolio-wp-dev --profile rae_dev
+aws lightsail get-instance --instance-name rae-portfolio-wp-dev --region us-east-1
 ```
 
 **Solution**: Manually attach static IP if Lambda automation failed:
 ```bash
-aws lightsail attach-static-ip --static-ip-name rae-portfolio-wp-ip-dev --instance-name rae-portfolio-wp-dev --profile rae_dev
+aws lightsail attach-static-ip --static-ip-name rae-portfolio-wp-ip-dev --instance-name rae-portfolio-wp-dev --region us-east-1
 ```
 
 ---
