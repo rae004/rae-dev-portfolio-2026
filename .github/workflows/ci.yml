@@ -154,7 +154,7 @@ jobs:
           coverage: none
 
       - name: ShellCheck
-        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh
+        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh wordpress/scripts/import-photos.sh
 
       - name: Run the deploy script tests
         run: bash wordpress/scripts/test-deploy-theme.sh
