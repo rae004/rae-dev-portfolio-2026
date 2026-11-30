@@ -85,10 +85,22 @@ Custom post types and admin-options endpoints exposed by the theme:
 - `/wp/v2/skills` — skill taxonomy items with category grouping
 - `/wp/v2/software-projects` — software project posts (with skill relations)
 - `/wp/v2/media-projects` — media/music projects (with skill relations + streaming links)
+- `/wp/v2/photo-collections` — the themes on the Photos page: title, cover and photo count, with no photo list
+- `/wp/v2/photo-collections/<id>/photos` — one page of a theme's photos (`page`, `per_page`), each with its dimensions and available sizes
 - `/wp/v2/social-links` — admin-configured social profiles
 - `/wp/v2/recaptcha/status` and `/wp/v2/recaptcha/verify` — reCAPTCHA v3 config + verification
 
 Two WordPress admin Settings pages back this: **Settings → Social Links** and **Settings → Google reCAPTCHA v3 options**.
+
+## Photos
+
+Photos that do not belong to a project live at `/photos`, grouped by theme. Each theme is a **Photo Collection** post in WordPress: a title, a cover photo (the featured image), an order, and an ordered set of photos picked from the media library. The frontend shows a cover tile per theme and, on a theme's page, a justified wall of its photos that loads more on scroll and opens each photo in a lightbox.
+
+- The feature is behind `FEATURES.photos` in `frontend/src/config/features.ts`: on locally and on the dev site, **off in production until launch**.
+- Every image uploaded to WordPress has its EXIF, XMP and IPTC removed (GPS location included), losslessly, keeping orientation and the colour profile. HEIC, HEIF and TIFF uploads are refused.
+- `wordpress/scripts/seed.sh [local|dev] photos` creates sample collections from generated placeholder images.
+
+Plan, decisions and what is left for launch: `documentation/photos_page_plan.md`.
 
 ## reCAPTCHA v3
 

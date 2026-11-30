@@ -17,7 +17,7 @@ Filter by milestone at https://github.com/rae004/rae-dev-portfolio-2026/mileston
 | Text | None. No captions on the wall or in the lightbox; photos speak for themselves |
 | Alt text | Optional per photo in the media library; falls back to "<Theme>, photo 12 of 80" |
 | Content management | A Photo Collection post type in WordPress, one post per theme |
-| Rollout | Behind `FEATURES.photos`, merged to `main` hidden until launch |
+| Rollout | Behind `FEATURES.photos`: on locally and on the dev site, off in production until launch |
 
 ## Shape of the feature
 
@@ -122,3 +122,32 @@ Performance and accessibility pass, then go live on prod.
 - **Large collections save as one field.** The photo picker submits its ordered list as
   a single comma-separated value, because PHP's `max_input_vars` limit would silently
   drop photos past about a thousand form fields.
+- **Motion is CSS.** The reveals and fades use CSS transitions behind Tailwind's
+  `motion-safe:` variant rather than anime.js: less code, and reduced motion is handled
+  by the variant.
+- **The lightbox was fixed along the way.** Its image area overflowed the dialog, cutting
+  off the bottom of a photo. The fix applies to the media project gallery as well.
+
+## Launch checklist
+
+What is left once the pull requests are merged. All of it needs you; none of it is code
+beyond the one-line flag change.
+
+1. **Set prod up for theme deploys**, if not already done: deploy the prod stack, run
+   `wordpress/scripts/register-ssm.sh prod`, set `THEME_ARTIFACTS_BUCKET` and
+   `THEME_DEPLOY_DOCUMENT` on the `prod` GitHub Environment, and set the repository
+   variable `THEME_DEPLOY_PROD=true`. Otherwise deploy the theme to prod by hand (see
+   "WordPress Theme Deploys" in the deployment guide).
+2. **Create the real themes** in prod's WordPress admin under Photo Collections: a title,
+   a cover photo, an order, and the photos. Export phone photos as JPEG; HEIC is refused.
+3. **Add alt text** where you want it, in the media library. Photos without it are named
+   "<Theme>, photo 12 of 80".
+4. **Spot-check privacy.** Download one uploaded original from `media.rae-dev.com` and
+   confirm it has no GPS data (`exiftool <file> | grep -i gps` prints nothing).
+5. **Look at it with real photographs** on dev or locally. The tiles' dark gradient and
+   the wall's row height were tuned against placeholder images.
+6. **Listen to it** with VoiceOver or NVDA: the tiles, the wall, the lightbox.
+7. **Launch:** set `photos: true` in `frontend/src/config/features.ts`, merge, and approve
+   the prod deploy.
+8. **Tidy dev:** `wordpress/scripts/seed.sh dev photos reset` removes the sample
+   collections and placeholder photos.

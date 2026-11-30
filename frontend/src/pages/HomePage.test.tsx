@@ -11,7 +11,7 @@ vi.mock('../components/Turntable', () => ({
 }))
 
 // Mutable so one test can switch the blog on.
-const features = vi.hoisted(() => ({ blog: false }))
+const features = vi.hoisted(() => ({ blog: false, photos: false }))
 vi.mock('../config/features', () => ({ FEATURES: features }))
 
 const useBlogPosts = vi.fn()
@@ -29,6 +29,7 @@ describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     features.blog = false
+    features.photos = false
     useBlogPosts.mockReturnValue(queryResult({ data: undefined }))
     useSoftwareProjects.mockReturnValue(queryResult({ data: [] }))
     useMediaProjects.mockReturnValue(queryResult({ data: [] }))
@@ -146,6 +147,30 @@ describe('HomePage', () => {
 
     expect(screen.getByText('Explore this software project...')).toBeInTheDocument()
     expect(screen.getByText('Discover this media project...')).toBeInTheDocument()
+  })
+
+  describe('photos feature flag', () => {
+    const exploreHrefs = () => {
+      const explore = screen.getByRole('heading', { name: 'Explore My Work' }).parentElement!
+      return within(explore)
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+    }
+
+    it('offers no Photos link while the feature is off', () => {
+      render(<HomePage />)
+
+      expect(exploreHrefs()).toEqual(['/resume', '/projects', '/media', '/contact'])
+      expect(screen.queryByRole('link', { name: 'Photos' })).not.toBeInTheDocument()
+    })
+
+    it('adds a Photos link after Media Projects once the feature is on', () => {
+      features.photos = true
+
+      render(<HomePage />)
+
+      expect(exploreHrefs()).toEqual(['/resume', '/projects', '/media', '/photos', '/contact'])
+    })
   })
 
   describe('blog feature flag', () => {

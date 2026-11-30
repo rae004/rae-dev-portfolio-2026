@@ -86,7 +86,9 @@ const PhotoCollectionPage: React.FC = () => {
   if (collectionLoading) {
     return (
       <div className='container mx-auto px-4 py-8'>
-        <div role='status' className='flex justify-center items-center min-h-64'>
+        {/* Tall enough to fill the first screen, so nothing visible jumps
+            when the wall replaces it. */}
+        <div role='status' className='flex justify-center items-center min-h-[70vh]'>
           <span className='loading loading-spinner loading-lg'></span>
           <span className='ml-3'>Loading photos...</span>
         </div>
@@ -143,7 +145,7 @@ const PhotoCollectionPage: React.FC = () => {
       </header>
 
       {photosLoading && (
-        <div role='status' className='flex justify-center items-center py-16'>
+        <div role='status' className='flex justify-center items-center min-h-[70vh]'>
           <span className='loading loading-spinner loading-lg'></span>
           <span className='ml-3'>Loading photos...</span>
         </div>
