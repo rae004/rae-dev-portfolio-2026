@@ -17,7 +17,7 @@ Filter by milestone at https://github.com/rae004/rae-dev-portfolio-2026/mileston
 | Text | None. No captions on the wall or in the lightbox; photos speak for themselves |
 | Alt text | Optional per photo in the media library; falls back to "<Theme>, photo 12 of 80" |
 | Content management | A Photo Collection post type in WordPress, one post per theme |
-| Rollout | Behind `FEATURES.photos`: on locally and on the dev site, off in production until launch |
+| Rollout | Behind `FEATURES.photos`, which was off in production until launch on 2026-11-30 and is now on everywhere |
 
 ## Shape of the feature
 

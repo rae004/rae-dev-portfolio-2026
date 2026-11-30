@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 
-// FEATURES is computed once at import time from the __APP_ENV__ build
-// constant, so each test sets the constant and imports a fresh copy.
+// No flag depends on the build environment today. Each test still sets the
+// __APP_ENV__ build constant and imports a fresh copy, to prove that.
 const loadFeatures = async (appEnv: string | undefined) => {
   vi.resetModules()
   vi.stubGlobal('__APP_ENV__', appEnv)
@@ -14,20 +14,8 @@ describe('FEATURES', () => {
   })
 
   describe('photos', () => {
-    it('is hidden in production', async () => {
-      expect((await loadFeatures('production')).photos).toBe(false)
-    })
-
-    it('is shown on the dev site, so it can be reviewed there', async () => {
-      expect((await loadFeatures('development')).photos).toBe(true)
-    })
-
-    it('is shown when running locally', async () => {
-      expect((await loadFeatures('local')).photos).toBe(true)
-    })
-
-    it('is shown for an unrecognised environment rather than treating it as production', async () => {
-      expect((await loadFeatures('staging')).photos).toBe(true)
+    it.each(['production', 'development', 'local'])('is on in %s', async appEnv => {
+      expect((await loadFeatures(appEnv)).photos).toBe(true)
     })
   })
 

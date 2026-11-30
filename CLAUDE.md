@@ -241,9 +241,9 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **Performance**: Seamless theme switching without page reloads or visual glitches
 - **Robust Error Handling**: Graceful fallbacks and comprehensive logging for debugging
 
-### 📷 Photos (built, hidden in production until launch)
+### 📷 Photos (live since 2026-11-30)
 - **What**: `/photos` (theme cover tiles) and `/photos/$collectionSlug` (justified wall, load-more on scroll, lightbox). Plan and launch checklist: `documentation/photos_page_plan.md`.
-- **Flag**: `FEATURES.photos` in `frontend/src/config/features.ts` is `!isProduction`: on for local and dev, off for prod. Launch = set it to `true`.
+- **Flag**: `FEATURES.photos` in `frontend/src/config/features.ts` is `true` everywhere. Setting it to `false` hides the nav and home-page links and redirects `/photos` home.
 - **WordPress**: `photo-collection` post type (title, featured image = cover, `menu_order` = theme order; `show_in_rest` false like the others). Photos picked with `RAE_Media_Gallery_Meta_Box`, which is registered twice (media projects use `_media_project_gallery`, collections use `_photo_collection_photos`) and submits the ordered IDs as ONE comma-separated field to stay under PHP `max_input_vars`.
 - **API**: `class-rae-photo-collections-api.php`. The collection response never includes the photo list; photos come a page at a time.
 - **Upload privacy**: `RAE_Upload_Privacy` + `RAE_Image_Metadata_Stripper` strip EXIF/XMP/IPTC (GPS included) from every uploaded JPEG/WebP/PNG by rewriting the container, not re-encoding (instances have GD only, no Imagick). Orientation and ICC profile are kept. HEIC/HEIF/TIFF uploads are refused.
