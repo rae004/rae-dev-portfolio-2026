@@ -25,6 +25,17 @@
  * collection is published and an existing one keeps the status it has, so a
  * re-run never republishes a collection that was set to Draft in the admin.
  *
+ * Photos that are already in the media library (added there by hand, or by
+ * an older upload) can be reused instead of uploaded again. List the folders
+ * that hold your local copies of them at the top level:
+ *
+ *   { "match_existing": [ "albums/90-site-library/" ], "collections": [ ... ] }
+ *
+ * A file under one of those folders is matched to the attachment with the
+ * same file name. One match: it is reused. None: the file is uploaded as
+ * usual. More than one: the import stops before changing anything, because
+ * it cannot tell which one is meant.
+ *
  * Idempotent: each imported photo remembers the path it came from, so
  * re-running uploads nothing twice, and a photo used by two collections is
  * uploaded once. collections.json is the source of truth for a collection it
@@ -134,6 +145,46 @@ function rae_import_existing(): array {
 }
 
 /**
+ * Attachments already in the media library whose file has this name.
+ *
+ * @param string $filename File name with extension, no folder.
+ *
+ * @return int[] Attachment IDs.
+ */
+function rae_import_find_by_filename( string $filename ): array {
+	global $wpdb;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a one-off lookup in a CLI script.
+	$ids = $wpdb->get_col(
+		$wpdb->prepare(
+			"SELECT pm.post_id FROM {$wpdb->postmeta} pm
+			JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = 'attachment'
+			WHERE pm.meta_key = '_wp_attached_file' AND ( pm.meta_value = %s OR pm.meta_value LIKE %s )",
+			$filename,
+			'%/' . $wpdb->esc_like( $filename )
+		)
+	);
+	return array_map( 'intval', $ids );
+}
+
+/**
+ * Whether a path from collections.json is under a "match_existing" folder.
+ *
+ * @param string   $relative The path as written in collections.json.
+ * @param string[] $prefixes The match_existing folders.
+ *
+ * @return bool
+ */
+function rae_import_should_match( string $relative, array $prefixes ): bool {
+	foreach ( $prefixes as $prefix ) {
+		if ( 0 === strpos( $relative, rtrim( $prefix, '/' ) . '/' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Find a collection by slug whatever its status. A draft has to be found
  * too, or a re-run would create a second copy of it.
  *
@@ -190,6 +241,13 @@ function rae_import_photo( string $path, string $relative ) {
 
 $rae_import_problems = array();
 $rae_import_slugs    = array();
+$rae_import_known    = rae_import_existing();
+$rae_import_matched  = array();
+
+$rae_import_match = $rae_import_data['match_existing'] ?? array();
+if ( ! is_array( $rae_import_match ) || array_filter( $rae_import_match, 'is_string' ) !== $rae_import_match ) {
+	WP_CLI::error( '"match_existing" must be a list of folder paths.' );
+}
 foreach ( $rae_import_data['collections'] as $rae_i => $rae_collection ) {
 	$rae_label = isset( $rae_collection['slug'] ) && is_string( $rae_collection['slug'] ) ? $rae_collection['slug'] : 'collection #' . ( $rae_i + 1 );
 
@@ -219,6 +277,19 @@ foreach ( $rae_import_data['collections'] as $rae_i => $rae_collection ) {
 		$rae_resolved = rae_import_resolve( $rae_import_dir, $rae_relative );
 		if ( is_wp_error( $rae_resolved ) ) {
 			$rae_import_problems[] = "$rae_label: " . $rae_resolved->get_error_message();
+			continue;
+		}
+
+		// Reuse a photo that is already in the media library, if asked to.
+		if ( isset( $rae_import_known[ $rae_relative ] ) || ! rae_import_should_match( $rae_relative, $rae_import_match ) ) {
+			continue;
+		}
+		$rae_matches = rae_import_find_by_filename( basename( $rae_relative ) );
+		if ( 1 === count( $rae_matches ) ) {
+			$rae_import_known[ $rae_relative ] = $rae_matches[0];
+			$rae_import_matched[ $rae_relative ] = $rae_matches[0];
+		} elseif ( count( $rae_matches ) > 1 ) {
+			$rae_import_problems[] = sprintf( '%s: %d media library items are named %s (IDs %s); cannot tell which to reuse', $rae_label, count( $rae_matches ), basename( $rae_relative ), implode( ', ', $rae_matches ) );
 		}
 	}
 }
@@ -234,8 +305,19 @@ if ( $rae_import_problems ) {
 // Import
 // =====================================================================
 
-$rae_import_known = rae_import_existing();
 $rae_import_added = 0;
+
+if ( $rae_import_matched ) {
+	WP_CLI::log( sprintf( '%s %d photos already in the media library.', $rae_import_dry_run ? 'Would reuse' : 'Reusing', count( $rae_import_matched ) ) );
+	if ( ! $rae_import_dry_run ) {
+		// Remember the match, so later runs find these the quick way.
+		foreach ( $rae_import_matched as $rae_relative => $rae_id ) {
+			if ( '' === (string) get_post_meta( $rae_id, RAE_IMPORT_SOURCE_META, true ) ) {
+				update_post_meta( $rae_id, RAE_IMPORT_SOURCE_META, $rae_relative );
+			}
+		}
+	}
+}
 
 foreach ( $rae_import_data['collections'] as $rae_collection ) {
 	$rae_slug   = $rae_collection['slug'];
