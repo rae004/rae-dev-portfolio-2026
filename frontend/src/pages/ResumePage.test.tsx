@@ -51,6 +51,45 @@ describe('ResumePage', () => {
     expect(screen.queryByText('Cloud & DevOps')).not.toBeInTheDocument()
   })
 
+  it('holds the experience list back until the skills have arrived, so entries do not grow afterwards', () => {
+    useResumeItems.mockReturnValue(
+      queryResult({ data: [makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })] })
+    )
+    useSkills.mockReturnValue(queryResult({ isLoading: true }))
+
+    const { rerender } = render(<ResumePage />)
+
+    expect(screen.getByText('Loading resume data...')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Cloud Engineer' })).not.toBeInTheDocument()
+
+    useSkills.mockReturnValue(queryResult<SkillItem[]>({ data: [makeSkill()] }))
+    rerender(<ResumePage />)
+
+    expect(screen.queryByText('Loading resume data...')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cloud Engineer' })).toBeInTheDocument()
+  })
+
+  it('still lists the experience when the skills request fails', () => {
+    useResumeItems.mockReturnValue(
+      queryResult({ data: [makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })] })
+    )
+    useSkills.mockReturnValue(queryResult({ error: new Error('down') }))
+
+    render(<ResumePage />)
+
+    expect(screen.getByRole('link', { name: 'Cloud Engineer' })).toBeInTheDocument()
+  })
+
+  it('reserves a screen of height while the experience loads, keeping the Skills card off screen', () => {
+    useResumeItems.mockReturnValue(queryResult({ isLoading: true }))
+
+    render(<ResumePage />)
+
+    expect(screen.getByText('Loading resume data...').closest('[role="status"]')).toHaveClass(
+      'min-h-screen'
+    )
+  })
+
   it('lists each resume item with a link to its detail page and its date range', () => {
     useResumeItems.mockReturnValue(
       queryResult({
