@@ -64,3 +64,12 @@ describe('Navigation feature flags', () => {
     expect(names[firstMedia + 1]).toBe('Photos')
   })
 })
+
+describe('Navigation mobile menu button', () => {
+  it('has an accessible name, since it shows only an icon', () => {
+    render(<Navigation />)
+
+    const button = screen.getByRole('button', { name: 'Menu' })
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
