@@ -17,7 +17,7 @@ Portfolio site for Robert Engel: a headless WordPress backend feeding a React + 
 
 ## Architecture
 
-- **Frontend**: React 19 + TypeScript + Vite 7 + TanStack Router/Query/Form + Tailwind 3 + DaisyUI 4.12.10
+- **Frontend**: React 19 + TypeScript + Vite 7 + TanStack Router/Query/Form + Tailwind 3 + DaisyUI 4.12.24
 - **Backend**: WordPress 6.8.x with a custom modular theme (`rae-portfolio`, v1.7.1) — REST API only
 - **Infrastructure**: AWS CDK v2 — S3 + CloudFront for the SPA, LightSail + CloudFront for WordPress, ACM wildcard cert, Route 53 aliases, Lambda automation for static-IP attachment and WordPress URL configuration
 - **Local dev**: Docker Compose (WordPress + MySQL 8 + phpMyAdmin)
@@ -131,7 +131,7 @@ For full deploy procedure (including the manual WordPress URL/HTTPS steps and re
 
 ## Constraints worth knowing
 
-- **Do not upgrade DaisyUI past v4.12.10** — v5 breaks the theme system this project relies on.
+- **Do not upgrade DaisyUI past v4.x** (currently pinned at 4.12.24) — v5 breaks the theme system this project relies on.
 - **No ACF.** Earlier ACF use caused REST 500s; the theme uses native `register_post_type` / `register_meta` only.
 - **Block Editor is disabled** for custom post types (Classic Editor) to avoid REST 404s.
 - **CORS** is enforced in two layers: WordPress (`class-rae-cors-handler.php`) and a CloudFront response-headers policy.
