@@ -1,6 +1,6 @@
 # frontend
 
-React 19 + TypeScript + Vite 7 SPA. TanStack Router/Query/Form, Tailwind 3, DaisyUI 4.12.10. The site root is gated by `ReCaptchaGate`, which performs a single page-view verification against the WordPress reCAPTCHA endpoint and caches it for 5 minutes; sub-threshold scores route to `BlockedPage`.
+React 19 + TypeScript + Vite 7 SPA. TanStack Router/Query/Form, Tailwind 3, DaisyUI 4.12.24. The site root is gated by `ReCaptchaGate`, which performs a single page-view verification against the WordPress reCAPTCHA endpoint and caches it for 5 minutes; sub-threshold scores route to `BlockedPage`.
 
 The repo-level `README.md` covers architecture, deployment, and constraints. This file documents the frontend package only.
 
@@ -60,6 +60,6 @@ There is no `.env` file. `VITE_ENV` is read at build time and resolved in `src/c
 
 ## Constraints
 
-- DaisyUI must stay on **v4.12.10** — v5 is not API-compatible with the theme system this app uses.
+- DaisyUI must stay on **v4.x** (currently pinned at 4.12.24) — v5 is not API-compatible with the theme system this app uses.
 - Tailwind stays on **v3.x** for the same reason.
 - Run `pnpm routes:generate` after adding or moving a file in `src/routes/`. CI does not regenerate.

@@ -25,7 +25,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ## Technology Stack
 - **React**: 19.1.1 + TypeScript + Vite 7.1.7
 - **Routing**: TanStack Router 1.132.41 with route generation
-- **Styling**: Tailwind CSS 3.4.18 + DaisyUI 4.12.10 (CRITICAL: v4.x only, v5.x broken)
+- **Styling**: Tailwind CSS 3.4.18 + DaisyUI 4.12.24 (CRITICAL: v4.x only, v5.x broken)
 - **State**: TanStack Query 5.90.2 + React Query Devtools
 - **WordPress**: 6.8.3 + MySQL 8.0 + WP-CLI 2.8.1
 - **Infrastructure**: AWS CDK v2 + CloudFront + ACM + Route 53 + LightSail
@@ -97,7 +97,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 - **🛡️ reCAPTCHA**: `/wp/v2/recaptcha/status`, `/wp/v2/recaptcha/verify` ✅
 
 ## Critical Technical Decisions
-1. **DaisyUI v4.12.10**: MUST stay on v4.x - v5.x breaks themes
+1. **DaisyUI v4.12.24**: MUST stay on v4.x - v5.x breaks themes
 2. **WordPress API**: Query parameter format `/?rest_route=` (no pretty permalinks)
 3. **Environment Management**: Vite define-based system (no .env files)
 4. **Classic Editor**: Disabled Block Editor to prevent 404 errors on custom post types
@@ -130,7 +130,7 @@ pnpm build:prod       # AWS production (api.rae-dev.com)
 
 ### Critical Dependencies
 ```json
-"daisyui": "4.12.10",                    // MUST stay v4.x
+"daisyui": "4.12.24",                    // MUST stay v4.x
 "tailwindcss": "^3.4.18",
 "@tanstack/react-query": "^5.90.2",
 "@tanstack/react-router": "^1.132.41"
