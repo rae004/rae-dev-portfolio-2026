@@ -149,6 +149,40 @@ describe('HomePage', () => {
     expect(screen.getByText('Discover this media project...')).toBeInTheDocument()
   })
 
+  it('names each project in its "Learn More" link, so the link text says where it goes', () => {
+    useSoftwareProjects.mockReturnValue(
+      queryResult({
+        data: [makeSoftwareProject({ title: { rendered: 'Portfolio &amp; CMS' } })],
+      })
+    )
+    useMediaProjects.mockReturnValue(
+      queryResult({ data: [makeMediaProject({ title: { rendered: 'Live at the Ritz' } })] })
+    )
+
+    render(<HomePage />)
+
+    expect(screen.getByRole('link', { name: 'Learn More about Portfolio & CMS' })).toHaveAttribute(
+      'href',
+      '/projects'
+    )
+    expect(screen.getByRole('link', { name: 'Learn More about Live at the Ritz' })).toHaveAttribute(
+      'href',
+      '/media'
+    )
+    expect(screen.queryByRole('link', { name: 'Learn More' })).not.toBeInTheDocument()
+  })
+
+  it('names each post in its "Read More" link when the blog is on', () => {
+    features.blog = true
+    useBlogPosts.mockReturnValue(
+      queryResult({ data: [makePost({ title: { rendered: 'Hello world' } })] })
+    )
+
+    render(<HomePage />)
+
+    expect(screen.getByRole('link', { name: 'Read More about Hello world' })).toBeInTheDocument()
+  })
+
   describe('photos feature flag', () => {
     const exploreHrefs = () => {
       const explore = screen.getByRole('heading', { name: 'Explore My Work' }).parentElement!
