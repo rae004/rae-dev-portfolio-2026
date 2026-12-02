@@ -1,6 +1,6 @@
 # API compression and edge caching plan
 
-Status: planned (2026-12-02). Nothing in this plan is built yet.
+Status: milestone 1 (proof on dev) done 2026-12-02. Nothing is built yet.
 
 ## Goal
 
@@ -171,7 +171,18 @@ From the AWS documentation (read 2026-12-02):
 
 Decision: task 2.1 (theme sends `Content-Length`) is required.
 
-Still open: the documentation read does not say whether compression can be enabled with a default TTL of 0 s and a maximum of 1 s. This needs the test on dev's CloudFront distribution.
+Tested on dev's CloudFront distribution on 2026-12-02, with a temporary cache policy (Gzip and Brotli on, TTLs 0 s / 0 s / 1 s) on `/` and on one static file. The change was removed afterwards and `cdk diff` shows dev matches `main`.
+
+| Request (`Accept-Encoding: br`) | Origin response | Result |
+|---|---|---|
+| Static CSS file, fresh cache key | 140,829 bytes with `Content-Length`, uncompressed | `content-encoding: br` from CloudFront, on every request |
+| Same file, three requests over 3 s | same | `x-cache: Miss` every time |
+| `/?rest_route=/wp/v2/skills&per_page=100` | 86,145 bytes, chunked, no `Content-Length` | not compressed, with `br` or `gzip` |
+
+- CloudFormation accepts compression with TTLs of 0 s / 0 s / 1 s, and CloudFront compresses under it without keeping anything in the cache. Stage A uses these values.
+- Without `Content-Length`, REST responses are not compressed. This confirms task 2.1 is required.
+- Apache has no Brotli. It gzips static files and HTML itself, but not JSON.
+- An object cached before a policy change keeps the lifetime it was cached with: the static file cached under the old policy was still a hit, 17 minutes old, after the 1 s policy took over. Rolling back Stage B therefore needs an invalidation (see Rollback).
 
 ### 1.2 Who uses the root path, and which headers they need (#288)
 
@@ -246,4 +257,5 @@ Run on dev after each deploy, then on prod. Used by tasks 2.4, 2.5, 3.2 and 3.4.
 ## Rollback
 
 - Stage A or B: revert the CDK commit and deploy. The root path falls back to the default behaviour, exactly as today.
+- Stage B also needs a CloudFront invalidation of `/` after the rollback deploy. Objects already cached keep their lifetime after a policy change (found in task 1.1).
 - Theme `Content-Length`: the theme deploy script already rolls back on a failed smoke test; otherwise deploy the previous release.
