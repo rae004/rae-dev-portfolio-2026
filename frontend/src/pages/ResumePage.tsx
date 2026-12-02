@@ -27,6 +27,11 @@ const ResumePage: React.FC = () => {
 
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(skills))
 
+  // Each experience entry shows a row of skills, so the list waits for the
+  // skills request as well. Drawing the entries first and adding their skill
+  // rows afterwards made every entry grow and pushed the ones below it down.
+  const experienceLoading = isLoading || (skillsLoading && !error)
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
@@ -37,10 +42,24 @@ const ResumePage: React.FC = () => {
             <h2 className='card-title text-2xl'>Professional Experience</h2>
             <div className='divider'></div>
 
-            {isLoading && (
-              <div className='flex justify-center items-center py-8'>
-                <span className='loading loading-spinner loading-lg'></span>
-                <span className='ml-3'>Loading resume data...</span>
+            {experienceLoading && (
+              // As tall as the screen, so the Skills card below starts off
+              // screen and the page does not jump when the list arrives.
+              <div className='min-h-screen space-y-8' role='status'>
+                <span className='sr-only'>Loading resume data...</span>
+                {[0, 1, 2, 3].map(placeholder => (
+                  <div
+                    key={placeholder}
+                    className='border-l-4 border-base-300 pl-6 pb-6 space-y-3'
+                    aria-hidden='true'
+                  >
+                    <div className='skeleton h-7 w-2/3'></div>
+                    <div className='skeleton h-4 w-full'></div>
+                    <div className='skeleton h-4 w-full'></div>
+                    <div className='skeleton h-4 w-5/6'></div>
+                    <div className='skeleton h-6 w-1/2'></div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -63,7 +82,7 @@ const ResumePage: React.FC = () => {
               </div>
             )}
 
-            {resumeItems && resumeItems.length > 0 ? (
+            {experienceLoading ? null : resumeItems && resumeItems.length > 0 ? (
               <div className='space-y-8'>
                 {resumeItems.sort(sortResumeItems).map(item => (
                   <ResumeItemCard
