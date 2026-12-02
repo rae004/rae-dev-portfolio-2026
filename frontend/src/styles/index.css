@@ -25,3 +25,16 @@
 .table tfoot {
   color: var(--fallback-bc, oklch(var(--bc) / 0.8));
 }
+
+/*
+ * Buttons do not shrink while pressed. Most DaisyUI themes scale a pressed
+ * button to 95% (--btn-focus-scale: 0.95), which pulls its edges out from
+ * under the pointer: a press in the outer 2.5% ends with the mouse-up landing
+ * outside the button, so no click fires and nothing happens. The wide
+ * Previous/Next links on detail pages lost about 8px on each side. Set on the
+ * button itself so it beats the value every theme sets on the root element.
+ * Hover and pressed colours are untouched.
+ */
+.btn {
+  --btn-focus-scale: 1;
+}
