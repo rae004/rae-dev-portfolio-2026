@@ -163,6 +163,9 @@ const ContactPage: React.FC = () => {
                 onSubmit={e => {
                   e.preventDefault()
                   e.stopPropagation()
+                  // The submit button stays enabled while a message is being
+                  // sent (so it keeps its colours), so block a second submit here.
+                  if (form.state.isSubmitting) return
                   form.handleSubmit()
                 }}
                 className='space-y-4'
@@ -305,9 +308,14 @@ const ContactPage: React.FC = () => {
                     children={([canSubmit, isSubmitting]) => (
                       <button
                         type='submit'
-                        disabled={!canSubmit}
-                        className={`btn btn-primary ${isSubmitting ? 'loading' : ''}`}
+                        disabled={!canSubmit && !isSubmitting}
+                        aria-disabled={isSubmitting}
+                        aria-busy={isSubmitting}
+                        className={`btn btn-primary ${isSubmitting ? 'pointer-events-none' : ''}`}
                       >
+                        {isSubmitting && (
+                          <span className='loading loading-spinner' aria-hidden='true'></span>
+                        )}
                         {isSubmitting ? 'Sending...' : 'Send Message'}
                       </button>
                     )}
