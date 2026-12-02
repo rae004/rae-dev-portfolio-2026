@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Outline primary buttons keep the theme's primary colour for their border
+ * but use the normal text colour for their label. DaisyUI colours the label
+ * with the primary colour too, and in several themes (acid, corporate, cmyk,
+ * bumblebee, cyberpunk, retro, black) that colour is too faint to read on the
+ * page background (as low as 1.7:1; WCAG AA needs 4.5:1). Hover and active
+ * states are left alone: there the button fills with the primary colour and
+ * DaisyUI switches the label to its matching content colour.
+ */
+.btn-outline.btn-primary:not(:hover):not(.btn-active):not(:disabled) {
+  color: var(--fallback-bc, oklch(var(--bc) / 1));
+  border-color: var(--fallback-p, oklch(var(--p) / 1));
+}

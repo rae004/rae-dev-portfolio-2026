@@ -138,7 +138,7 @@ const AccessibilityPage: React.FC = () => {
                 <span className='text-2xl'>💬</span>
                 <span>
                   Contact form:{' '}
-                  <a href='/contact' className='link link-primary'>
+                  <a href='/contact' className='link hover:link-primary'>
                     Contact Page
                   </a>
                 </span>

@@ -258,7 +258,7 @@ const HomePage: React.FC = () => {
       <footer className='py-6 bg-base-200 border-t border-base-300'>
         <div className='container mx-auto px-4 text-center'>
           <span
-            className='badge badge-ghost text-xs text-base-content/60'
+            className='badge badge-ghost text-xs text-base-content/80'
             aria-label='Frontend build version and environment'
           >
             v{__APP_VERSION__} · {shortEnvLabel(__APP_ENV__)}
