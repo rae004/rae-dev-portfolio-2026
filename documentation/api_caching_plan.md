@@ -110,8 +110,8 @@ CloudFront caches error responses for 10 s by default. Stage B keeps that for 5x
 - Compression or caching for `/wp-json/`, wp-admin or uploads.
 - Deferring the reCAPTCHA script (353 KiB competing with page data). Worth its own change.
 - Cache headers for the frontend's JS and CSS, and for API images.
-- Closing the origin's port 80 to non-CloudFront traffic (fact 11). Related to issue #260.
-- Fixing the reflected origin on `/wp-json/` (fact 7). The plan only fixes it on the root path.
+- Closing the origin's port 80 to non-CloudFront traffic (fact 11). Tracked in #260.
+- Fixing the reflected origin on `/wp-json/` (fact 7). The plan only fixes it on the root path; the rest is tracked in #304.
 
 ## Milestones
 
