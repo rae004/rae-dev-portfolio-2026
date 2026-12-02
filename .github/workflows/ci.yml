@@ -139,6 +139,10 @@ jobs:
       - name: Image metadata stripper
         run: php wordpress/scripts/test-strip-image-metadata.php
 
+      # Content-Length on REST responses, which CloudFront needs to compress them.
+      - name: REST Content-Length
+        run: php wordpress/scripts/test-rest-content-length.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:
