@@ -198,7 +198,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                     href={musicProject.music_artist_website}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='link link-primary'
+                    className='link hover:link-primary'
                   >
                     Visit Artist Site
                   </a>

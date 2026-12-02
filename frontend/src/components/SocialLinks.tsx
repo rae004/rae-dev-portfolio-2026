@@ -209,7 +209,7 @@ const SocialLinks: React.FC<SocialLinksProps> = ({
               target='_blank'
               rel='noopener noreferrer'
               onClick={() => handleLinkClick(link)}
-              className='link link-primary hover:link-hover'
+              className='link hover:link-primary'
               aria-label={`Visit ${link.label}`}
             >
               {showLabels ? link.label : link.platform}
