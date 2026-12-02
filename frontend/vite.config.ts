@@ -1,11 +1,27 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+import { buildRobotsTxt, buildSitemapXml } from './src/config/seoFiles'
 
 // The release version lives in git tags only; package.json carries a 0.0.0
 // placeholder. Deploys pass the tag in as APP_VERSION (see
 // .github/workflows/deploy-frontend.yml). Local builds show the placeholder.
 const appVersion = process.env.APP_VERSION || '0.0.0'
+
+// Writes robots.txt (and, for production, sitemap.xml) into the build. Without
+// real files the host answers those URLs with the app's index.html, which
+// crawlers read as an invalid robots.txt.
+const seoFiles = (appEnv: string): Plugin => ({
+  name: 'seo-files',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobotsTxt(appEnv) })
+    if (appEnv === 'production') {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemapXml() })
+    }
+  },
+})
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -40,7 +56,7 @@ export default defineConfig(({ mode }) => {
   console.log(`[Vite] Mode: ${mode}, NODE_ENV: ${process.env.NODE_ENV}`)
 
   return {
-    plugins: [react()],
+    plugins: [react(), seoFiles(appEnv)],
 
     // Environment variables configuration
     envPrefix: ['VITE_'],
