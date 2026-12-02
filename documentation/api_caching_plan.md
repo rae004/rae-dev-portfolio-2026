@@ -27,7 +27,7 @@ Facts checked on dev and prod on 2026-12-02. Each one shapes the design.
 |---|---|---|
 | 1 | The API distribution's default behaviour uses `CachePolicy.CACHING_DISABLED` with `compress: true` (`infrastructure/lib/rae-portfolio-stack.ts`). CloudFront does not compress under that policy. | Code, and response headers with `Accept-Encoding: gzip, br` |
 | 2 | Apache does not compress JSON either. A direct request to the origin with `Accept-Encoding: gzip` returns uncompressed JSON. HTML from the same origin is gzipped. | `curl` to the origin |
-| 3 | REST responses are sent `Transfer-Encoding: chunked` with no `Content-Length`. AWS documents that CloudFront only compresses a response that has a `Content-Length` between 1,000 and 10,000,000 bytes. | `curl` to the origin; AWS docs (to be confirmed by task 1.1) |
+| 3 | REST responses are sent `Transfer-Encoding: chunked` with no `Content-Length`. AWS documents that CloudFront only compresses a response that has a `Content-Length` between 1,000 and 10,000,000 bytes. | `curl` to the origin; AWS docs, quoted under task 1.1 below |
 | 4 | The frontend calls the API only at the root path: `/?rest_route=/wp/v2/...`. | `frontend/src/services/wordpress.ts`, `frontend/src/utils/recaptcha.ts` |
 | 5 | Pretty permalinks are on, so wp-admin's own REST calls use `/wp-json/...`, not the root path. | `wp eval "echo rest_url();"` on dev returns `https://api-dev.rae-dev.com/wp-json/` |
 | 6 | The frontend sends two kinds of request to the root path: anonymous GETs (all content) and one anonymous POST (`/wp/v2/recaptcha/verify`). It never sends cookies or an `Authorization` header. | Code |
@@ -43,13 +43,16 @@ Facts checked on dev and prod on 2026-12-02. Each one shapes the design.
 
 Add a behaviour with path pattern `/` to the WordPress distribution. CloudFront matches path patterns against the path only, so `/` catches every `/?rest_route=...` request and nothing under `/wp-json/`, `/wp-admin/`, `/wp-login.php` or `/wp-content/`. Those stay on their current behaviours and are not changed by this plan.
 
-The root behaviour is **anonymous only**:
+The root behaviour is **anonymous only** for everything that can be cached:
 
-- Cookies are not forwarded to WordPress.
-- The `Authorization` and `X-WP-Nonce` headers are not forwarded.
+- Cookies are not forwarded to WordPress, for any method.
+- On GET and HEAD, CloudFront removes the `Authorization` header. `X-WP-Nonce` is not forwarded.
 - All methods are allowed (the reCAPTCHA verify POST needs it); only GET and HEAD are cached.
+- No origin request policy is attached. Task 1.2 found that CloudFront's defaults already forward what the API needs.
 
-Because WordPress never sees a login on this behaviour, it can only produce what an anonymous visitor may see. That is the safety argument for the whole plan: a draft, a private post or an admin-only field cannot enter the cache, because WordPress is never asked for one.
+Because WordPress never sees a login on a GET or HEAD through this behaviour, it can only produce what an anonymous visitor may see. That is the safety argument for the whole plan: a draft, a private post or an admin-only field cannot enter the cache, because WordPress is never asked for one.
+
+One limit of that argument: AWS documents that CloudFront does not remove `Authorization` on POST, PUT, PATCH and DELETE. Those are never cached, so the cache stays anonymous, but a write with an application password could still pass through the root path. Task 2.4 tests this on dev.
 
 ### Cache policy
 
@@ -99,7 +102,7 @@ CloudFront caches error responses for 10 s by default. Stage B keeps that for 5x
 | A response meant for one person is served to another | The root behaviour forwards no cookies and no credentials, so every response is the anonymous one. CDK tests assert this. |
 | A draft leaks through the cache | Same as above. Verified explicitly with the Hurricane Irma draft collection (task 3.3). |
 | CORS breaks for one of the two sites | CORS headers are added at the edge per request. The verification list tests both origins and an unlisted one. |
-| The reCAPTCHA verify POST stops working (missing header, changed IP) | Tested on dev in Stage A before anything is cached (task 2.4). The behaviour forwards the headers that task 1.2 finds are needed. |
+| The reCAPTCHA verify POST stops working (missing header, changed IP) | Tested on dev in Stage A before anything is cached (task 2.4). Task 1.2 found that CloudFront's defaults forward everything the endpoint reads except the real `User-Agent`, which is only logged. |
 | wp-admin breaks | wp-admin does not use the root path (fact 5). The verification list still includes logging in, editing and saving. |
 | Post previews at `/?p=...&preview=true` stop working for logged-in editors | Accepted: the site is headless and WordPress's own front end is not used. Recorded in the deployment guide. |
 | Editors think an edit was lost | Documented delay, plus the manual invalidation command. |
@@ -134,6 +137,7 @@ Responses get smaller. Caching behaviour stays the same as today.
 - 2.3 (#292) CDK assertion tests for the new behaviour and policies.
 - 2.4 (#293) Deploy to dev and run the verification list.
 - 2.5 (#294) Deploy to prod and verify.
+- 2.6 (#305) Frontend: stop sending `Content-Type` on API GETs, which removes a CORS preflight before every API call. Found by task 1.2; independent of the CloudFront changes.
 
 ### API caching 3: Caching (Stage B)
 
@@ -151,6 +155,47 @@ Start only after Stage A has been live on prod without problems.
 - 4.3 (#301) Frontend: add a preconnect hint for the API host.
 - 4.4 (#302) Decide whether to add purge-on-save.
 
+## Milestone 1 results
+
+### 1.1 What CloudFront needs in order to compress (#287)
+
+From the AWS documentation (read 2026-12-02):
+
+- `Content-Length` is required. "The origin must include a `Content-Length` header in the response ... If the `Content-Length` header is missing, contains an invalid value, or contains a value outside the range of sizes that CloudFront compresses, CloudFront doesn't compress the object." ([Serving compressed files](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ServingCompressedFiles.html))
+- Size must be between 1,000 and 10,000,000 bytes.
+- `application/json` is in the list of compressed content types.
+- Only status 200, 403 and 404 are compressed.
+- Compression needs a cache policy with Gzip and Brotli enabled, and happens on the first request (cache miss), not only on later ones.
+- If the origin already sends `Content-Encoding`, CloudFront passes the response through and does not compress again.
+- Compression is best effort: "CloudFront skips compression" under high load.
+
+Decision: task 2.1 (theme sends `Content-Length`) is required.
+
+Still open: the documentation read does not say whether compression can be enabled with a default TTL of 0 s and a maximum of 1 s. This needs the test on dev's CloudFront distribution.
+
+### 1.2 Who uses the root path, and which headers they need (#288)
+
+Requests to the root path, from the code and from dev's Apache access log (all requests since 2026-10-21):
+
+| Caller | Request | Headers it needs at WordPress | Cached in Stage B |
+|---|---|---|---|
+| Frontend | `GET /?rest_route=/wp/v2/...` (all content, reCAPTCHA status) | none | yes |
+| Frontend | `OPTIONS /?rest_route=...` (CORS preflight) | `Origin` | no |
+| Frontend | `POST /?rest_route=/wp/v2/recaptcha/verify` | `Content-Type`, client IP | no |
+| Contact-form Lambda | `POST /?rest_route=/wp/v2/recaptcha/verify` | `Content-Type` | no |
+| Theme deploy smoke test | `GET http://127.0.0.1/?rest_route=...` on the instance | none | does not pass through CloudFront |
+| Bots and scanners | `GET /`, `POST /` and others | none | `GET /` yes |
+
+- wp-admin does not use the root path. In the log, no `rest_route` request has a wp-admin referrer; the only root request from wp-admin is one `GET /` (the "Visit Site" link).
+- Headers CloudFront forwards to a custom origin by default, per the AWS documentation: `Content-Type`, `Content-Length`, `Origin` and `X-Forwarded-For` are forwarded; `Cookie`, `Referer` and `Accept` are removed; `User-Agent` is replaced with `Amazon CloudFront`. ([Request and response behaviour for custom origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html))
+- The reCAPTCHA verify endpoint reads the client IP from `X-Forwarded-For` (still forwarded) and logs the `User-Agent`. After the change its log shows `Amazon CloudFront` for every attempt. Accepted: the value is only logged.
+- The endpoint also trusts `CF-Connecting-IP` and `X-Real-IP` before `X-Forwarded-For`. Today a client can send those and choose the IP that is reported to Google. The new behaviour stops forwarding them.
+- New finding: every API GET is preceded by a CORS preflight, because the frontend sends `Content-Type: application/json` on GETs. The log has 302 OPTIONS requests against 359 GETs from the site. Removing the header is task 2.6.
+
+### 1.3 Baseline measurements (#289)
+
+To be added.
+
 ## Verification list
 
 Run on dev after each deploy, then on prod. Used by tasks 2.4, 2.5, 3.2 and 3.4.
@@ -162,7 +207,7 @@ Run on dev after each deploy, then on prod. Used by tasks 2.4, 2.5, 3.2 and 3.4.
 5. Every frontend page loads its data: Home, Resume and a resume detail, Projects and a detail, Media and a detail, Photos and a collection, Contact, Accessibility.
 6. reCAPTCHA status and verify succeed; the contact form sends.
 7. wp-admin: log in, edit and save a post, upload an image, open the media library.
-8. A request with a cookie or `Authorization` header gets the same anonymous response.
+8. A GET with a cookie or `Authorization` header gets the same anonymous response. A POST with an invalid `Authorization` header is recorded for what WordPress does with it.
 9. Stage B only: the second request shows `x-cache: Hit from cloudfront`; an edit appears within the documented time; the Hurricane Irma draft is absent from every cached response.
 
 ## Roles
