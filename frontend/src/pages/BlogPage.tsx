@@ -126,7 +126,7 @@ const BlogPage: React.FC = () => {
                 <div className='flex justify-between items-start mb-4'>
                   <div className='flex-1'>
                     <h2 className='card-title text-2xl mb-2'>{post.title}</h2>
-                    <p className='text-base-content/70 mb-4'>{post.excerpt}</p>
+                    <p className='text-base-content/80 mb-4'>{post.excerpt}</p>
                   </div>
                 </div>
 
@@ -139,7 +139,7 @@ const BlogPage: React.FC = () => {
                 </div>
 
                 <div className='flex justify-between items-center'>
-                  <div className='text-sm text-base-content/60'>
+                  <div className='text-sm text-base-content/80'>
                     <span>{post.date}</span> • <span>{post.readTime}</span>
                   </div>
                   <button className='btn btn-primary btn-sm'>Read More</button>

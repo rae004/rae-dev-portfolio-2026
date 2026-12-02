@@ -50,7 +50,7 @@ const ResumeItemCard: React.FC<ResumeItemCardProps> = ({
 
           {resumeItem.employment_dates?.formatted_range && (
             <div
-              className={`text-base-content/70 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
+              className={`text-base-content/80 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
             >
               {resumeItem.employment_dates.formatted_range}
             </div>
@@ -66,7 +66,7 @@ const ResumeItemCard: React.FC<ResumeItemCardProps> = ({
         {/* Skills Preview */}
         {showSkills && skillsPreview.length > 0 && (
           <div className='flex flex-wrap gap-2 items-center'>
-            <span className='text-sm text-base-content/60 font-medium'>Skills:</span>
+            <span className='text-sm text-base-content/80 font-medium'>Skills:</span>
             {skillsPreview.map(skill => (
               <SkillPill
                 key={skill.id}
@@ -77,7 +77,7 @@ const ResumeItemCard: React.FC<ResumeItemCardProps> = ({
               />
             ))}
             {remainingCount > 0 && (
-              <span className='text-sm text-base-content/60'>+{remainingCount} more</span>
+              <span className='text-sm text-base-content/80'>+{remainingCount} more</span>
             )}
           </div>
         )}

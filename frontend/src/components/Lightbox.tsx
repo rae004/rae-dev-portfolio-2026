@@ -198,7 +198,7 @@ const Lightbox: React.FC<LightboxProps> = ({
 
         {showCaptions && image.caption && (
           <div className='mt-4 shrink-0 text-center'>
-            <p className='text-base-content/70'>{image.caption}</p>
+            <p className='text-base-content/80'>{image.caption}</p>
           </div>
         )}
       </div>

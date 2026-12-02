@@ -86,7 +86,7 @@ const ResumeDetailPage: React.FC = () => {
 
             {/* Employment Dates */}
             {resumeItem.employment_dates?.formatted_range && (
-              <div className='text-lg text-base-content/70 mb-6'>
+              <div className='text-lg text-base-content/80 mb-6'>
                 {resumeItem.employment_dates.formatted_range}
               </div>
             )}

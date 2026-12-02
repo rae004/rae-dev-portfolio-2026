@@ -141,7 +141,7 @@ const PhotoCollectionPage: React.FC = () => {
 
       <header className='mb-8'>
         <h1 className='text-4xl font-bold'>{title}</h1>
-        <p className='mt-2 text-base-content/70'>{formatPhotoCount(total)}</p>
+        <p className='mt-2 text-base-content/80'>{formatPhotoCount(total)}</p>
       </header>
 
       {photosLoading && (
@@ -161,7 +161,7 @@ const PhotoCollectionPage: React.FC = () => {
       )}
 
       {!photosLoading && !photosError && photos.length === 0 && (
-        <p className='py-16 text-center text-base-content/70'>
+        <p className='py-16 text-center text-base-content/80'>
           There are no photos in this collection yet.
         </p>
       )}
@@ -189,7 +189,7 @@ const PhotoCollectionPage: React.FC = () => {
           >
             {isFetchingNextPage ? 'Loading more photos...' : 'Load more photos'}
           </button>
-          <p className='text-sm text-base-content/60'>
+          <p className='text-sm text-base-content/80'>
             Showing {photos.length} of {total}
           </p>
         </div>

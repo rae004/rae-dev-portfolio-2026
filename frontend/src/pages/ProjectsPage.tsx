@@ -65,13 +65,13 @@ const ProjectsPage: React.FC = () => {
               <div className='text-center py-12'>
                 <div className='text-6xl mb-4'>🚀</div>
                 <h2 className='text-2xl font-semibold mb-2'>No projects yet</h2>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   Software projects will appear here once they're added to the CMS.
                 </p>
               </div>
             ) : (
               <div className='space-y-8'>
-                <div className='text-sm text-base-content/70 mb-6'>
+                <div className='text-sm text-base-content/80 mb-6'>
                   Showing {softwareProjects.length} project
                   {softwareProjects.length !== 1 ? 's' : ''}
                 </div>

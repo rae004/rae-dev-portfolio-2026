@@ -165,7 +165,7 @@ const SocialLinks: React.FC<SocialLinksProps> = ({
               />
             </svg>
           </div>
-          <p className='text-sm text-base-content/70 mb-2'>Unable to load social links</p>
+          <p className='text-sm text-base-content/80 mb-2'>Unable to load social links</p>
           <button onClick={() => refetch()} className='btn btn-xs btn-outline'>
             Try Again
           </button>
@@ -179,7 +179,7 @@ const SocialLinks: React.FC<SocialLinksProps> = ({
     return (
       <div className={className}>
         <div className='text-center py-4'>
-          <div className='text-base-content/50 mb-2'>
+          <div className='text-base-content/80 mb-2'>
             <svg className='w-8 h-8 mx-auto' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
               <path
                 strokeLinecap='round'
@@ -189,7 +189,7 @@ const SocialLinks: React.FC<SocialLinksProps> = ({
               />
             </svg>
           </div>
-          <p className='text-sm text-base-content/70'>No social links configured</p>
+          <p className='text-sm text-base-content/80'>No social links configured</p>
         </div>
       </div>
     )
@@ -220,7 +220,7 @@ const SocialLinks: React.FC<SocialLinksProps> = ({
 
       {/* Optional: Display total count if truncated */}
       {data.total > data.social_links.length && (
-        <div className='text-xs text-base-content/50 mt-2'>
+        <div className='text-xs text-base-content/80 mt-2'>
           Showing {data.social_links.length} of {data.total} links
         </div>
       )}

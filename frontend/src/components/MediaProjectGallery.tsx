@@ -111,7 +111,7 @@ const MediaProjectGallery: React.FC<MediaProjectGalleryProps> = ({
           </div>
         )}
 
-        <div className='text-center text-sm text-base-content/70 mt-2'>
+        <div className='text-center text-sm text-base-content/80 mt-2'>
           Showing {startIndex + 1}-{Math.min(startIndex + imagesPerPage, images.length)} of{' '}
           {images.length} images
         </div>

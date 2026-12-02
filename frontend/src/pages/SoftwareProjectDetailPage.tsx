@@ -95,7 +95,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
               </Link>
             </li>
             <li>
-              <span className='text-base-content/70'>
+              <span className='text-base-content/80'>
                 {decodeHtml(softwareProject.title.rendered)}
               </span>
             </li>
@@ -219,7 +219,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
                           params={{ projectId: previousProject.id.toString() }}
                           className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
                         >
-                          <div className='text-sm text-base-content/70'>← Previous</div>
+                          <div className='text-sm text-base-content/80'>← Previous</div>
                           <div className='font-medium'>
                             {decodeHtml(previousProject.title.rendered)}
                           </div>
@@ -231,7 +231,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
                           params={{ projectId: nextProject.id.toString() }}
                           className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
                         >
-                          <div className='text-sm text-base-content/70'>Next →</div>
+                          <div className='text-sm text-base-content/80'>Next →</div>
                           <div className='font-medium'>
                             {decodeHtml(nextProject.title.rendered)}
                           </div>

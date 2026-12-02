@@ -104,7 +104,7 @@ const HomePage: React.FC = () => {
                     <div key={post.id || index} className='card bg-base-200 shadow-lg'>
                       <div className='card-body'>
                         <h3 className='card-title text-lg'>{decodeHtml(post.title.rendered)}</h3>
-                        <p className='text-sm text-base-content/70'>
+                        <p className='text-sm text-base-content/80'>
                           {post.excerpt.rendered
                             ? stripHtml(post.excerpt.rendered).substring(0, 100) + '...'
                             : 'Read this latest blog post...'}
@@ -155,7 +155,7 @@ const HomePage: React.FC = () => {
                               <h4 className='card-title text-lg'>
                                 {decodeHtml(project.title.rendered)}
                               </h4>
-                              <p className='text-sm text-base-content/70'>
+                              <p className='text-sm text-base-content/80'>
                                 {project.excerpt.rendered
                                   ? stripHtml(project.excerpt.rendered).substring(0, 120) + '...'
                                   : 'Explore this software project...'}
@@ -195,7 +195,7 @@ const HomePage: React.FC = () => {
                               <h4 className='card-title text-lg'>
                                 {decodeHtml(project.title.rendered)}
                               </h4>
-                              <p className='text-sm text-base-content/70'>
+                              <p className='text-sm text-base-content/80'>
                                 {project.excerpt.rendered
                                   ? stripHtml(project.excerpt.rendered).substring(0, 120) + '...'
                                   : 'Discover this media project...'}

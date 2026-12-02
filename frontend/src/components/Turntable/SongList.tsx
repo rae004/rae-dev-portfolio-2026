@@ -37,7 +37,7 @@ const SongList = ({ songs, selectedSongId, disabled, onSelect }: SongListProps) 
             />
             <span className='flex flex-col'>
               <span className='font-semibold'>{song.title}</span>
-              <span className='text-sm text-base-content/70'>{song.artist}</span>
+              <span className='text-sm text-base-content/80'>{song.artist}</span>
             </span>
           </label>
         )

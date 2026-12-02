@@ -19,7 +19,6 @@ const themeGroups: { category: string; themes: ThemeOption[] }[] = [
     category: 'Color',
     themes: [
       { id: 'synthwave', label: 'Synthwave' },
-      { id: 'aqua', label: 'Aqua' },
       { id: 'cyberpunk', label: 'Cyberpunk' },
       { id: 'retro', label: 'Retro' },
     ],

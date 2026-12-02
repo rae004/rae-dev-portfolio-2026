@@ -39,7 +39,7 @@ describe('ThemeSwitcher', () => {
     expect(screen.getByText('Light:')).toBeInTheDocument()
   })
 
-  it('renders all 14 theme buttons with their display labels', () => {
+  it('renders all 13 theme buttons with their display labels', () => {
     render(<ThemeSwitcher />)
     const expected = [
       'Black',
@@ -48,7 +48,6 @@ describe('ThemeSwitcher', () => {
       'Dracula',
       'Coffee',
       'Synthwave',
-      'Aqua',
       'Cyberpunk',
       'Retro',
       'CMYK',
@@ -60,6 +59,18 @@ describe('ThemeSwitcher', () => {
     for (const label of expected) {
       expect(screen.getByRole('button', { name: `Switch to ${label} theme` })).toBeInTheDocument()
     }
+  })
+
+  it('no longer offers Aqua, whose own colours fall short of WCAG AA contrast', () => {
+    render(<ThemeSwitcher />)
+    expect(screen.queryByRole('button', { name: 'Switch to Aqua theme' })).not.toBeInTheDocument()
+  })
+
+  it('moves a visitor who had Aqua saved to the default theme', () => {
+    localStorage.setItem('theme', 'aqua')
+    render(<ThemeSwitcher />)
+    expect(localStorage.getItem('theme')).toBe('acid')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'acid')
   })
 
   it('marks the saved theme as active with btn-primary + aria-pressed', () => {

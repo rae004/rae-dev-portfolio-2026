@@ -46,7 +46,7 @@ const PhotosPage: React.FC = () => {
         {!isLoading && !error && themes.length === 0 && (
           <div className='text-center py-16'>
             <h2 className='text-2xl font-semibold mb-2'>No photos yet</h2>
-            <p className='text-base-content/70'>Photo collections will appear here soon.</p>
+            <p className='text-base-content/80'>Photo collections will appear here soon.</p>
           </div>
         )}
 

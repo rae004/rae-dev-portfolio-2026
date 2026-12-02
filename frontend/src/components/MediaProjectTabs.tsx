@@ -37,7 +37,7 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
     if (projects.length === 0) {
       return (
         <div className='text-center py-8'>
-          <p className='text-base-content/70'>{emptyMessage}</p>
+          <p className='text-base-content/80'>{emptyMessage}</p>
         </div>
       )
     }
@@ -103,7 +103,7 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
               <h3 className='text-lg font-semibold text-base-content/80'>
                 Music Projects ({musicProjects.length})
               </h3>
-              <p className='text-sm text-base-content/60'>
+              <p className='text-sm text-base-content/80'>
                 Artist collaborations, album work, and studio projects
               </p>
             </div>
@@ -120,7 +120,7 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
               <h3 className='text-lg font-semibold text-base-content/80'>
                 Audio Post Production ({audioPostProjects.length})
               </h3>
-              <p className='text-sm text-base-content/60'>
+              <p className='text-sm text-base-content/80'>
                 Film, TV, podcast, and documentary audio work
               </p>
             </div>
@@ -136,7 +136,7 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
         {activeTab !== 'all' && uncategorizedProjects.length > 0 && (
           <div className='mt-8'>
             <div className='divider'>
-              <span className='text-base-content/60'>Uncategorized Projects</span>
+              <span className='text-base-content/80'>Uncategorized Projects</span>
             </div>
             <div className='space-y-8'>
               {uncategorizedProjects.map(project => (

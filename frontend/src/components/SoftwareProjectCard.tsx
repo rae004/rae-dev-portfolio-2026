@@ -35,7 +35,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
   // Helper function to render project metadata
   const renderProjectMetadata = () => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {project.project_demo_link && isValidUrl(project.project_demo_link) && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -95,7 +95,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
         {/* Content/Excerpt - REQUIREMENT 4: Use Post Excerpt as card body */}
         <div
-          className={`text-sm text-base-content/70 ${!isDetailed ? 'mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
+          className={`text-sm text-base-content/80 ${!isDetailed ? 'mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
           dangerouslySetInnerHTML={{
             __html: isDetailed ? project.content.rendered : project.excerpt.rendered,
           }}
@@ -118,7 +118,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
         {/* Technologies Section for Detailed View */}
         {showSkills && techSkills.length > 0 && isDetailed && (
           <div className='flex flex-wrap gap-2 items-center'>
-            <span className='text-sm text-base-content/60 font-medium'>Technologies:</span>
+            <span className='text-sm text-base-content/80 font-medium'>Technologies:</span>
             {techSkills.map(skill => (
               <SkillPill
                 key={skill.id}

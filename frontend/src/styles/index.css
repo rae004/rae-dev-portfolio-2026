@@ -15,3 +15,13 @@
   color: var(--fallback-bc, oklch(var(--bc) / 1));
   border-color: var(--fallback-p, oklch(var(--p) / 1));
 }
+
+/*
+ * Table headings: DaisyUI draws them at 60% of the text colour, which falls
+ * short of WCAG AA contrast (4.5:1) in the retro and coffee themes. 80% passes
+ * in every theme on offer.
+ */
+.table thead,
+.table tfoot {
+  color: var(--fallback-bc, oklch(var(--bc) / 0.8));
+}
