@@ -52,6 +52,14 @@ describe('wordpressApi request building', () => {
     )
   })
 
+  it('sends only headers that avoid a CORS preflight', async () => {
+    await wordpressApi.getResumeItems()
+
+    const init = vi.mocked(globalThis.fetch).mock.calls[0][1]
+    expect(init?.method).toBeUndefined()
+    expect(Object.keys(init?.headers ?? {})).toEqual(['Accept'])
+  })
+
   it('appends scalar query params and keeps rest_route intact', async () => {
     await wordpressApi.getSkills({ per_page: 100, status: 'publish', order: 'desc' })
 

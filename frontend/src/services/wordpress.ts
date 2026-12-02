@@ -68,9 +68,11 @@ async function apiRequest<T>(endpoint: string, params?: WordPressQueryParams): P
 
   try {
     const response = await fetch(url, {
+      // Accept only. A GET has no body, and sending Content-Type here made the
+      // request "non-simple", so the browser sent a CORS preflight (an extra
+      // round trip to WordPress) before every API call.
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
       },
     })
 
