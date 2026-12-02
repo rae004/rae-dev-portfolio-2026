@@ -479,6 +479,54 @@ This runs the same script as the automated path, with the same lint, smoke
 test and rollback. Do not `rsync --delete` into the theme directory: once an
 instance has had one scripted deploy the theme path is a symlink.
 
+### Instance firewall and origin lock
+
+Each WordPress instance should only be reachable through CloudFront, plus SSH
+from known addresses. Three things enforce that:
+
+| Port | Rule | Where it is set |
+|------|------|-----------------|
+| 22 | Open only to the addresses in `SSH_ALLOWED_CIDRS` (`infrastructure/.env`, comma-separated IPv4 addresses or CIDRs). Unset means **SSH is closed** on the next deploy. | CDK (`networking.ports`) |
+| 80 | Open at the firewall, because CloudFront reaches the origin over HTTP and Lightsail firewalls cannot use AWS prefix lists. Apache refuses any request without the `X-Origin-Verify` secret that CloudFront adds. | CDK (origin header) + `configure-instance.sh` (Apache rule) |
+| 443 | Closed. CloudFront never uses it; Apache's self-signed default vhost would otherwise serve the site around CloudFront. | CDK |
+
+Still allowed without the secret: requests from the instance itself (the theme
+deploy smoke test, WP-CLI) and `/health-check.php` (the instance-setup Lambda
+calls it by IP).
+
+**First rollout for an environment** (dev first, then prod):
+
+```bash
+# 1. Create the secret in SSM Parameter Store (value is never printed)
+wordpress/scripts/origin-secret.sh dev
+
+# 2. Deploy: CloudFront starts sending the header, the firewall rules change
+cd infrastructure && pnpm cdk diff RaePortfolioDev    # the instance must show an update, never a replacement
+pnpm cdk deploy RaePortfolioDev
+
+# 3. Make Apache enforce it. Rolls itself back if the site stops answering
+#    through CloudFront.
+DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
+```
+
+Step 3 ends by requesting the instance directly: `/` must return 403 and
+`/health-check.php` 200.
+
+**If your IP address changes:** update `SSH_ALLOWED_CIDRS` and deploy. You do
+not need SSH to do that. Lightsail's browser-based SSH does not work with this
+firewall.
+
+**Rotating the secret:** `origin-secret.sh <env> --rotate`, then steps 2 and 3
+back to back. Between them the site is down, because CloudFront sends the new
+value while Apache expects the old one. To avoid that, disable the rule first
+(`sudo a2disconf rae-origin-verify && sudo systemctl restart apache2`).
+
+**Turning the rule off in an emergency:** on the instance,
+`sudo a2disconf rae-origin-verify && sudo systemctl restart apache2`.
+
+**A new instance** does not get the Apache rule from user-data; run
+`configure-instance.sh` once after it boots.
+
 ### Media offload (WP Offload Media → S3 → CloudFront)
 
 Uploads are copied to `rae-portfolio-media-<env>-<account>` and served from
@@ -508,8 +556,9 @@ this is wrong is every upload silently staying local, with
    `bucket`, `region: us-east-1`, `copy-to-s3`, `serve-from-s3`,
    `remove-local-file: false`, `use-bucket-acls: false`,
    `object-prefix: wp-content/uploads/`, `use-yearmonth-folders`,
-   `object-versioning`). Dev predates this and holds the same values in the
-   `tantan_wordpress_s3` option instead.
+   `object-versioning`). Dev and prod both use this constant (dev since
+   2026-12-02, #262). The local Docker WordPress still keeps the same
+   values in the `tantan_wordpress_s3` option, pointed at the dev bucket.
 3. Copy `wordpress/wp-content/mu-plugins/rewrite-uploads-to-cdn.php` to
    `wp-content/mu-plugins/` and restart Apache/php-fpm.
 4. Verify: `wp media import` a small image and check `wp_get_attachment_url`

@@ -176,6 +176,13 @@ curl -I https://dev.rae-dev.com
 - Instances use Apache `php_module` (no php-fpm); `aws ssm` calls need `--region us-east-1`.
 - Full procedure and break-glass manual deploy: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "WordPress Theme Deploys".
 
+### Instance firewall and origin lock
+- **SSH (22)** is open only to the addresses in `SSH_ALLOWED_CIDRS` in `infrastructure/.env`. If it is unset, the next `cdk deploy` **closes SSH**. A changed IP is fixed by updating the variable and deploying; no SSH needed.
+- **HTTP (80)** is open at the firewall, but Apache refuses requests without the `X-Origin-Verify` secret CloudFront adds (SSM parameter `/rae-portfolio/<env>/origin-verify-secret`). Exempt: requests from the instance itself and `/health-check.php`.
+- **443** is closed on purpose.
+- The Apache rule is installed by `wordpress/scripts/configure-instance.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → `configure-instance.sh`.
+- Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
+
 ### WordPress Management
 ```bash
 # WP-CLI commands
@@ -251,7 +258,7 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **Real photos in bulk**: `wordpress/scripts/import-photos.sh [local|dev|prod] <folder> [dry-run]` creates or updates collections from a folder holding `collections.json` plus the image files it names (format in `import-photo-collections.php`). Re-runs upload nothing twice; prod asks for confirmation.
 - **Sample data**: `wordpress/scripts/seed.sh [local|dev] photos` (generated placeholder images; `... photos reset` removes them; refused for prod).
 - **Tests**: `php wordpress/scripts/test-strip-image-metadata.php` (standalone, in CI); frontend tests mock `useElementWidth` because jsdom does no layout, and use `src/test/intersectionObserverMock.ts`.
-- **Gotchas**: local Docker WordPress offloads uploads to the DEV media bucket; dev's own media offload is not configured (issue #262); port 5173 may be taken by another local app, so check before assuming the dev server is this project.
+- **Gotchas**: local Docker WordPress offloads uploads to the DEV media bucket; port 5173 may be taken by another local app, so check before assuming the dev server is this project.
 
 ### Environment Management ✅ Complete
 - **Three Environments**: Local (localhost:8080), Development (api-dev.rae-dev.com), Production (api.rae-dev.com)

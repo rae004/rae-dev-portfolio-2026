@@ -13,7 +13,7 @@
 #   DEV_SSH_HOST=admin@<ip>  ./configure-instance.sh dev     (after dev's migration)
 #
 # Env vars: <ENV>_SSH_HOST (required), <ENV>_SSH_KEY (default
-# ~/.ssh/LightsailDefaultKey-us-east-1.pem).
+# ~/.ssh/LightsailDefaultKey-us-east-1.pem), AWS_REGION (default us-east-1).
 #
 # Registering the instance with Systems Manager (needed for automated theme
 # deploys) is a separate step with its own script: register-ssm.sh.
@@ -27,6 +27,13 @@
 #   3. Installs unattended-upgrades for daily Debian security updates.
 #   4. Makes the uploads tree group-writable by Apache (seed-created month
 #      folders otherwise block uploads to posts dated in that month).
+#   5. Makes Apache refuse requests that did not come through CloudFront
+#      (no X-Origin-Verify secret). Skipped unless the secret exists in SSM
+#      (origin-secret.sh), and rolled back automatically if the site stops
+#      answering through CloudFront, e.g. because the stack has not been
+#      deployed with the header yet. Requests from the instance itself and
+#      /health-check.php stay open. This step is NOT in the CDK user-data
+#      script: a new instance needs this script run once after it boots.
 
 set -euo pipefail
 
@@ -51,8 +58,30 @@ if [[ ! -f "$key" ]]; then
 	exit 1
 fi
 
+# The origin-verify secret, if this environment has one. Read here (the
+# instance has no access to it) and sent on stdin with the script, so it never
+# appears in a command line.
+region="${AWS_REGION:-us-east-1}"
+secret_name="/rae-portfolio/${TARGET}/origin-verify-secret"
+origin_secret=""
+if lookup="$(aws ssm get-parameter --region "$region" --name "$secret_name" --query 'Parameter.Value' --output text 2>&1)"; then
+	origin_secret="$lookup"
+elif [[ "$lookup" == *ParameterNotFound* ]]; then
+	echo "→ $secret_name does not exist: the origin-verify rule will be left as it is."
+else
+	echo "Error: could not read $secret_name: $lookup" >&2
+	exit 1
+fi
+unset lookup
+if [[ -n "$origin_secret" && ! "$origin_secret" =~ ^[0-9a-f]{32,}$ ]]; then
+	echo "Error: $secret_name is not a hex string; refusing to write it into Apache config." >&2
+	exit 1
+fi
+
 echo "→ Configuring $TARGET WordPress instance at $host..."
-ssh -i "$key" "$host" 'sudo bash -s' <<'REMOTE'
+{
+	printf 'ORIGIN_VERIFY_SECRET=%s\n' "$origin_secret"
+	cat <<'REMOTE'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -139,6 +168,83 @@ echo "uploads: ownership and permissions normalised"
 # Verify a pretty URL reaches WordPress (anything but an Apache 404).
 code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/wp-login.php)
 echo "http://localhost/wp-login.php -> $code"
+
+# 5. Refuse requests that did not come through CloudFront.
+#    An <If> block that only ever ADDS a denial: a <Location> with its own
+#    Require would replace the stock rules that hide .htaccess and friends.
+if [ -n "$ORIGIN_VERIFY_SECRET" ]; then
+  CONF=/etc/apache2/conf-available/rae-origin-verify.conf
+  had_conf=0
+  if [ -f "$CONF" ]; then cp -p "$CONF" "$CONF.previous"; had_conf=1; fi
+  ( umask 077
+    cat > "$CONF" <<CONF
+# Managed by rae-dev-portfolio (wordpress/scripts/configure-instance.sh).
+# CloudFront adds X-Origin-Verify to every request it sends here. Anything
+# else is refused, except requests from this machine (theme deploy smoke
+# test, WP-CLI) and the health check the instance-setup Lambda calls.
+<If "%{HTTP:X-Origin-Verify} != '$ORIGIN_VERIFY_SECRET' && ! -R '127.0.0.0/8' && ! -R '::1' && %{REQUEST_URI} != '/health-check.php'">
+    Require all denied
+</If>
+CONF
+  )
+  chown root:root "$CONF"
+  chmod 600 "$CONF"
+
+  origin_verify_undo() {
+    if [ "$had_conf" = 1 ]; then
+      mv "$CONF.previous" "$CONF"
+    else
+      a2disconf -q rae-origin-verify || true
+      rm -f "$CONF"
+    fi
+    systemctl restart apache2
+  }
+
+  a2enconf -q rae-origin-verify
+  if ! apache2ctl -t; then
+    origin_verify_undo
+    echo "ERROR: origin-verify rule failed Apache's config test; rolled back." >&2
+    exit 1
+  fi
+  systemctl restart apache2
+
+  # The site must still answer through CloudFront (a dynamic, uncached URL)
+  # and from this machine. If not, CloudFront is not sending this secret yet.
+  site="$(sudo -u admin wp --path="$WP_ROOT" eval 'echo home_url();')"
+  probe='/?rest_route=/wp/v2/skills&per_page=1'
+  via_cdn=000
+  for _ in 1 2 3; do
+    via_cdn=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${site}${probe}&origin_verify_check=$(date +%s%N)" || true)
+    [ "$via_cdn" = 200 ] && break
+    sleep 3
+  done
+  via_local=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://127.0.0.1${probe}" || true)
+  if [ "$via_cdn" != 200 ] || [ "$via_local" != 200 ]; then
+    origin_verify_undo
+    echo "ERROR: with the origin-verify rule on, $site answered $via_cdn through CloudFront and $via_local locally." >&2
+    echo "       Rolled back. Has the stack been deployed since origin-secret.sh ran?" >&2
+    exit 1
+  fi
+  rm -f "$CONF.previous"
+  echo "origin-verify: enforced ($site -> $via_cdn through CloudFront, $via_local locally)"
+else
+  echo "origin-verify: no secret for this environment, rule left as it is"
+fi
 REMOTE
+} | ssh -i "$key" "$host" 'sudo bash -s'
+
+# Seen from outside: a request straight to the instance must be refused,
+# while the health check stays reachable.
+if [[ -n "$origin_secret" ]]; then
+	ip="${host#*@}"
+	direct="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://${ip}/?rest_route=/" || true)"
+	health="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://${ip}/health-check.php" || true)"
+	echo "→ Direct to the instance: / -> $direct (want 403), /health-check.php -> $health (want 200)"
+	if [[ "$direct" != "403" ]]; then
+		echo "Error: the instance still answers direct requests." >&2
+		exit 1
+	fi
+fi
+unset origin_secret
 
 echo "✓ Done."

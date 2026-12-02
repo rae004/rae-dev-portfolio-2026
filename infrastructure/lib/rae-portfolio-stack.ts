@@ -31,9 +31,22 @@ export interface RaePortfolioStackProps extends cdk.StackProps {
   // REPLACES THE INSTANCE (and its database) — only do it as a planned
   // migration. Dev pins the legacy Bitnami `wordpress` until then.
   wordpressBlueprintId?: string;
+  // IPv4 CIDRs allowed to reach SSH (port 22) on the WordPress instance, e.g.
+  // ['203.0.113.7/32']. Empty or omitted means NO port 22 rule at all: SSH is
+  // closed, which fails safe when the setting is missing. Set from
+  // SSH_ALLOWED_CIDRS in infrastructure/.env (see bin/infrastructure.ts).
+  sshAllowedCidrs?: string[];
 }
 
 export const DEFAULT_WORDPRESS_BLUEPRINT = 'wordpress_ls_1_0';
+
+// Request header CloudFront adds on every request to the WordPress origin.
+// Apache on the instance refuses requests that lack the matching value
+// (wordpress/scripts/configure-instance.sh), so the origin cannot be reached
+// around CloudFront. The value lives in SSM Parameter Store, never in the repo.
+export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
+export const originVerifyParameterName = (envName: string): string =>
+  `/rae-portfolio/${envName}/origin-verify-secret`;
 
 export class RaePortfolioStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: RaePortfolioStackProps) {
@@ -45,6 +58,7 @@ export class RaePortfolioStack extends cdk.Stack {
       certificateArn,
       manageApexDns = true,
       wordpressBlueprintId = DEFAULT_WORDPRESS_BLUEPRINT,
+      sshAllowedCidrs = [],
     } = props;
 
     // S3 Bucket for hosting static website
@@ -346,15 +360,24 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       // at 30+ min). Prod's micro passed its health gate first try.
       bundleId: 'micro_3_0',
       availabilityZone: `${this.region}a`,
-      // Declared explicitly: Lightsail-packaged blueprints restrict port 22 to
-      // Lightsail's own connect ranges by default, which would lock out
-      // seed.sh / rsync deploys. 80 must be world-open — CloudFront reaches
-      // the origin over plain HTTP at <static-ip>.nip.io.
+      // Declared explicitly, because Lightsail's default firewall for this
+      // blueprint is not what we want:
+      //   - 22: only the addresses in sshAllowedCidrs (seed.sh, import-photos.sh,
+      //     configure-instance.sh and register-ssm.sh still use SSH). With none
+      //     set there is no rule and SSH is closed. Lightsail's browser SSH
+      //     does not work either way; theme deploys use SSM and need no port.
+      //   - 80: world-open at the firewall, because CloudFront reaches the
+      //     origin over plain HTTP at <static-ip>.nip.io and Lightsail firewalls
+      //     cannot use AWS prefix lists. Apache refuses requests without the
+      //     X-Origin-Verify secret instead (see wordpressOrigin below).
+      //   - 443: deliberately absent. CloudFront never uses it, and Apache's
+      //     default-ssl vhost would otherwise serve the site around CloudFront.
       networking: {
         ports: [
-          { fromPort: 22, toPort: 22, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
+          ...(sshAllowedCidrs.length > 0
+            ? [{ fromPort: 22, toPort: 22, protocol: 'tcp', cidrs: sshAllowedCidrs }]
+            : []),
           { fromPort: 80, toPort: 80, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
-          { fromPort: 443, toPort: 443, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
         ],
       },
       userData: [
@@ -412,11 +435,22 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     });
 
     // WordPress CloudFront Distribution for HTTPS API access
+    //
+    // The origin-verify secret is read from SSM Parameter Store at deploy time
+    // (a CloudFormation parameter, so the value is never in the synthesized
+    // template). The parameter must exist before the first deploy:
+    // wordpress/scripts/origin-secret.sh creates it. CloudFormation only
+    // re-reads it on a stack update, so rotating the secret needs a deploy.
+    const originVerifySecret = ssm.StringParameter.valueForStringParameter(
+      this,
+      originVerifyParameterName(envName)
+    );
     const wordpressOrigin = new origins.HttpOrigin(`${staticIp.attrIpAddress}.nip.io`, {
       protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
       customHeaders: {
         'X-Forwarded-Host': apiFqdn, // Pass the custom domain to WordPress
         'X-Forwarded-Proto': 'https', // Tell WordPress the request came via HTTPS
+        [ORIGIN_VERIFY_HEADER]: originVerifySecret, // Proves the request came through this distribution
       },
     });
 
