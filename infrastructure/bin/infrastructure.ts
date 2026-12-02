@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
+import { parseSshAllowedCidrs } from '../lib/ssh-allowed-cidrs';
 import * as dotenv from 'dotenv';
 
 // Load environment variables from .env file
@@ -18,12 +19,17 @@ const env = {
 const devCertificateArn = process.env.DEV_CERTIFICATE_ARN;
 const prodCertificateArn = process.env.PROD_CERTIFICATE_ARN;
 
+// Addresses allowed to reach SSH on the WordPress instances. Kept in .env so
+// they stay out of the repo; unset means SSH is closed on the next deploy.
+const sshAllowedCidrs = parseSshAllowedCidrs(process.env.SSH_ALLOWED_CIDRS);
+
 // Development environment stack
 new RaePortfolioStack(app, 'RaePortfolioDev', {
   env,
   envName: 'dev',
   domainName: process.env.DEV_DOMAIN || 'rae-dev.com',
   certificateArn: devCertificateArn,
+  sshAllowedCidrs,
   // Dev migrated off the deprecated Bitnami blueprint on 2026-10-24
   // (snapshot rae-portfolio-wp-dev-pre-ls10-migration-20261024): no
   // wordpressBlueprintId pin means the default `wordpress_ls_1_0`, same as
@@ -42,5 +48,6 @@ new RaePortfolioStack(app, 'RaePortfolioProd', {
   envName: 'prod',
   domainName: process.env.PROD_DOMAIN || 'rae-dev.com',
   certificateArn: prodCertificateArn,
+  sshAllowedCidrs,
   manageApexDns: process.env.PROD_MANAGE_APEX_DNS !== 'false',
 });

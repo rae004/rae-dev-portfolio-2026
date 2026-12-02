@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { Template, Match } from 'aws-cdk-lib/assertions';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
+import { parseSshAllowedCidrs } from '../lib/ssh-allowed-cidrs';
 
 describe('RaePortfolioStack (dev with cert)', () => {
   let template: Template;
@@ -600,9 +601,70 @@ describe('RaePortfolioStack (prod)', () => {
     expect(instance.Properties.UserData).toContain('rewrite flush --hard');
     expect(instance.Properties.UserData).toContain('unattended-upgrades');
     expect(instance.Properties.UserData).toContain('api.rae-dev.com');
-    // SSH + HTTP must stay reachable (Lightsail images restrict 22 by default).
+    // With no SSH addresses configured, only HTTP is open: SSH fails closed
+    // and 443 is never opened (Apache's default-ssl vhost would bypass CloudFront).
     const ports = instance.Properties.Networking.Ports.map(p => p.FromPort).sort((a, b) => a - b);
-    expect(ports).toEqual([22, 80, 443]);
+    expect(ports).toEqual([80]);
+  });
+
+  test('firewall: SSH is open only to the configured addresses, and never over IPv6', () => {
+    const app = new cdk.App();
+    const template = Template.fromStack(
+      new RaePortfolioStack(app, 'RaePortfolioProd', {
+        ...prodProps,
+        sshAllowedCidrs: ['203.0.113.7/32', '198.51.100.0/24'],
+      })
+    );
+    const instance = Object.values(template.findResources('AWS::Lightsail::Instance'))[0] as {
+      Properties: {
+        Networking: {
+          Ports: Array<{ FromPort: number; ToPort: number; Cidrs?: string[]; Ipv6Cidrs?: string[] }>;
+        };
+      };
+    };
+    const ports = instance.Properties.Networking.Ports;
+    expect(ports.map(p => p.FromPort).sort((a, b) => a - b)).toEqual([22, 80]);
+    const ssh = ports.find(p => p.FromPort === 22);
+    expect(ssh?.ToPort).toBe(22);
+    expect(ssh?.Cidrs).toEqual(['203.0.113.7/32', '198.51.100.0/24']);
+    expect(ssh?.Ipv6Cidrs).toBeUndefined();
+  });
+
+  test('WordPress origin: CloudFront sends the origin-verify secret from SSM, not a literal', () => {
+    const app = new cdk.App();
+    const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
+    // The secret arrives as a CloudFormation SSM parameter, resolved at deploy time.
+    const params = template.findParameters('*', {
+      Type: 'AWS::SSM::Parameter::Value<String>',
+      Default: '/rae-portfolio/prod/origin-verify-secret',
+    });
+    const paramIds = Object.keys(params);
+    expect(paramIds).toHaveLength(1);
+
+    const distributions = Object.values(
+      template.findResources('AWS::CloudFront::Distribution')
+    ) as Array<{
+      Properties: {
+        DistributionConfig: {
+          Origins: Array<{
+            DomainName: unknown;
+            OriginCustomHeaders?: Array<{ HeaderName: string; HeaderValue: unknown }>;
+          }>;
+        };
+      };
+    }>;
+    const withHeader = distributions.flatMap(d =>
+      d.Properties.DistributionConfig.Origins.filter(o =>
+        (o.OriginCustomHeaders ?? []).some(h => h.HeaderName === 'X-Origin-Verify')
+      )
+    );
+    // Only the WordPress origin carries it (not the frontend or media buckets).
+    expect(withHeader).toHaveLength(1);
+    const header = withHeader[0].OriginCustomHeaders?.find(h => h.HeaderName === 'X-Origin-Verify');
+    expect(header?.HeaderValue).toEqual({ Ref: paramIds[0] });
+    // The forwarding headers WordPress relies on are still sent.
+    const names = withHeader[0].OriginCustomHeaders?.map(h => h.HeaderName);
+    expect(names).toEqual(expect.arrayContaining(['X-Forwarded-Host', 'X-Forwarded-Proto']));
   });
 
   test('CORS policy lists each origin once (CloudFront rejects duplicates) and allows www', () => {
@@ -702,5 +764,31 @@ describe('RaePortfolioStack (no cert)', () => {
     template.resourceCountIs('AWS::Route53::RecordSet', 0);
     // Distributions are still created without the alias records
     template.resourceCountIs('AWS::CloudFront::Distribution', 3);
+  });
+});
+
+describe('parseSshAllowedCidrs', () => {
+  test('unset or blank means no addresses (SSH closed)', () => {
+    expect(parseSshAllowedCidrs(undefined)).toEqual([]);
+    expect(parseSshAllowedCidrs('')).toEqual([]);
+    expect(parseSshAllowedCidrs(' , ')).toEqual([]);
+  });
+
+  test('a bare address becomes a /32 and CIDRs pass through', () => {
+    expect(parseSshAllowedCidrs('203.0.113.7, 198.51.100.0/24')).toEqual([
+      '203.0.113.7/32',
+      '198.51.100.0/24',
+    ]);
+  });
+
+  test('rejects anything that is not an IPv4 address or CIDR', () => {
+    expect(() => parseSshAllowedCidrs('not-an-ip')).toThrow(/SSH_ALLOWED_CIDRS/);
+    expect(() => parseSshAllowedCidrs('203.0.113.300')).toThrow(/SSH_ALLOWED_CIDRS/);
+    expect(() => parseSshAllowedCidrs('203.0.113.7/33')).toThrow(/SSH_ALLOWED_CIDRS/);
+    expect(() => parseSshAllowedCidrs('2001:db8::1')).toThrow(/SSH_ALLOWED_CIDRS/);
+  });
+
+  test('refuses a /0 range, which would reopen SSH to everyone', () => {
+    expect(() => parseSshAllowedCidrs('0.0.0.0/0')).toThrow(/whole internet/);
   });
 });

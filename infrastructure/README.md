@@ -25,9 +25,17 @@ PROD_DOMAIN=rae-dev.com
 # Set to false only during the Vercel → AWS cutover window (see
 # documentation/production_deployment_plan.md); omit otherwise.
 # PROD_MANAGE_APEX_DNS=false
+# Addresses allowed to SSH to the WordPress instances (comma-separated IPv4
+# addresses or CIDRs). Empty closes SSH on the next deploy.
+SSH_ALLOWED_CIDRS=<your-ip>
 CDK_DEFAULT_ACCOUNT=<account>
 CDK_DEFAULT_REGION=us-east-1
 ```
+
+Each stack also reads the SSM parameter `/rae-portfolio/<env>/origin-verify-secret`
+at deploy time. Create it once with `wordpress/scripts/origin-secret.sh <env>`
+before the first deploy, or the deploy fails. See "Instance firewall and origin
+lock" in `documentation/AWS_DEPLOYMENT_GUIDE.md`.
 
 The certificate must live in `us-east-1` (CloudFront requirement).
 
