@@ -111,7 +111,8 @@ const HomePage: React.FC = () => {
                         </p>
                         <div className='card-actions justify-end'>
                           <Link to='/blog' className='btn btn-primary btn-sm'>
-                            Read More
+                            Read More{' '}
+                            <span className='sr-only'>about {decodeHtml(post.title.rendered)}</span>
                           </Link>
                         </div>
                       </div>
@@ -160,8 +161,15 @@ const HomePage: React.FC = () => {
                                   : 'Explore this software project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link to='/projects' className='btn btn-primary btn-sm'>
-                                  Learn More
+                                <Link
+                                  to='/projects/$projectId'
+                                  params={{ projectId: project.id.toString() }}
+                                  className='btn btn-primary btn-sm'
+                                >
+                                  Learn More{' '}
+                                  <span className='sr-only'>
+                                    about {decodeHtml(project.title.rendered)}
+                                  </span>
                                 </Link>
                               </div>
                             </div>
@@ -193,8 +201,15 @@ const HomePage: React.FC = () => {
                                   : 'Discover this media project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link to='/media' className='btn btn-primary btn-sm'>
-                                  Learn More
+                                <Link
+                                  to='/media/$mediaId'
+                                  params={{ mediaId: project.id.toString() }}
+                                  className='btn btn-primary btn-sm'
+                                >
+                                  Learn More{' '}
+                                  <span className='sr-only'>
+                                    about {decodeHtml(project.title.rendered)}
+                                  </span>
                                 </Link>
                               </div>
                             </div>
