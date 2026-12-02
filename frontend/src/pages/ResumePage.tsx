@@ -78,7 +78,7 @@ const ResumePage: React.FC = () => {
               </div>
             ) : resumeItems && resumeItems.length === 0 ? (
               <div className='text-center py-8'>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   No resume items found. Please add some content in WordPress.
                 </p>
               </div>
@@ -89,7 +89,7 @@ const ResumePage: React.FC = () => {
               <div className='space-y-6 opacity-60'>
                 <div>
                   <h3 className='text-xl font-semibold'>Cloud Engineer</h3>
-                  <p className='text-base-content/70'>Cloud Engineering • Current</p>
+                  <p className='text-base-content/80'>Cloud Engineering • Current</p>
                   <p className='mt-2'>
                     Certified cloud engineer deploying workloads to AWS using Infrastructure as Code
                     (IaC) and CI/CD best practices with TypeScript and Python.
@@ -98,7 +98,7 @@ const ResumePage: React.FC = () => {
 
                 <div>
                   <h3 className='text-xl font-semibold'>Software Engineer</h3>
-                  <p className='text-base-content/70'>Web Development • PHP & JavaScript</p>
+                  <p className='text-base-content/80'>Web Development • PHP & JavaScript</p>
                   <p className='mt-2'>
                     Developed e-commerce solutions using Magento, Shopify, and WordPress, building
                     custom features and integrations.
@@ -107,7 +107,7 @@ const ResumePage: React.FC = () => {
 
                 <div>
                   <h3 className='text-xl font-semibold'>Team Lead</h3>
-                  <p className='text-base-content/70'>Customer Service Management</p>
+                  <p className='text-base-content/80'>Customer Service Management</p>
                   <p className='mt-2'>
                     Led teams of customer service representatives in call center environments,
                     focusing on operational excellence and team development.
@@ -116,7 +116,7 @@ const ResumePage: React.FC = () => {
 
                 <div>
                   <h3 className='text-xl font-semibold'>Audio Engineer</h3>
-                  <p className='text-base-content/70'>Music Industry</p>
+                  <p className='text-base-content/80'>Music Industry</p>
                   <p className='mt-2'>
                     Recorded and mixed albums and singles for artists and labels, managed
                     world-class recording studios.
@@ -167,7 +167,7 @@ const ResumePage: React.FC = () => {
               />
             ) : !skillsLoading && !skillsError ? (
               <div className='text-center py-8'>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   No skills found. Please add some skills in WordPress.
                 </p>
               </div>

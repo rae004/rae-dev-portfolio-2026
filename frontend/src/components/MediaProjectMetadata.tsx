@@ -29,7 +29,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Artist:</span>
+                <span className='text-sm text-base-content/80'>Artist:</span>
                 <div className='font-medium'>{musicProject.music_artist_name}</div>
               </div>
             </div>
@@ -51,7 +51,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Genre:</span>
+                <span className='text-sm text-base-content/80'>Genre:</span>
                 <div className='font-medium'>{musicProject.music_genre}</div>
               </div>
             </div>
@@ -73,7 +73,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Label:</span>
+                <span className='text-sm text-base-content/80'>Label:</span>
                 <div className='font-medium'>{musicProject.music_record_label}</div>
               </div>
             </div>
@@ -95,7 +95,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Release Date:</span>
+                <span className='text-sm text-base-content/80'>Release Date:</span>
                 <div className='font-medium'>
                   {new Date(musicProject.music_release_date).toLocaleDateString('en-US', {
                     year: 'numeric',
@@ -126,7 +126,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Duration:</span>
+                <span className='text-sm text-base-content/80'>Duration:</span>
                 <div className='font-medium'>{musicProject.music_duration}</div>
               </div>
             </div>
@@ -148,7 +148,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Studio:</span>
+                <span className='text-sm text-base-content/80'>Studio:</span>
                 <div className='font-medium'>{musicProject.music_studio}</div>
               </div>
             </div>
@@ -170,7 +170,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Producer:</span>
+                <span className='text-sm text-base-content/80'>Producer:</span>
                 <div className='font-medium'>{musicProject.music_producer}</div>
               </div>
             </div>
@@ -192,7 +192,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Artist Website:</span>
+                <span className='text-sm text-base-content/80'>Artist Website:</span>
                 <div>
                   <a
                     href={musicProject.music_artist_website}
@@ -277,7 +277,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Project Name:</span>
+                <span className='text-sm text-base-content/80'>Project Name:</span>
                 <div className='font-medium'>{audioProject.audio_project_name}</div>
               </div>
             </div>
@@ -299,7 +299,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Director:</span>
+                <span className='text-sm text-base-content/80'>Director:</span>
                 <div className='font-medium'>{audioProject.audio_director}</div>
               </div>
             </div>
@@ -321,7 +321,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Genre:</span>
+                <span className='text-sm text-base-content/80'>Genre:</span>
                 <div className='font-medium'>{audioProject.audio_genre}</div>
               </div>
             </div>
@@ -343,7 +343,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Type:</span>
+                <span className='text-sm text-base-content/80'>Type:</span>
                 <div className='font-medium'>{audioProject.audio_project_type}</div>
               </div>
             </div>
@@ -368,7 +368,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Release Date:</span>
+                <span className='text-sm text-base-content/80'>Release Date:</span>
                 <div className='font-medium'>
                   {new Date(audioProject.audio_release_date).toLocaleDateString('en-US', {
                     year: 'numeric',
@@ -396,7 +396,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Duration:</span>
+                <span className='text-sm text-base-content/80'>Duration:</span>
                 <div className='font-medium'>{audioProject.audio_duration}</div>
               </div>
             </div>
@@ -418,7 +418,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Language:</span>
+                <span className='text-sm text-base-content/80'>Language:</span>
                 <div className='font-medium'>{audioProject.audio_language}</div>
               </div>
             </div>
@@ -440,7 +440,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 />
               </svg>
               <div>
-                <span className='text-sm text-base-content/60'>Awards:</span>
+                <span className='text-sm text-base-content/80'>Awards:</span>
                 <div className='font-medium'>{audioProject.audio_awards}</div>
               </div>
             </div>
@@ -527,7 +527,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   />
                 </svg>
                 <div>
-                  <span className='text-sm text-base-content/60'>Audio Engineer:</span>
+                  <span className='text-sm text-base-content/80'>Audio Engineer:</span>
                   <div className='font-medium'>{audioProject.audio_engineer}</div>
                 </div>
               </div>
@@ -549,7 +549,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   />
                 </svg>
                 <div>
-                  <span className='text-sm text-base-content/60'>Sound Designer:</span>
+                  <span className='text-sm text-base-content/80'>Sound Designer:</span>
                   <div className='font-medium'>{audioProject.audio_sound_designer}</div>
                 </div>
               </div>
@@ -577,7 +577,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
               />
             </svg>
             <div>
-              <span className='text-sm text-base-content/60'>Distribution:</span>
+              <span className='text-sm text-base-content/80'>Distribution:</span>
               <div className='font-medium'>{audioProject.audio_distribution}</div>
             </div>
           </div>
@@ -592,7 +592,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         <div className='card-body'>
           <h2 className='card-title'>Project Information</h2>
           <div className='divider'></div>
-          <div className='text-center py-4 text-base-content/60'>
+          <div className='text-center py-4 text-base-content/80'>
             No project type specified for this media project.
           </div>
         </div>

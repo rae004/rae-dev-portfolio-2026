@@ -287,7 +287,7 @@ const MediaDetailPage: React.FC = () => {
 
                     if (relatedProjects.length === 0) {
                       return (
-                        <p className='text-base-content/60 text-sm'>
+                        <p className='text-base-content/80 text-sm'>
                           No other projects of this type found.
                         </p>
                       )
@@ -303,7 +303,7 @@ const MediaDetailPage: React.FC = () => {
                           <h4 className='font-medium text-sm link link-hover'>
                             {decodeHtml(project.title.rendered)}
                           </h4>
-                          <p className='text-xs text-base-content/60 mt-1'>
+                          <p className='text-xs text-base-content/80 mt-1'>
                             {new Date(project.date).toLocaleDateString('en-US', {
                               year: 'numeric',
                               month: 'short',

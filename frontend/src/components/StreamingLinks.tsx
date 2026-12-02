@@ -96,7 +96,7 @@ const StreamingLinks = ({ links, title = 'Listen Online' }: StreamingLinksProps)
           })}
         </div>
 
-        <div className='mt-4 text-sm text-base-content/60'>
+        <div className='mt-4 text-sm text-base-content/80'>
           {links.filter(link => link.type === 'audio').length > 0 && (
             <div className='flex items-center gap-1'>
               <MusicIcon size='sm' />

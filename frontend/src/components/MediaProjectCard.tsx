@@ -58,7 +58,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
 
   // Helper function to render music project metadata
   const renderMusicMetadata = (musicProject: MusicProject) => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {musicProject.music_artist_name && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -103,7 +103,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
 
   // Helper function to render audio post metadata
   const renderAudioPostMetadata = (audioProject: AudioPostProject) => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {audioProject.audio_director && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -184,7 +184,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
 
           {releaseDate && (
             <div
-              className={`text-base-content/70 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
+              className={`text-base-content/80 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
             >
               {new Date(releaseDate).getFullYear()}
             </div>
@@ -210,7 +210,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
         {/* Skills Preview */}
         {showSkills && skillsPreview.length > 0 && (
           <div className='flex flex-wrap gap-2 items-center'>
-            <span className='text-sm text-base-content/60 font-medium'>Skills:</span>
+            <span className='text-sm text-base-content/80 font-medium'>Skills:</span>
             {skillsPreview.map(skill => (
               <SkillPill
                 key={skill.id}
@@ -221,7 +221,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
               />
             ))}
             {remainingCount > 0 && (
-              <span className='text-sm text-base-content/60'>+{remainingCount} more</span>
+              <span className='text-sm text-base-content/80'>+{remainingCount} more</span>
             )}
           </div>
         )}

@@ -47,12 +47,12 @@ const BlockedPage: React.FC = () => {
 
             <h1 className='text-2xl font-bold mb-4'>Access Denied</h1>
 
-            <p className='text-base-content/70 mb-6'>
+            <p className='text-base-content/80 mb-6'>
               Sorry, access to this website has been temporarily restricted. This may be due to
               security verification requirements.
             </p>
 
-            <div className='text-sm text-base-content/60'>
+            <div className='text-sm text-base-content/80'>
               <p>If you believe this is an error, please try again later.</p>
             </div>
           </div>
