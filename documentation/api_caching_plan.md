@@ -194,7 +194,34 @@ Requests to the root path, from the code and from dev's Apache access log (all r
 
 ### 1.3 Baseline measurements (#289)
 
-To be added.
+Measured 2026-12-02 against prod v0.24.6.
+
+API list responses (prod; dev is within a few percent). "Gzip estimate" is the same body compressed locally with `gzip -6`. Time to first byte is the median of five `curl` runs from one location in the south-east US, close to the origin.
+
+| Endpoint | Used by | Sent today | Gzip estimate | Time to first byte |
+|---|---|---|---|---|
+| `resume` | Resume | 115.7 KB | 8.0 KB | 0.19 s |
+| `skills` (100) | Resume, Media | 84.6 KB | 4.5 KB | 0.16 s |
+| `software-projects` (20) | Projects | 62.0 KB | 3.9 KB | 0.17 s |
+| `media-projects` (100) | Media | 99.3 KB | 7.0 KB | 0.18 s |
+| `photo-collections` | Photos | 3.8 KB | 0.7 KB | 0.36 s |
+| `recaptcha/status` | every page | 0.1 KB | not compressed (under 1,000 bytes) | 0.14 s |
+
+Lighthouse 12, performance only, three runs per page and mode (lowest / middle / highest):
+
+| Page | Desktop score | Desktop largest paint | Mobile score | Mobile largest paint |
+|---|---|---|---|---|
+| Home | 100 / 100 / 100 | 0.6 / 0.8 / 0.8 s | 95 / 95 / 95 | 2.7 / 2.7 / 2.7 s |
+| Resume | 95 / 99 (one run failed) | 0.9 / 1.5 s | 77 / 77 / 87 | 3.9 / 6.1 / 6.1 s |
+| Projects | 99 / 99 / 99 | 0.8 / 0.8 / 0.8 s | 93 / 93 / 93 | 3.1 / 3.1 / 3.1 s |
+| Media | 100 / 100 / 100 | 0.7 / 0.7 / 0.7 s | 94 / 94 / 95 | 2.8 / 2.8 / 2.9 s |
+| Photos | 93 / 93 / 93 | 1.7 / 1.7 / 1.7 s | 75 / 75 / 76 | 6.4 / 6.9 / 7.0 s |
+
+What the baseline says about the plan:
+
+- Compression (Stage A) should cut the four large list responses by about 93%. That is where the mobile gain is expected, mainly on Resume.
+- Time to first byte is already 0.16 to 0.19 s from the test location, so caching (Stage B) will save little per request for nearby visitors. Its value is for distant visitors and for keeping load off the instance. Re-check after Stage A whether Stage B is still worth doing.
+- Photos will not improve from this plan. Its API response is 3.8 KB; its slow mobile paint comes from the images.
 
 ## Verification list
 
