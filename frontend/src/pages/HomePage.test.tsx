@@ -149,25 +149,27 @@ describe('HomePage', () => {
     expect(screen.getByText('Discover this media project...')).toBeInTheDocument()
   })
 
-  it('names each project in its "Learn More" link, so the link text says where it goes', () => {
+  it('links each project card to that project, and names the project in the link', () => {
     useSoftwareProjects.mockReturnValue(
       queryResult({
-        data: [makeSoftwareProject({ title: { rendered: 'Portfolio &amp; CMS' } })],
+        data: [makeSoftwareProject({ id: 11, title: { rendered: 'Portfolio &amp; CMS' } })],
       })
     )
     useMediaProjects.mockReturnValue(
-      queryResult({ data: [makeMediaProject({ title: { rendered: 'Live at the Ritz' } })] })
+      queryResult({
+        data: [makeMediaProject({ id: 22, title: { rendered: 'Live at the Ritz' } })],
+      })
     )
 
     render(<HomePage />)
 
     expect(screen.getByRole('link', { name: 'Learn More about Portfolio & CMS' })).toHaveAttribute(
       'href',
-      '/projects'
+      '/projects/11'
     )
     expect(screen.getByRole('link', { name: 'Learn More about Live at the Ritz' })).toHaveAttribute(
       'href',
-      '/media'
+      '/media/22'
     )
     expect(screen.queryByRole('link', { name: 'Learn More' })).not.toBeInTheDocument()
   })
