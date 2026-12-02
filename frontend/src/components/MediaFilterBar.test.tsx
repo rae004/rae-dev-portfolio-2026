@@ -40,12 +40,25 @@ const renderBar = (filters: Partial<MediaFilterState> = {}) => {
   return { onFiltersChange, state }
 }
 
-// The selects have visible labels that are not programmatically associated,
-// so find each one through its default "All …" option.
+// Find each select through its default "All …" option.
 const selectWithOption = (optionName: string) =>
   screen.getByRole('option', { name: optionName }).closest('select') as HTMLSelectElement
 
 describe('MediaFilterBar', () => {
+  it.each([
+    ['Search Projects', 'textbox'],
+    ['Artist', 'combobox'],
+    ['Music Genre', 'combobox'],
+    ['Record Label', 'combobox'],
+    ['Director', 'combobox'],
+    ['Studio', 'combobox'],
+    ['Audio Genre', 'combobox'],
+  ])('gives the %s control an accessible name from its visible label', (name, role) => {
+    renderBar()
+
+    expect(screen.getByRole(role, { name })).toBeInTheDocument()
+  })
+
   it('starts collapsed and toggles the expanded state for assistive tech', () => {
     renderBar()
 
