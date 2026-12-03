@@ -13,6 +13,7 @@ vi.mock('../hooks/useWordPress', () => ({
 }))
 
 import SoftwareProjectDetailPage from './SoftwareProjectDetailPage'
+import { WordPressAPIError } from '../services/wordpress'
 
 const first = makeSoftwareProject({ id: 1, title: { rendered: 'First App' } })
 const second = makeSoftwareProject({ id: 2, title: { rendered: 'Second App' } })
@@ -50,6 +51,17 @@ describe('SoftwareProjectDetailPage', () => {
       'href',
       '/projects'
     )
+  })
+
+  it('shows a plain not-found message when the API says 404', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({ error: new WordPressAPIError('Invalid post ID.', 'rest_post_invalid_id', 404) })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.getByText('Software project not found.')).toBeInTheDocument()
+    expect(screen.queryByText('Invalid post ID.')).not.toBeInTheDocument()
   })
 
   it('shows a not-found message when there is no project and no error', () => {
