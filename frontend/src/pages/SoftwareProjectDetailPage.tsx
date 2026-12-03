@@ -58,7 +58,11 @@ const SoftwareProjectDetailPage: React.FC = () => {
               d='M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'
             />
           </svg>
-          <span>{projectError?.message || 'Software project not found.'}</span>
+          <span>
+            {projectError && projectError.status !== 404
+              ? projectError.message
+              : 'Software project not found.'}
+          </span>
         </div>
         <div className='mt-6'>
           <Link to='/projects' className='btn btn-outline'>
