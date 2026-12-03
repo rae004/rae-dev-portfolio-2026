@@ -566,7 +566,7 @@ value while Apache expects the old one. To avoid that, disable the rule first
 
 | Rule | Why |
 |------|-----|
-| `Options -Indexes` for `/var/www/` | The image lists any folder without an index file, which exposed every upload (unpublished ones included) and the installed plugins. |
+| `Options -Indexes` for `/var/www/html` | The image lists any folder without an index file, which exposed every upload (unpublished ones included) and the installed plugins. |
 | `xmlrpc.php`, `readme.html`, `license.txt` refused (403) | XML-RPC is unused and is the usual route for password guessing around the hidden login page; the other two give away the WordPress version. |
 | `ServerTokens Prod`, `ServerSignature Off` | Error pages and the `Server` header no longer show the Apache version or the origin host name. |
 

@@ -242,9 +242,11 @@ HARDEN=/etc/apache2/conf-available/zz-rae-hardening.conf
 cat > "$HARDEN" <<'CONF'
 # Managed by rae-dev-portfolio (wordpress/scripts/configure-instance.sh).
 
-# No directory listings: the stock config lists any folder without an index
-# file, which exposes every upload and the installed plugins.
-<Directory /var/www/>
+# No directory listings: the image's apache2.conf sets "Options Indexes" on
+# the document root itself, which lists any folder without an index file and
+# exposes every upload and the installed plugins. The section must name the
+# same directory to win: a rule on /var/www/ is overridden by that one.
+<Directory /var/www/html>
     Options -Indexes
 </Directory>
 
