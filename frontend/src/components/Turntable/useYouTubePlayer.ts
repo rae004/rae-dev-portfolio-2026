@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { YouTubePlayer, YouTubePlayerEvent } from './youtubeTypes'
+import { YT_PLAYER_STATE, type YouTubePlayer, type YouTubePlayerEvent } from './youtubeTypes'
 
 const YT_IFRAME_API_SRC = 'https://www.youtube.com/iframe_api'
 const YT_SCRIPT_ID = 'youtube-iframe-api'
@@ -38,7 +38,18 @@ export interface YouTubeProgress {
 
 export interface UseYouTubePlayerReturn {
   isReady: boolean
+  /**
+   * The last cued video is loaded and can be played. False from `cue` until
+   * the player reports it. Sending play before then is rejected by the player
+   * (error 2), so the Play control must wait for this.
+   */
+  isCued: boolean
   containerRef: React.RefObject<HTMLDivElement | null>
+  /**
+   * Start loading the player now, ahead of the first cue/play. Call it when a
+   * visitor shows interest in the turntable, so the player is ready sooner.
+   */
+  preload: () => void
   cue: (videoId: string) => void
   play: () => void
   pause: () => void
@@ -49,6 +60,10 @@ export interface UseYouTubePlayerReturn {
 // Wraps the YouTube IFrame Player API: script loading, player lifecycle,
 // and simple imperative playback controls. Gated behind an explicit Play
 // button click elsewhere, so autoplay-with-sound is not a concern here.
+//
+// Nothing is loaded from YouTube until the player is first needed: `preload`,
+// or the first cue/play/pause/stop. The player is over 1 MB of script, and
+// most visitors to the page it sits on never play a track.
 export const useYouTubePlayer = (
   onStateChange?: (state: number) => void,
   onError?: (errorCode: number) => void
@@ -65,16 +80,25 @@ export const useYouTubePlayer = (
   const onErrorRef = useRef(onError)
   onErrorRef.current = onError
   const [isReady, setIsReady] = useState(false)
+  const [isRequested, setIsRequested] = useState(false)
+  const [isCued, setIsCued] = useState(false)
+
+  const preload = useCallback(() => setIsRequested(true), [])
 
   const callOrQueue = useCallback((action: () => void) => {
     if (isReadyRef.current) {
       action()
     } else {
       pendingActionsRef.current.push(action)
+      setIsRequested(true)
     }
   }, [])
 
   useEffect(() => {
+    // No cleanup for this branch: the cleanup below empties the queue, and it
+    // would run when the request arrives and discard the action that made it.
+    if (!isRequested) return
+
     let cancelled = false
 
     loadYouTubeIframeApi().then(() => {
@@ -101,7 +125,10 @@ export const useYouTubePlayer = (
             pendingActionsRef.current = []
             queued.forEach(action => action())
           },
-          onStateChange: (event: YouTubePlayerEvent) => onStateChangeRef.current?.(event.data),
+          onStateChange: (event: YouTubePlayerEvent) => {
+            if (event.data === YT_PLAYER_STATE.CUED) setIsCued(true)
+            onStateChangeRef.current?.(event.data)
+          },
           onError: (event: YouTubePlayerEvent) => onErrorRef.current?.(event.data),
         },
       })
@@ -114,10 +141,11 @@ export const useYouTubePlayer = (
       playerRef.current?.destroy()
       playerRef.current = null
     }
-  }, [])
+  }, [isRequested])
 
   const cue = useCallback(
     (videoId: string) => {
+      setIsCued(false)
       callOrQueue(() => playerRef.current?.cueVideoById(videoId))
     },
     [callOrQueue]
@@ -143,5 +171,5 @@ export const useYouTubePlayer = (
     return { currentTime: player.getCurrentTime(), duration }
   }, [])
 
-  return { isReady, containerRef, cue, play, pause, stop, getProgress }
+  return { isReady, isCued, containerRef, preload, cue, play, pause, stop, getProgress }
 }

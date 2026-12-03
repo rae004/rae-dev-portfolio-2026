@@ -6,6 +6,8 @@ export const YT_PLAYER_STATE = {
   ENDED: 0,
   PLAYING: 1,
   PAUSED: 2,
+  // The cued video is loaded and can be played.
+  CUED: 5,
 } as const
 
 export interface YouTubePlayer {
