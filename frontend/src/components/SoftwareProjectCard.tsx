@@ -67,7 +67,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
   return (
     <div className={!isDetailed ? 'card-body' : `border-l-4 border-primary pl-6 pb-6`}>
-      <div className='flex flex-col space-y-3'>
+      <div className={`flex flex-col space-y-3 ${!isDetailed ? 'flex-1' : ''}`}>
         {/* Title, State Badge and Date */}
         <div className='flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2'>
           <div className='flex flex-col gap-2'>
@@ -95,7 +95,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
         {/* Content/Excerpt - REQUIREMENT 4: Use Post Excerpt as card body */}
         <div
-          className={`text-sm text-base-content/80 ${!isDetailed ? 'mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
+          className={`text-sm text-base-content/80 ${!isDetailed ? 'flex-1 mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
           dangerouslySetInnerHTML={{
             __html: isDetailed ? project.content.rendered : project.excerpt.rendered,
           }}
@@ -107,7 +107,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             <h3 className='font-semibold mb-2'>Technologies:</h3>
             <div className='flex flex-wrap gap-1'>
               {techSkills.map(skill => (
-                <span key={skill.id} className='badge badge-outline badge-sm'>
+                <span key={skill.id} className='badge badge-grow badge-outline badge-sm'>
                   {skill.skills_value || skill.title.rendered}
                 </span>
               ))}

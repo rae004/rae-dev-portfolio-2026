@@ -39,4 +39,14 @@ describe('SkillPill', () => {
     render(<SkillPill skillName='Tailwind' size='lg' />)
     expect(screen.getByText('Tailwind')).toHaveClass('badge-lg')
   })
+
+  it.each(['sm', 'md', 'lg'] as const)('lets a long name wrap inside a %s pill', size => {
+    render(<SkillPill skillName='Amazon Bedrock AgentCore' size={size} />)
+    expect(screen.getByText('Amazon Bedrock AgentCore')).toHaveClass('badge-grow')
+  })
+
+  it('lets a linked pill wrap too', () => {
+    render(<SkillPill skillName='React' infoUrl='https://react.dev' />)
+    expect(screen.getByRole('link', { name: 'React' })).toHaveClass('badge-grow')
+  })
 })

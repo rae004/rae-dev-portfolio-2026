@@ -118,4 +118,28 @@ describe('SoftwareProjectCard', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
+
+  it('lets the summary wrapper and description grow so the footer sits at the bottom', () => {
+    const { container } = render(<SoftwareProjectCard project={makeProject()} />)
+    expect(container.querySelector('.card-body > div')).toHaveClass('flex-1')
+    expect(screen.getByText('Short excerpt').parentElement).toHaveClass('flex-1')
+  })
+
+  it('does not stretch the detailed layout', () => {
+    const { container } = render(<SoftwareProjectCard project={makeProject()} layout='detailed' />)
+    expect(container.firstElementChild?.firstElementChild).not.toHaveClass('flex-1')
+    expect(screen.getByText('Long content').parentElement).not.toHaveClass('flex-1')
+  })
+
+  it('renders summary technology badges so long names wrap inside them', () => {
+    render(
+      <SoftwareProjectCard
+        project={makeProject({
+          related_skills: [makeSkill({ skills_value: 'Amazon Bedrock AgentCore' })],
+          tech_categories: ['Languages & Frameworks'],
+        })}
+      />
+    )
+    expect(screen.getByText('Amazon Bedrock AgentCore')).toHaveClass('badge-grow')
+  })
 })
