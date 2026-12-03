@@ -1,5 +1,4 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import BlogPage from '../pages/BlogPage'
+import { createFileRoute, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import { FEATURES } from '../config/features'
 
 export const Route = createFileRoute('/blog')({
@@ -9,5 +8,5 @@ export const Route = createFileRoute('/blog')({
   beforeLoad: () => {
     if (!FEATURES.blog) throw redirect({ to: '/' })
   },
-  component: BlogPage,
+  component: lazyRouteComponent(() => import('../pages/BlogPage')),
 })

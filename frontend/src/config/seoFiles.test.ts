@@ -32,11 +32,17 @@ describe('buildSitemapXml', () => {
   })
 
   it('only lists pages that have a route file', () => {
-    const routeFiles = Object.keys(import.meta.glob('../routes/*.tsx'))
+    const routeFiles = Object.keys(import.meta.glob('../routes/**/*.tsx'))
 
+    // A page is either routes/<name>.tsx or, where it has pages under it,
+    // routes/<name>/index.tsx.
     for (const path of SITEMAP_PATHS) {
-      const file = path === '/' ? 'index' : path.slice(1)
-      expect(routeFiles, path).toContain(`../routes/${file}.tsx`)
+      const name = path === '/' ? 'index' : path.slice(1)
+      const candidates = [`../routes/${name}.tsx`, `../routes/${name}/index.tsx`]
+      expect(
+        candidates.some(file => routeFiles.includes(file)),
+        path
+      ).toBe(true)
     }
   })
 })

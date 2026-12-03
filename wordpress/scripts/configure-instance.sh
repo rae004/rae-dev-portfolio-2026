@@ -34,6 +34,11 @@
 #      deployed with the header yet. Requests from the instance itself and
 #      /health-check.php stay open. This step is NOT in the CDK user-data
 #      script: a new instance needs this script run once after it boots.
+#   6. Hardens Apache: no directory listings (the image lists
+#      /wp-content/uploads/ and friends to anyone), xmlrpc.php, readme.html
+#      and license.txt refused, and no version or host name in error pages
+#      and the Server header. Like step 5, this is NOT in the CDK user-data
+#      script.
 
 set -euo pipefail
 
@@ -229,6 +234,49 @@ CONF
   echo "origin-verify: enforced ($site -> $via_cdn through CloudFront, $via_local locally)"
 else
   echo "origin-verify: no secret for this environment, rule left as it is"
+fi
+
+# 6. Apache hardening. The file name starts with zz- so it loads after
+#    Debian's security.conf, which sets ServerTokens and ServerSignature.
+HARDEN=/etc/apache2/conf-available/zz-rae-hardening.conf
+cat > "$HARDEN" <<'CONF'
+# Managed by rae-dev-portfolio (wordpress/scripts/configure-instance.sh).
+
+# No directory listings: the stock config lists any folder without an index
+# file, which exposes every upload and the installed plugins.
+<Directory /var/www/>
+    Options -Indexes
+</Directory>
+
+# XML-RPC is unused here (the frontend and the importer use the REST API) and
+# is the usual route for password guessing around a hidden login page.
+# readme.html and license.txt give away the WordPress version.
+<FilesMatch "^(xmlrpc\.php|readme\.html|license\.txt)$">
+    Require all denied
+</FilesMatch>
+
+# Error pages and the Server header say nothing about versions or the host.
+ServerTokens Prod
+ServerSignature Off
+CONF
+a2enconf -q zz-rae-hardening
+if ! apache2ctl -t; then
+  a2disconf -q zz-rae-hardening || true
+  rm -f "$HARDEN"
+  echo "ERROR: the hardening rules failed Apache's config test; removed." >&2
+  exit 1
+fi
+systemctl restart apache2
+
+# Checked from this machine, which the origin-verify rule lets through.
+mkdir -p "$WP_ROOT/wp-content/uploads"
+listing=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://127.0.0.1/wp-content/uploads/ || true)
+xmlrpc=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://127.0.0.1/xmlrpc.php || true)
+rest=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 'http://127.0.0.1/?rest_route=/wp/v2/skills&per_page=1' || true)
+echo "hardening: /wp-content/uploads/ -> $listing (want 403), /xmlrpc.php -> $xmlrpc (want 403), REST -> $rest (want 200)"
+if [ "$listing" != 403 ] || [ "$xmlrpc" != 403 ] || [ "$rest" != 200 ]; then
+  echo "ERROR: the hardening rules are on but did not give the expected answers." >&2
+  exit 1
 fi
 REMOTE
 } | ssh -i "$key" "$host" 'sudo bash -s'
