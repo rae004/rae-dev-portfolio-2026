@@ -53,9 +53,10 @@ sudo systemctl status apache2 mariadb
 # 1. Test health check
 curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.https_configured, .urls_correctly_configured'
 
-# 2. If false, deploy fixed wp-config.php
-scp -i /path/to/your-key.pem claude-working-wp-config.php admin@44.216.72.226:/tmp/wp-config.php
-ssh -i /path/to/your-key.pem admin@44.216.72.226 "sudo cp /tmp/wp-config.php /var/www/wp-config.php && sudo systemctl restart apache2"
+# 2. If false, add the CloudFront HTTPS block to the instance's own
+#    /var/www/wp-config.php (AWS_DEPLOYMENT_GUIDE.md -> "Key wp-config.php
+#    Requirements"). Edit in place; never replace the whole file, it holds
+#    that server's database credentials and auth keys.
 ```
 
 ### Database URL Cleanup
@@ -87,7 +88,7 @@ sudo -u admin wp search-replace 'http://44.216.72.226' 'https://api-dev.rae-dev.
   "wordpress_home": "http://api-dev.rae-dev.com"
 }
 ```
-**Fix**: Deploy claude-working-wp-config.php
+**Fix**: Add the CloudFront HTTPS block to the instance's `wp-config.php` (see "Mixed Content Warnings Fix" above)
 
 #### Database URLs Wrong  
 ```json

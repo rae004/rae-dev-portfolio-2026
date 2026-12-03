@@ -188,23 +188,19 @@ Direct IP: refused (403) since 2026-12-02; see "Instance firewall and origin loc
 
 **Problem**: User data script may fail to configure wp-config.php properly for CloudFront HTTPS.
 
-**Solution**: Manual wp-config.php deployment
+**Solution**: Edit wp-config.php on the instance
 
-1. **Create optimized wp-config.php locally** (already created as `claude-working-wp-config.php`)
+Edit the instance's own `wp-config.php` in place; never replace the whole
+file, because it holds that server's database credentials and auth keys. (A
+ready-made replacement file used to live in this repo. It was removed: it
+carried credentials from the retired Bitnami instance and would break a
+current instance.)
 
-2. **Deploy to server**:
 ```bash
-# Copy file to server
-scp -i /path/to/your-key.pem claude-working-wp-config.php bitnami@44.216.72.226:/tmp/wp-config.php
-
-# SSH and replace
-ssh -i /path/to/your-key.pem bitnami@44.216.72.226
-sudo cp /tmp/wp-config.php /opt/bitnami/wordpress/wp-config.php
-sudo chown bitnami:bitnami /opt/bitnami/wordpress/wp-config.php
-sudo chmod 644 /opt/bitnami/wordpress/wp-config.php
-
-# Restart Apache
-sudo /opt/bitnami/ctlscript.sh restart apache
+ssh -i ~/.ssh/LightsailDefaultKey-us-east-1.pem admin@<instance-ip>
+sudo cp /var/www/wp-config.php /var/www/wp-config.php.bak-$(date +%Y%m%d)
+sudo nano /var/www/wp-config.php      # add the block below, near the top
+sudo systemctl restart apache2
 ```
 
 ### Key wp-config.php Requirements
