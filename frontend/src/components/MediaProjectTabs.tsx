@@ -119,13 +119,15 @@ const MediaProjectTabs: React.FC<MediaProjectTabsProps> = ({
               }}
               onClick={() => onTabChange(tab.key)}
               onKeyDown={event => handleKeyDown(event, index)}
-              className={`tab shrink-0 whitespace-nowrap md:tab-lg ${selected ? 'tab-active' : ''}`}
+              className={`tab shrink-0 whitespace-nowrap max-[359px]:px-2 md:tab-lg ${selected ? 'tab-active' : ''}`}
             >
               <span className='sr-only md:not-sr-only'>{tab.label}</span>
               <span aria-hidden='true' className='md:hidden'>
                 {tab.shortLabel}
               </span>
-              <span className={`ml-2 badge badge-sm ${tab.badge}`}>{counts[tab.key]}</span>
+              <span className={`ml-2 max-[359px]:ml-1 badge badge-sm ${tab.badge}`}>
+                {counts[tab.key]}
+              </span>
             </button>
           )
         })}
