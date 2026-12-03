@@ -159,7 +159,7 @@ user-data in a `#!/bin/sh` prelude, so it executed under dash and died on
   `~/application_credentials`, **IMDSv2 only**, **port 22 restricted to
   Lightsail ranges by default**.
 - ✅ Stack: `wordpressBlueprintId` prop (default `wordpress_ls_1_0`; dev
-  explicitly pinned to `wordpress`). Explicit firewall (22/80/443). Setup
+  explicitly pinned to `wordpress`). Explicit firewall (22/80/443; narrowed on 2026-12-02, see "Instance firewall and origin lock" in the deployment guide). Setup
   script rewritten: written to disk and run with `bash`; detects both
   layouts; waits on `wp core is-installed` instead of a blind sleep; IMDSv2;
   removes the image's HTTP_HOST-derived `WP_HOME`/`WP_SITEURL` before
