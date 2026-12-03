@@ -7,6 +7,7 @@
  *
  * Key Features:
  * - Loads WordPress reCAPTCHA configuration (the app renders meanwhile)
+ * - Loads Google's script (about 720 KB) only once the visitor first interacts
  * - Executes single page_view verification with 5-minute cache
  * - Blocks users with low scores by rendering BlockedPage
  * - Provides dynamic theme switching for reCAPTCHA badge
@@ -38,6 +39,7 @@ import {
   type BadgePosition,
 } from '../utils/recaptcha'
 import BlockedPage from '../pages/BlockedPage'
+import { useFirstInteraction } from '../hooks/useFirstInteraction'
 
 interface ReCaptchaGateProps {
   children: React.ReactNode
@@ -67,6 +69,9 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   const [verification, setVerification] = useState<VerificationCache | null>(null)
   const [isBlocked, setIsBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Google's script is heavy and nothing needs it before the visitor acts:
+  // the score check and the contact form both follow an interaction.
+  const hasInteracted = useFirstInteraction()
 
   // Refs for cleanup and monitoring
   const containerRef = useRef<HTMLElement | null>(null)
@@ -304,13 +309,13 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   }, [isInitialized, clientId, wpConfig, verification, isCacheValid, getThreshold])
 
   /**
-   * Initialize when config loads
+   * Initialize once config has loaded and the visitor has interacted
    */
   useEffect(() => {
-    if (wpConfig && !isInitialized) {
+    if (wpConfig && hasInteracted && !isInitialized) {
       initializeReCaptcha()
     }
-  }, [wpConfig, isInitialized, initializeReCaptcha])
+  }, [wpConfig, hasInteracted, isInitialized, initializeReCaptcha])
 
   /**
    * Execute verification after initialization

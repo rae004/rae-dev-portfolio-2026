@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import TurntableSvg from './TurntableSvg'
 import SongList from './SongList'
 import TransportButton from './TransportButton'
@@ -7,7 +7,7 @@ import OnboardingTour from './OnboardingTour'
 import { useYouTubePlayer } from './useYouTubePlayer'
 import { useTurntableAnimation } from './useTurntableAnimation'
 import { useRecordDelivery } from './useRecordDelivery'
-import { useAlbumArtPreload } from './useAlbumArtPreload'
+import { useAlbumArtPreload, whenImageReady } from './useAlbumArtPreload'
 import { YT_PLAYER_STATE } from './youtubeTypes'
 import { catalogNumberFor } from './songs'
 import type { Song } from './songs'
@@ -107,6 +107,10 @@ const statusMessage = (state: TurntableState, songs: Song[], isVideoCued: boolea
   }
 }
 
+// Longest the record delivery waits for the chosen cover before flying in with
+// the plain jacket instead.
+const COVER_WAIT_MS = 1000
+
 const Turntable = ({ songs }: TurntableProps) => {
   const [state, dispatch] = useReducer(reducer, { status: 'idle' })
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -134,7 +138,17 @@ const Turntable = ({ songs }: TurntableProps) => {
   const youtube = useYouTubePlayer(handleYouTubeStateChange, handleYouTubeError)
   const animation = useTurntableAnimation(rootRef)
   const { deliverRecord } = useRecordDelivery(sleeveRef, deliveryRecordRef)
-  useAlbumArtPreload(songs)
+  // The covers and the YouTube player both load on the first sign the
+  // turntable is about to be used, not with the page.
+  const [isInUse, setIsInUse] = useState(false)
+  useAlbumArtPreload(songs, isInUse || state.status !== 'idle')
+  const cancelCoverWaitRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelCoverWaitRef.current?.(), [])
+  const { preload: preloadPlayer } = youtube
+  const warmUp = useCallback(() => {
+    preloadPlayer()
+    setIsInUse(true)
+  }, [preloadPlayer])
 
   const selectedSong = 'songId' in state ? songs.find(s => s.id === state.songId) : undefined
   const catalogNumber = selectedSong ? catalogNumberFor(songs, selectedSong.id) : undefined
@@ -178,18 +192,32 @@ const Turntable = ({ songs }: TurntableProps) => {
       strobe.style.opacity = state.status === 'playing' || state.status === 'paused' ? '1' : '0'
     }
 
+    cancelCoverWaitRef.current?.()
+    cancelCoverWaitRef.current = null
+
     if (state.status === 'cueing') {
-      youtube.cue(songs.find(s => s.id === state.songId)?.youtubeId ?? '')
-      const platter = rootRef.current?.querySelector('[data-part="platter"]')
+      const song = songs.find(s => s.id === state.songId)
+      youtube.cue(song?.youtubeId ?? '')
       const startCueRecord = () => animation.cueRecord(() => dispatch({ type: 'CUE_COMPLETE' }))
-      if (platter) {
-        // Deliver the record from the viewport corner first — the tonearm
-        // shouldn't swing toward the platter until there's actually a
-        // record on it. cueRecord (record reveal + tonearm cue-in) starts
-        // only once it lands.
-        deliverRecord({ targetRect: platter.getBoundingClientRect(), onLanded: startCueRecord })
+      const startDelivery = () => {
+        const platter = rootRef.current?.querySelector('[data-part="platter"]')
+        if (platter) {
+          // Deliver the record from the viewport corner first — the tonearm
+          // shouldn't swing toward the platter until there's actually a
+          // record on it. cueRecord (record reveal + tonearm cue-in) starts
+          // only once it lands.
+          deliverRecord({ targetRect: platter.getBoundingClientRect(), onLanded: startCueRecord })
+        } else {
+          startCueRecord()
+        }
+      }
+      // The covers are not loaded with the page, so the first one chosen may
+      // still be on its way: hold the delivery briefly rather than fly in a
+      // half-loaded jacket. Immediate when the cover is already cached.
+      if (song?.albumArt) {
+        cancelCoverWaitRef.current = whenImageReady(song.albumArt.url, COVER_WAIT_MS, startDelivery)
       } else {
-        startCueRecord()
+        startDelivery()
       }
     } else if (state.status === 'playing') {
       youtube.play()
@@ -231,14 +259,14 @@ const Turntable = ({ songs }: TurntableProps) => {
     <div
       ref={rootRef}
       className='relative flex flex-col items-center gap-8 w-full max-w-3xl mx-auto'
-      // The YouTube player loads when first needed (choosing a track). A mouse
-      // over the turntable, or keyboard focus inside it, is an early sign of
-      // that, so loading starts then. Touch is left out: on a phone the first
-      // touch is usually a scroll past.
+      // The YouTube player and the album covers load when first needed
+      // (choosing a track). A mouse over the turntable, or keyboard focus
+      // inside it, is an early sign of that, so loading starts then. Touch is
+      // left out: on a phone the first touch is usually a scroll past.
       onPointerEnter={event => {
-        if (event.pointerType === 'mouse') youtube.preload()
+        if (event.pointerType === 'mouse') warmUp()
       }}
-      onFocus={youtube.preload}
+      onFocus={warmUp}
     >
       <div className='relative w-full aspect-square'>
         <TurntableSvg
