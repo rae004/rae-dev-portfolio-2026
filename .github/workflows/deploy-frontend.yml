@@ -128,9 +128,37 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
+      # Three passes, so each file gets the right cache lifetime and the site
+      # is never left pointing at files that are not there:
+      #
+      #   1. /assets/ first, cached for a year. Vite puts a content hash in
+      #      every name there, so a changed file is a new name and an old copy
+      #      in a browser can never be wrong.
+      #   2. Everything else (index.html, robots.txt, ...). Browsers re-check
+      #      these on every visit (max-age=0), which is what makes a release
+      #      show up straight away. CloudFront may keep them for a day
+      #      (s-maxage); the invalidation below clears that on each deploy.
+      #   3. Only then remove assets the new index.html no longer uses.
+      #      `--delete` in pass 2 cannot do it: excluded paths are skipped for
+      #      deletes too.
       - name: Sync to S3
+        env:
+          BUCKET: ${{ vars.S3_BUCKET }}
         run: |
-          aws s3 sync frontend/dist/ "s3://${{ vars.S3_BUCKET }}" \
+          set -euo pipefail
+
+          aws s3 sync frontend/dist/assets/ "s3://$BUCKET/assets/" \
+            --cache-control "public, max-age=31536000, immutable" \
+            --no-progress
+
+          aws s3 sync frontend/dist/ "s3://$BUCKET" \
+            --exclude "assets/*" \
+            --cache-control "public, max-age=0, s-maxage=86400, must-revalidate" \
+            --delete \
+            --no-progress
+
+          aws s3 sync frontend/dist/assets/ "s3://$BUCKET/assets/" \
+            --cache-control "public, max-age=31536000, immutable" \
             --delete \
             --no-progress
 

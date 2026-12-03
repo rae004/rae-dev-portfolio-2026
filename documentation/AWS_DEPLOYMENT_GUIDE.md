@@ -342,6 +342,16 @@ The SPA auto-deploys to S3 + CloudFront whenever a release tag is cut on
    `rae-portfolio-dev-233416806179`, invalidating CloudFront, and running a
    `curl` smoke test against `https://dev.rae-dev.com`.
 
+The sync sets how long each file may be cached:
+
+| Files | `Cache-Control` | Why |
+|---|---|---|
+| `/assets/*` | `public, max-age=31536000, immutable` | Vite puts a content hash in each name, so a changed file is a new name |
+| Everything else (`index.html`, `robots.txt`, ...) | `public, max-age=0, s-maxage=86400, must-revalidate` | Browsers re-check on every visit, so a release shows at once. CloudFront keeps a copy until the deploy's invalidation |
+
+New assets are uploaded before `index.html`, and old ones are removed after it,
+so the live page never points at a missing file.
+
 No long-lived AWS keys are stored in GitHub. The role's trust policy is scoped
 to `repo:rae004/rae-dev-portfolio-2026:environment:dev`, so only workflow jobs
 that explicitly target the `dev` environment can assume it.
