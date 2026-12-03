@@ -410,6 +410,18 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       staticIpName: `rae-portfolio-wp-ip-${envName}`,
     });
 
+    // Origins allowed to call WordPress from a browser. De-duplicated: for
+    // prod `frontendFqdn` IS the apex, and CloudFront rejects a policy with the
+    // same origin listed twice.
+    const corsAllowedOrigins = [
+      ...new Set([
+        'http://localhost:5173',           // Local development
+        `https://${frontendFqdn}`,         // Frontend domain (dev.rae-dev.com or rae-dev.com)
+        `https://${domainName}`,           // Apex (prod frontend; also allowed from dev)
+        ...(envName === 'prod' ? [`https://www.${domainName}`] : []),
+      ]),
+    ];
+
     // CORS Response Headers Policy for WordPress API
     const corsResponseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'WordPressCorsPolicy', {
       responseHeadersPolicyName: `rae-portfolio-cors-policy-${envName}`,
@@ -418,16 +430,7 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         accessControlAllowCredentials: true,
         accessControlAllowHeaders: ['Content-Type', 'Authorization', 'X-WP-Nonce', 'X-Requested-With'],
         accessControlAllowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'HEAD'],
-        // De-duplicated: for prod `frontendFqdn` IS the apex, and CloudFront
-        // rejects a policy with the same origin listed twice.
-        accessControlAllowOrigins: [
-          ...new Set([
-            'http://localhost:5173',           // Local development
-            `https://${frontendFqdn}`,         // Frontend domain (dev.rae-dev.com or rae-dev.com)
-            `https://${domainName}`,           // Apex (prod frontend; also allowed from dev)
-            ...(envName === 'prod' ? [`https://www.${domainName}`] : []),
-          ]),
-        ],
+        accessControlAllowOrigins: corsAllowedOrigins,
         accessControlExposeHeaders: ['X-WP-Total', 'X-WP-TotalPages'],
         accessControlMaxAge: cdk.Duration.hours(24),
         originOverride: false,
@@ -481,6 +484,67 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       compress: true,
     };
 
+    // The public REST API. The frontend calls WordPress at `/?rest_route=...`,
+    // and CloudFront matches a path pattern against the path only, so the
+    // pattern `/` is exactly those calls. wp-admin uses `/wp-json/`, and
+    // `/wp-admin/`, `/wp-login.php` and `/wp-content/` are other paths: none
+    // of them match. Design: documentation/api_caching_plan.md.
+    //
+    // Stage A: compression only. CloudFront compresses only under a cache
+    // policy with gzip/Brotli on, so this policy exists to switch that on;
+    // TTLs of 0/0/1 s keep every request going to WordPress as before (proved
+    // on dev, plan task 1.1). Stage B raises the TTLs.
+    //
+    // The key holds the whole query string (`rest_route` IS the request) and
+    // nothing else. Leaving cookies and headers out of the policy also means
+    // CloudFront does not send them to WordPress, and it strips Authorization
+    // on GET/HEAD. WordPress therefore only ever answers these as an anonymous
+    // visitor, which is what will make the responses safe to cache. Do NOT
+    // attach an origin request policy that forwards cookies or Authorization.
+    const wordpressApiCachePolicy = new cloudfront.CachePolicy(this, 'WordPressApiCachePolicy', {
+      cachePolicyName: `rae-portfolio-wp-api-${envName}`,
+      comment: 'WordPress REST API at /?rest_route=: anonymous, compressed, keyed on query string',
+      minTtl: cdk.Duration.seconds(0),
+      defaultTtl: cdk.Duration.seconds(0),
+      maxTtl: cdk.Duration.seconds(1),
+      queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
+      headerBehavior: cloudfront.CacheHeaderBehavior.none(),
+      cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+      enableAcceptEncodingGzip: true,
+      enableAcceptEncodingBrotli: true,
+    });
+
+    // CORS for the API behaviour is decided by CloudFront, not WordPress
+    // (`originOverride: true`). `Origin` is not in the cache key, so one stored
+    // response has to serve every allowed origin: CloudFront adds the header
+    // per request, after the cache. It also means an origin that is not listed
+    // gets no Access-Control-Allow-Origin, whatever WordPress would have said.
+    // No credentials: nothing sent to this path is logged in.
+    const apiCorsResponseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'WordPressApiCorsPolicy', {
+      responseHeadersPolicyName: `rae-portfolio-api-cors-policy-${envName}`,
+      comment: 'CORS for the anonymous WordPress REST API at /?rest_route= (overrides the origin)',
+      corsBehavior: {
+        accessControlAllowCredentials: false,
+        accessControlAllowHeaders: ['Content-Type'],
+        accessControlAllowMethods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
+        accessControlAllowOrigins: corsAllowedOrigins,
+        accessControlExposeHeaders: ['X-WP-Total', 'X-WP-TotalPages'],
+        accessControlMaxAge: cdk.Duration.hours(24),
+        originOverride: true,
+      },
+    });
+
+    const wordpressApiBehavior: cloudfront.BehaviorOptions = {
+      origin: wordpressOrigin,
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      cachePolicy: wordpressApiCachePolicy,
+      responseHeadersPolicy: apiCorsResponseHeadersPolicy,
+      // All methods: the reCAPTCHA verify call is a POST. Only GET/HEAD are cached.
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD,
+      compress: true,
+    };
+
     const wordpressDistribution = new cloudfront.Distribution(this, 'WordPressDistribution', {
       defaultBehavior: {
         origin: wordpressOrigin,
@@ -493,6 +557,7 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         compress: true,
       },
       additionalBehaviors: {
+        '/': wordpressApiBehavior,
         '/wp-includes/*': wordpressStaticBehavior,
         '/wp-admin/css/*': wordpressStaticBehavior,
         '/wp-admin/js/*': wordpressStaticBehavior,

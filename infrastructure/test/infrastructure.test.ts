@@ -3,6 +3,80 @@ import { Template, Match } from 'aws-cdk-lib/assertions';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
 import { parseSshAllowedCidrs } from '../lib/ssh-allowed-cidrs';
 
+interface CacheBehavior {
+  PathPattern: string;
+  CachePolicyId: unknown;
+  OriginRequestPolicyId?: unknown;
+  ResponseHeadersPolicyId?: unknown;
+  ForwardedValues?: unknown;
+  AllowedMethods?: string[];
+  CachedMethods?: string[];
+  Compress?: boolean;
+}
+
+interface WordPressDistribution {
+  Properties: {
+    DistributionConfig: {
+      Comment?: string;
+      DefaultCacheBehavior: Omit<CacheBehavior, 'PathPattern'>;
+      CacheBehaviors: CacheBehavior[];
+    };
+  };
+}
+
+interface CachePolicyConfig {
+  Name: string;
+  MinTTL: number;
+  DefaultTTL: number;
+  MaxTTL: number;
+  ParametersInCacheKeyAndForwardedToOrigin: {
+    QueryStringsConfig: unknown;
+    HeadersConfig: unknown;
+    CookiesConfig: unknown;
+    EnableAcceptEncodingGzip: boolean;
+    EnableAcceptEncodingBrotli: boolean;
+  };
+}
+
+interface CorsPolicyConfig {
+  Name: string;
+  CorsConfig: {
+    OriginOverride: boolean;
+    AccessControlAllowCredentials: boolean;
+    AccessControlAllowOrigins: { Items: string[] };
+    AccessControlAllowHeaders: { Items: string[] };
+    AccessControlExposeHeaders?: { Items: string[] };
+  };
+}
+
+/**
+ * The WordPress distribution's behaviour for path `/` (the public REST API,
+ * called as `/?rest_route=...`) with the cache policy and CORS policy it
+ * refers to, resolved from the template.
+ */
+function apiBehavior(template: Template) {
+  const distributions = Object.values(
+    template.findResources('AWS::CloudFront::Distribution')
+  ) as WordPressDistribution[];
+  const distribution = distributions.find(d =>
+    d.Properties.DistributionConfig.Comment?.startsWith('WordPress')
+  )!;
+  const behavior = distribution.Properties.DistributionConfig.CacheBehaviors.find(
+    b => b.PathPattern === '/'
+  )!;
+  expect(behavior).toBeDefined();
+  const resources = template.toJSON().Resources as Record<
+    string,
+    { Properties: { CachePolicyConfig: CachePolicyConfig; ResponseHeadersPolicyConfig: CorsPolicyConfig } }
+  >;
+  const cachePolicy =
+    resources[(behavior.CachePolicyId as { Ref: string }).Ref].Properties.CachePolicyConfig;
+  const corsPolicy =
+    resources[(behavior.ResponseHeadersPolicyId as { Ref: string }).Ref].Properties
+      .ResponseHeadersPolicyConfig;
+  return { distribution, behavior, cachePolicy, corsPolicy };
+}
+
 describe('RaePortfolioStack (dev with cert)', () => {
   let template: Template;
 
@@ -110,7 +184,8 @@ describe('RaePortfolioStack (dev with cert)', () => {
   });
 
   test('a custom CORS response-headers policy is attached to the WordPress distribution', () => {
-    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 1);
+    // One for wp-admin and static files, one for the public API at `/`.
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 2);
     template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
       ResponseHeadersPolicyConfig: Match.objectLike({
         Name: 'rae-portfolio-cors-policy-dev',
@@ -124,6 +199,90 @@ describe('RaePortfolioStack (dev with cert)', () => {
           },
         }),
       }),
+    });
+  });
+
+  describe('public REST API behaviour at `/` (documentation/api_caching_plan.md)', () => {
+    const api = () => apiBehavior(template);
+
+    test('the WordPress distribution sends `/` (every /?rest_route= call) through the API cache policy', () => {
+      const { behavior, cachePolicy } = api();
+      expect(cachePolicy.Name).toBe('rae-portfolio-wp-api-dev');
+      expect(behavior.Compress).toBe(true);
+      // The reCAPTCHA verify call is a POST; only GET and HEAD may be cached.
+      expect(behavior.AllowedMethods).toEqual(expect.arrayContaining(['GET', 'HEAD', 'OPTIONS', 'POST']));
+      expect([...behavior.CachedMethods!].sort()).toEqual(['GET', 'HEAD']);
+    });
+
+    test('the cache key is the whole query string and nothing else, with gzip and Brotli on', () => {
+      const key = api().cachePolicy.ParametersInCacheKeyAndForwardedToOrigin;
+      expect(key).toEqual({
+        QueryStringsConfig: { QueryStringBehavior: 'all' },
+        HeadersConfig: { HeaderBehavior: 'none' },
+        CookiesConfig: { CookieBehavior: 'none' },
+        EnableAcceptEncodingGzip: true,
+        EnableAcceptEncodingBrotli: true,
+      });
+    });
+
+    test('Stage A: nothing is kept at the edge for longer than a second', () => {
+      const { cachePolicy } = api();
+      expect(cachePolicy.MinTTL).toBe(0);
+      expect(cachePolicy.DefaultTTL).toBe(0);
+      expect(cachePolicy.MaxTTL).toBe(1);
+    });
+
+    // The safety argument for caching: WordPress never sees a login on this
+    // path, so it can only answer as an anonymous visitor. An origin request
+    // policy is the only other way a cookie or credential header could reach
+    // WordPress, so the behaviour must not have one (nor the legacy
+    // ForwardedValues block).
+    test('no cookies or credential headers are forwarded to WordPress', () => {
+      const { behavior, cachePolicy } = api();
+      expect(behavior.OriginRequestPolicyId).toBeUndefined();
+      expect(behavior.ForwardedValues).toBeUndefined();
+      const key = cachePolicy.ParametersInCacheKeyAndForwardedToOrigin;
+      expect(key.CookiesConfig).toEqual({ CookieBehavior: 'none' });
+      expect(key.HeadersConfig).toEqual({ HeaderBehavior: 'none' });
+    });
+
+    test('CloudFront, not WordPress, decides CORS, for exactly the expected origins and without credentials', () => {
+      const cors = api().corsPolicy.CorsConfig;
+      expect(api().corsPolicy.Name).toBe('rae-portfolio-api-cors-policy-dev');
+      expect(cors.OriginOverride).toBe(true);
+      expect(cors.AccessControlAllowCredentials).toBe(false);
+      expect([...cors.AccessControlAllowOrigins.Items].sort()).toEqual([
+        'http://localhost:5173',
+        'https://dev.rae-dev.com',
+        'https://rae-dev.com',
+      ]);
+      const allowedHeaders = cors.AccessControlAllowHeaders.Items.map(h => h.toLowerCase());
+      expect(allowedHeaders).toEqual(['content-type']);
+      // The frontend reads these to page through lists.
+      expect(cors.AccessControlExposeHeaders?.Items).toEqual(
+        expect.arrayContaining(['X-WP-Total', 'X-WP-TotalPages'])
+      );
+    });
+
+    test('every other WordPress behaviour is unchanged', () => {
+      const { distribution } = api();
+      const config = distribution.Properties.DistributionConfig;
+      // Default (wp-admin, wp-login, /wp-json/): AWS managed CachingDisabled + AllViewer.
+      expect(config.DefaultCacheBehavior.CachePolicyId).toBe('4135ea2d-6df8-44a3-9df3-4b5a84be39ad');
+      expect(config.DefaultCacheBehavior.OriginRequestPolicyId).toBe('216adef6-5c7f-47e4-b989-5492eafa07d3');
+      expect(config.CacheBehaviors.map(b => b.PathPattern).sort()).toEqual([
+        '/',
+        '/wp-admin/css/*',
+        '/wp-admin/images/*',
+        '/wp-admin/js/*',
+        '/wp-content/*',
+        '/wp-includes/*',
+      ]);
+      // Only `/` uses the API policies.
+      const apiPolicyUsers = config.CacheBehaviors.filter(
+        b => JSON.stringify(b.CachePolicyId) === JSON.stringify(api().behavior.CachePolicyId)
+      );
+      expect(apiPolicyUsers.map(b => b.PathPattern)).toEqual(['/']);
     });
   });
 
@@ -670,17 +829,38 @@ describe('RaePortfolioStack (prod)', () => {
   test('CORS policy lists each origin once (CloudFront rejects duplicates) and allows www', () => {
     const app = new cdk.App();
     const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
-    const policies = Object.values(template.findResources('AWS::CloudFront::ResponseHeadersPolicy'));
-    const origins = (
-      policies[0] as {
-        Properties: {
-          ResponseHeadersPolicyConfig: { CorsConfig: { AccessControlAllowOrigins: { Items: string[] } } };
-        };
-      }
-    ).Properties.ResponseHeadersPolicyConfig.CorsConfig.AccessControlAllowOrigins.Items;
-    expect(new Set(origins).size).toBe(origins.length);
-    expect(origins).toContain('https://rae-dev.com');
-    expect(origins).toContain('https://www.rae-dev.com');
+    const policies = Object.values(
+      template.findResources('AWS::CloudFront::ResponseHeadersPolicy')
+    ) as Array<{
+      Properties: {
+        ResponseHeadersPolicyConfig: { CorsConfig: { AccessControlAllowOrigins: { Items: string[] } } };
+      };
+    }>;
+    // Both policies: wp-admin/static, and the public API at `/`.
+    expect(policies).toHaveLength(2);
+    for (const policy of policies) {
+      const origins = policy.Properties.ResponseHeadersPolicyConfig.CorsConfig.AccessControlAllowOrigins.Items;
+      expect(new Set(origins).size).toBe(origins.length);
+      expect(origins).toContain('https://rae-dev.com');
+      expect(origins).toContain('https://www.rae-dev.com');
+    }
+  });
+
+  test('public REST API behaviour: prod allows exactly its own origins and stays anonymous', () => {
+    const app = new cdk.App();
+    const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
+    const { behavior, cachePolicy, corsPolicy } = apiBehavior(template);
+    expect(cachePolicy.Name).toBe('rae-portfolio-wp-api-prod');
+    expect(behavior.OriginRequestPolicyId).toBeUndefined();
+    expect(cachePolicy.ParametersInCacheKeyAndForwardedToOrigin.CookiesConfig).toEqual({ CookieBehavior: 'none' });
+    expect(cachePolicy.ParametersInCacheKeyAndForwardedToOrigin.HeadersConfig).toEqual({ HeaderBehavior: 'none' });
+    expect(corsPolicy.CorsConfig.OriginOverride).toBe(true);
+    expect(corsPolicy.CorsConfig.AccessControlAllowCredentials).toBe(false);
+    expect([...corsPolicy.CorsConfig.AccessControlAllowOrigins.Items].sort()).toEqual([
+      'http://localhost:5173',
+      'https://rae-dev.com',
+      'https://www.rae-dev.com',
+    ]);
   });
 
   test('manageApexDns=false holds back only the apex and www records (cutover window)', () => {
