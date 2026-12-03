@@ -526,23 +526,28 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     // `/wp-admin/`, `/wp-login.php` and `/wp-content/` are other paths: none
     // of them match. Design: documentation/api_caching_plan.md.
     //
-    // Stage A: compression only. CloudFront compresses only under a cache
-    // policy with gzip/Brotli on, so this policy exists to switch that on;
-    // TTLs of 0/0/1 s keep every request going to WordPress as before (proved
-    // on dev, plan task 1.1). Stage B raises the TTLs.
+    // Compressed (Stage A) and kept at the edge for 3 minutes (Stage B).
+    // CloudFront compresses only under a cache policy with gzip/Brotli on.
+    //
+    // 3 minutes is the longest an edit in wp-admin stays invisible to a new
+    // visitor. WordPress sends no Cache-Control on most of these responses,
+    // so the default applies; the two endpoints that send `max-age=300`
+    // (reCAPTCHA status, social links) are capped by the maximum. Only GET
+    // and HEAD are cached: the reCAPTCHA verify POST always reaches WordPress.
     //
     // The key holds the whole query string (`rest_route` IS the request) and
     // nothing else. Leaving cookies and headers out of the policy also means
     // CloudFront does not send them to WordPress, and it strips Authorization
     // on GET/HEAD. WordPress therefore only ever answers these as an anonymous
-    // visitor, which is what will make the responses safe to cache. Do NOT
-    // attach an origin request policy that forwards cookies or Authorization.
+    // visitor, which is what makes the responses safe to cache. Do NOT attach
+    // an origin request policy that forwards cookies or Authorization.
+    const API_CACHE_TTL = cdk.Duration.minutes(3);
     const wordpressApiCachePolicy = new cloudfront.CachePolicy(this, 'WordPressApiCachePolicy', {
       cachePolicyName: `rae-portfolio-wp-api-${envName}`,
-      comment: 'WordPress REST API at /?rest_route=: anonymous, compressed, keyed on query string',
+      comment: 'WordPress REST API at /?rest_route=: anonymous, compressed, cached 3 min, keyed on query string',
       minTtl: cdk.Duration.seconds(0),
-      defaultTtl: cdk.Duration.seconds(0),
-      maxTtl: cdk.Duration.seconds(1),
+      defaultTtl: API_CACHE_TTL,
+      maxTtl: API_CACHE_TTL,
       queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
       headerBehavior: cloudfront.CacheHeaderBehavior.none(),
       cookieBehavior: cloudfront.CacheCookieBehavior.none(),
@@ -600,6 +605,15 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         '/wp-admin/images/*': wordpressStaticBehavior,
         '/wp-content/*': wordpressStaticBehavior,
       },
+      // A "not found" is kept for 10 s only, far shorter than the API's
+      // 3 minutes, so an item that has just been published is not hidden by
+      // an earlier 404. 10 s is also CloudFront's default; stating it here
+      // keeps it from changing unnoticed. The response itself is untouched.
+      // 5xx keeps the default (also 10 s), which shields a struggling origin.
+      errorResponses: [{
+        httpStatus: 404,
+        ttl: cdk.Duration.seconds(10),
+      }],
       domainNames: certificate ? [apiFqdn] : undefined,
       certificate,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // US, Canada, Europe

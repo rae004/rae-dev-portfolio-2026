@@ -1,6 +1,6 @@
 # API compression and edge caching plan
 
-Status: Stage A (compression) is live on prod since 2026-12-02 and measured; see "Stage A results". Stage B (caching) is on hold by the owner's decision on 2026-12-03: after Stage A each API call is a few KB and answers in 0.2 to 0.4 s, so caching has little left to save and costs delayed edits. The Stage B design below is kept in case that changes.
+Status: Stage A (compression) is live on prod since 2026-12-02 and measured; see "Stage A results". Stage B (caching) was put on hold on 2026-12-03 and taken off hold the same day by the owner's decision, with a cache time of 3 minutes (180 s) instead of the 300 s first designed. The CDK change is task 3.1 (#295); the deploys and checks are tasks 3.2 to 3.4.
 
 ## Goal
 
@@ -64,12 +64,13 @@ A new `CachePolicy` named `rae-portfolio-wp-api-<env>`:
 | Headers in the key | none | none |
 | Cookies in the key | none | none |
 | Gzip and Brotli | on | on |
-| Min / default / max TTL | 0 s / 0 s / 1 s | 0 s / 300 s / 300 s |
+| Min / default / max TTL | 0 s / 0 s / 1 s | 0 s / 180 s / 180 s |
 
 - The query string must be in the key: `rest_route` is the whole request.
 - `Origin` is deliberately not in the key (see CORS below).
 - Stage A's TTLs keep behaviour the same as today while turning compression on. Task 1.1 confirms CloudFront accepts compression with these values; the fallback is a default TTL of 1 s.
-- Stage B's 300 s matches the frontend's own 5-minute freshness window.
+- Stage B's 180 s is the owner's choice (2026-12-03): shorter than the frontend's own 5-minute freshness window, so the edge adds less delay to an edit than a browser already does.
+- Most API responses carry no `Cache-Control`, so the default applies. The reCAPTCHA status and social links endpoints send `max-age=300`; the maximum caps them at 180 s at the edge (a browser still keeps them for 5 minutes, as before Stage B).
 
 ### CORS moves to CloudFront for this behaviour
 
@@ -87,15 +88,15 @@ If task 1.1 confirms fact 3, the theme sets `Content-Length` on REST GET respons
 
 ### How edits show up
 
-Stage B uses a short cache time and nothing else. An edit in wp-admin appears on the site within 5 minutes at the edge, plus up to 5 minutes in a browser that already has the data.
+Stage B uses a short cache time and nothing else. An edit in wp-admin appears on the site within 3 minutes at the edge, plus up to 5 minutes in a browser that already has the data (`staleTime` in `frontend/src/lib/queryClient.ts`). A new visitor sees it within 3 minutes; the worst case is about 8.
 
 Purge-on-save (WordPress invalidating CloudFront when a post is saved) is not part of this plan. It needs AWS permissions on the instance. Task 4.4 decides whether it is worth adding.
 
-A manual invalidation command goes in the deployment guide for the "I need this live now" case.
+The manual invalidation command for the "I need this live now" case is in the deployment guide ("REST API behaviour").
 
 ### Errors
 
-CloudFront caches error responses for 10 s by default. Stage B keeps that for 5xx (it shields a struggling origin) and sets 404 to the same 10 s, so a newly published item is not hidden for 5 minutes by an earlier "not found".
+CloudFront caches error responses for 10 s by default. Stage B keeps that for 5xx (it shields a struggling origin) and sets 404 to the same 10 s, so a newly published item is not hidden for 3 minutes by an earlier "not found". The setting is on the distribution, so it covers every WordPress path; 10 s is CloudFront's default, so nothing changes for the others.
 
 ## Risks and how each is handled
 
@@ -143,9 +144,9 @@ Responses get smaller. Caching behaviour stays the same as today.
 
 ### API caching 3: Caching (Stage B)
 
-**On hold (2026-12-03).** Not started. Reopen if visitors far from the US east coast report slow pages, or the instance struggles under load.
+Off hold since 2026-12-03, at 180 s.
 
-- 3.1 (#295) CDK: raise TTLs to 300 s and set error caching; update tests.
+- 3.1 (#295) CDK: raise TTLs to 180 s and set error caching; update tests and documents.
 - 3.2 (#296) Deploy to dev; verify cache hits and how long an edit takes to appear.
 - 3.3 (#297) Verify drafts and private content never enter the cache.
 - 3.4 (#298) Deploy to prod and verify.
@@ -155,7 +156,7 @@ Responses get smaller. Caching behaviour stays the same as today.
 - 4.1 (#299) Re-measure against the baseline and record the result here.
 - 4.2 (#300) Documentation: deployment guide, troubleshooting, `CLAUDE.md`.
 - 4.3 (#301) Frontend: add a preconnect hint for the API host.
-- 4.4 (#302) Decide whether to add purge-on-save. Only matters if Stage B is built; on hold with it.
+- 4.4 (#302) Decide whether to add purge-on-save, after Stage B has been live for a while.
 
 ## Milestone 1 results
 
@@ -296,5 +297,5 @@ Run on dev after each deploy, then on prod. Used by tasks 2.4, 2.5, 3.2 and 3.4.
 ## Rollback
 
 - Stage A or B: revert the CDK commit and deploy. The root path falls back to the default behaviour, exactly as today.
-- Stage B also needs a CloudFront invalidation of `/` after the rollback deploy. Objects already cached keep their lifetime after a policy change (found in task 1.1).
+- Stage B also needs a CloudFront invalidation of `/*` on the WordPress distribution after the rollback deploy (command in the deployment guide). Objects already cached keep their lifetime after a policy change (found in task 1.1).
 - Theme `Content-Length`: the theme deploy script already rolls back on a failed smoke test; otherwise deploy the previous release.

@@ -600,13 +600,14 @@ site, turntable and contact form included.
 Check with `curl -sI https://dev.rae-dev.com/`. Changing the policy needs a
 `cdk deploy`.
 
-### REST API behaviour (compression)
+### REST API behaviour (compression and a 3-minute cache)
 
 The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
 
 | Setting | Value | Why |
 |---|---|---|
-| Cache policy | `rae-portfolio-wp-api-<env>`, TTLs 0 / 0 / 1 s | Switches gzip and Brotli on. Nothing is kept at the edge |
+| Cache policy | `rae-portfolio-wp-api-<env>`, TTLs 0 / 180 / 180 s | Switches gzip and Brotli on. GET and HEAD responses are kept at the edge for 3 minutes |
+| Error caching | 404 for 10 s (distribution setting) | A newly published item is not hidden by an earlier "not found" |
 | Cache key | whole query string, no headers, no cookies | `rest_route` is the request |
 | Origin request policy | none | No cookie reaches WordPress; `Authorization` is removed on GET and HEAD |
 | CORS policy | `rae-portfolio-api-cors-policy-<env>`, overrides the origin | CloudFront, not WordPress, decides which origins are allowed |
@@ -619,8 +620,19 @@ Things to know:
   ```
 - A browser origin missing from the CORS list gets no `Access-Control-Allow-Origin`. The list is `corsAllowedOrigins` in `infrastructure/lib/rae-portfolio-stack.ts`; it includes `http://localhost:5173` and no other local port.
 - WordPress's own front end at `/?p=...` goes through this behaviour too, so a logged-in editor's post preview there shows the anonymous view. The site is headless and does not use it.
-- Nothing is cached, so no invalidation is ever needed for the API. Caching is designed but on hold: `documentation/api_caching_plan.md`.
-- Rollback: revert the behaviour in CDK and deploy. `/` falls back to the default behaviour.
+- **An edit in wp-admin is not instant on the site.** A new visitor sees it within 3 minutes. A browser that already loaded the data keeps it for up to 5 more minutes (the frontend's own freshness window), so the worst case is about 8 minutes. wp-admin itself is never cached.
+- To make an edit show at the edge straight away, invalidate the WordPress distribution (its id is the `WordPressDistributionId` stack output):
+  ```bash
+  aws cloudfront create-invalidation --distribution-id <WordPressDistributionId> --paths '/*'
+  ```
+  `/*` is needed: the API's responses differ only in their query string, and the wildcard is what covers them all. It also clears the cached `/wp-content/` and `/wp-includes/` files, which simply load again.
+- To check whether a response came from the cache, look at `x-cache` (`Hit from cloudfront` / `Miss from cloudfront`) and `age`:
+  ```bash
+  curl -s -o /dev/null -D - 'https://api.rae-dev.com/?rest_route=/wp/v2/resume' | grep -i -E '^(x-cache|age):'
+  ```
+- Only anonymous GET and HEAD responses are cached. The reCAPTCHA verify POST always reaches WordPress.
+- Design, results and history: `documentation/api_caching_plan.md`.
+- Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
 
 ### Media offload (WP Offload Media → S3 → CloudFront)
 
