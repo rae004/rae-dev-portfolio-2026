@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { buildRobotsTxt, buildSitemapXml } from './src/config/seoFiles'
 import { buildApiPreconnectTag } from './src/config/apiOrigins'
+import { buildEarlyApiScriptTag } from './src/config/earlyApi'
 
 // The release version lives in git tags only; package.json carries a 0.0.0
 // placeholder. Deploys pass the tag in as APP_VERSION (see
@@ -30,6 +31,17 @@ const apiPreconnect = (appEnv: string): Plugin => ({
   name: 'api-preconnect',
   transformIndexHtml: html =>
     html.replace('</title>', `</title>\n    ${buildApiPreconnectTag(appEnv)}`),
+})
+
+// Adds the inline script that starts a page's first API call from index.html,
+// straight after the preconnect hint (see src/config/earlyApi.ts).
+const earlyApi = (appEnv: string): Plugin => ({
+  name: 'early-api',
+  transformIndexHtml: {
+    order: 'post',
+    handler: html =>
+      html.replace(/(<link rel="preconnect"[^>]*>)/, `$1\n    ${buildEarlyApiScriptTag(appEnv)}`),
+  },
 })
 
 // https://vite.dev/config/
@@ -65,7 +77,7 @@ export default defineConfig(({ mode }) => {
   console.log(`[Vite] Mode: ${mode}, NODE_ENV: ${process.env.NODE_ENV}`)
 
   return {
-    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv)],
+    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv), earlyApi(appEnv)],
 
     // Environment variables configuration
     envPrefix: ['VITE_'],

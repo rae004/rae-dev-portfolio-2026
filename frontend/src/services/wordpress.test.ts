@@ -295,3 +295,63 @@ describe('wordpressApi error handling', () => {
     expect(error.message).toBe('Unknown error occurred')
   })
 })
+
+// index.html starts the Photos page's first request itself (config/earlyApi.ts).
+describe('wordpressApi picking up a request index.html already started', () => {
+  const url = 'http://wp.test/?rest_route=/wp/v2/photo-collections'
+  const early = (response: Promise<Response>) => {
+    ;(window as unknown as Record<string, unknown>).__raeEarlyApi = { [url]: response }
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(globalThis.fetch).mockImplementation(async () => jsonResponse([{ id: 2 }]))
+    delete (window as unknown as Record<string, unknown>).__raeEarlyApi
+  })
+
+  it('uses that response and makes no request of its own', async () => {
+    early(Promise.resolve(jsonResponse([{ id: 1 }])))
+
+    const result = await wordpressApi.getPhotoCollections()
+
+    expect(result).toEqual([{ id: 1 }])
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('uses it once: the next call goes to the network', async () => {
+    early(Promise.resolve(jsonResponse([{ id: 1 }])))
+
+    await wordpressApi.getPhotoCollections()
+    const second = await wordpressApi.getPhotoCollections()
+
+    expect(second).toEqual([{ id: 2 }])
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again itself when the early request failed', async () => {
+    const failed = Promise.reject(new Error('offline'))
+    failed.catch(() => {})
+    early(failed)
+
+    const result = await wordpressApi.getPhotoCollections()
+
+    expect(result).toEqual([{ id: 2 }])
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports an early error response like any other', async () => {
+    early(Promise.resolve(jsonResponse({ code: 'boom', message: 'Broken' }, { status: 500 })))
+
+    const error = await catchError(wordpressApi.getPhotoCollections())
+
+    expect(error.status).toBe(500)
+  })
+
+  it('leaves other requests alone', async () => {
+    early(Promise.resolve(jsonResponse([{ id: 1 }])))
+
+    await wordpressApi.getPhotoCollectionBySlug('travel')
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+})
