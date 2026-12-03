@@ -1,6 +1,13 @@
-import { useInfiniteQuery, useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type QueryKey,
+  type UseQueryOptions,
+} from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { wordpressApi, WordPressAPIError } from '../services/wordpress'
+import { PHOTOS_PER_PAGE } from '../config/earlyApi'
 import type {
   ResumeItem,
   SoftwareProject,
@@ -216,9 +223,8 @@ export function useBlogPost(
 
 // Photos hooks
 
-// Photos per request on a theme's wall. Small enough for a quick first paint,
-// large enough that scrolling rarely waits on the network.
-export const PHOTOS_PER_PAGE = 40
+// Photos per request on a theme's wall (defined with the early request that uses it).
+export { PHOTOS_PER_PAGE }
 
 // Every theme on the Photos page, in the order set in WordPress
 export function usePhotoCollections(
@@ -247,22 +253,31 @@ export function usePhotoCollection(
 export interface UseCollectionPhotosOptions {
   perPage?: number
   enabled?: boolean
+  /**
+   * The first page, when it arrived with the collection itself. Saves the
+   * request for it, provided it was cut at the same page size.
+   */
+  firstPage?: PhotoPage
 }
 
 // A theme's photos, loaded a page at a time. `data.pages` holds the pages
 // fetched so far; call `fetchNextPage()` while `hasNextPage` is true.
 export function useCollectionPhotos(
   collectionId: number | undefined,
-  { perPage = PHOTOS_PER_PAGE, enabled = true }: UseCollectionPhotosOptions = {}
+  { perPage = PHOTOS_PER_PAGE, enabled = true, firstPage }: UseCollectionPhotosOptions = {}
 ) {
-  return useInfiniteQuery<PhotoPage, WordPressAPIError>({
+  const usableFirstPage =
+    firstPage && firstPage.page === 1 && firstPage.per_page === perPage ? firstPage : undefined
+
+  return useInfiniteQuery<PhotoPage, WordPressAPIError, InfiniteData<PhotoPage>, QueryKey, number>({
     queryKey: queryKeys.photos.pages(collectionId ?? 0, perPage),
     queryFn: ({ pageParam }) =>
       wordpressApi.getCollectionPhotos(collectionId as number, {
-        page: pageParam as number,
+        page: pageParam,
         per_page: perPage,
       }),
     initialPageParam: 1,
+    initialData: usableFirstPage ? { pages: [usableFirstPage], pageParams: [1] } : undefined,
     getNextPageParam: lastPage =>
       lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined,
     enabled: enabled && !!collectionId,

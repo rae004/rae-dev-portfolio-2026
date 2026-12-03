@@ -14,7 +14,7 @@ import type {
   WordPressQueryParams,
 } from '../types/wordpress'
 import { devLog, getWordPressApiBase, validateEnvironment } from '../config/environment'
-import { takeEarlyApiResponse, WP_API_ROUTE } from '../config/earlyApi'
+import { PHOTOS_PER_PAGE, takeEarlyApiResponse, WP_API_ROUTE } from '../config/earlyApi'
 
 // Initialize and validate environment configuration
 const environmentConfig = validateEnvironment()
@@ -187,8 +187,15 @@ export const wordpressApi = {
   // Resolves to null when no collection has that slug. The slug is compared
   // again here rather than trusting the first result, so a server that
   // ignored the filter could never hand back an unrelated collection.
+  //
+  // Also asks for the first page of photos (`first_page`), so a collection
+  // page opens with one request. The parameters and their order must match
+  // buildEarlyCollectionUrl: index.html starts this same request early.
   async getPhotoCollectionBySlug(slug: string): Promise<PhotoCollection | null> {
-    const matches = await apiRequest<PhotoCollection[]>('/photo-collections', { slug })
+    const matches = await apiRequest<PhotoCollection[]>('/photo-collections', {
+      slug,
+      include_photos: PHOTOS_PER_PAGE,
+    })
     return matches.find(collection => collection.slug === slug) ?? null
   },
 

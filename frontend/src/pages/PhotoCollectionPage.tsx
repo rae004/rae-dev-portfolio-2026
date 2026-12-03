@@ -32,7 +32,7 @@ const PhotoCollectionPage: React.FC = () => {
     isFetchingNextPage,
     fetchNextPage,
     refetch: refetchPhotos,
-  } = useCollectionPhotos(collection?.id)
+  } = useCollectionPhotos(collection?.id, { firstPage: collection?.first_page })
 
   const photos = useMemo(() => photoPages?.pages.flatMap(page => page.photos) ?? [], [photoPages])
 

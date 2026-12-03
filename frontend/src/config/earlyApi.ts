@@ -35,6 +35,26 @@ export const EARLY_API_ROUTES: Record<string, EarlyApiRoute> = {
   '/photos': { endpoint: '/photo-collections', firstCoverSizes: FEATURED_COVER_SIZES },
 }
 
+/**
+ * Photos per request on a collection's wall. Small enough for a quick first
+ * paint, large enough that scrolling rarely waits on the network. Lives here
+ * because index.html asks for the first page itself on /photos/<slug>.
+ */
+export const PHOTOS_PER_PAGE = 40
+
+/**
+ * The exact URL the WordPress service requests to open a collection page: the
+ * collection with that slug, with its first page of photos embedded. Built
+ * the same way as the service's own URL (URL + searchParams.append), which
+ * the inline script repeats, so all three agree character for character.
+ */
+export const buildEarlyCollectionUrl = (apiBase: string, slug: string): string => {
+  const url = new URL(buildEarlyApiUrl(apiBase, '/photo-collections'))
+  url.searchParams.append('slug', slug)
+  url.searchParams.append('include_photos', String(PHOTOS_PER_PAGE))
+  return url.toString()
+}
+
 /** Name of the window property holding the in-flight requests, keyed by URL. */
 export const EARLY_API_GLOBAL = '__raeEarlyApi'
 
@@ -59,10 +79,22 @@ export const buildEarlyApiScriptBody = (appEnv: string): string => {
   // the media host straight away and preloads the cover as soon as the
   // response names it, so the image no longer waits for the app to render.
   // The preload mirrors PhotoImage's srcset/sizes so both pick the same file.
+  const collectionsUrl = buildEarlyApiUrl(WP_API_BASES[env], '/photo-collections')
   return `;(function () {
         var routes = ${JSON.stringify(routes)}
         var path = location.pathname.replace(/\\/+$/, '') || '/'
         var route = routes[path]
+        var media = ${JSON.stringify(MEDIA_ORIGINS[env])}
+        // /photos/<slug>: the collection and its first page of photos, in one request.
+        var collection = /^\\/photos\\/([^/]+)$/.exec(path)
+        if (!route && collection && window.URL) {
+          try {
+            var url = new URL(${JSON.stringify(collectionsUrl)})
+            url.searchParams.append('slug', decodeURIComponent(collection[1]))
+            url.searchParams.append('include_photos', '${PHOTOS_PER_PAGE}')
+            route = { url: url.toString(), media: true }
+          } catch (e) {}
+        }
         if (!route || !window.fetch) return
         var hint = function (attrs) {
           var link = document.createElement('link')
@@ -73,7 +105,7 @@ export const buildEarlyApiScriptBody = (appEnv: string): string => {
         var request = fetch(route.url, { headers: { Accept: 'application/json' } })
         pending[route.url] = request
         window.${EARLY_API_GLOBAL} = pending
-        if (route.sizes) hint({ rel: 'preconnect', href: ${JSON.stringify(MEDIA_ORIGINS[env])} })
+        if (route.sizes || route.media) hint({ rel: 'preconnect', href: media })
         request
           .then(function (response) {
             return route.sizes && response.ok ? response.clone().json() : null

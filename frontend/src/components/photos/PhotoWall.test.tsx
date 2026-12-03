@@ -124,6 +124,21 @@ describe('PhotoWall', () => {
     expect(screen.getByRole('button', { name: 'Travel, photo 3 of 80' })).toBeInTheDocument()
   })
 
+  it('fetches only the very first photo at high priority', () => {
+    render(
+      <PhotoWall
+        photos={[landscape(1), landscape(2), landscape(3), landscape(4)]}
+        themeTitle='Travel'
+        total={4}
+        onOpen={() => {}}
+      />
+    )
+
+    const images = screen.getAllByRole('img')
+    expect(images[0]).toHaveAttribute('fetchpriority', 'high')
+    expect(images.slice(1).every(image => !image.hasAttribute('fetchpriority'))).toBe(true)
+  })
+
   it('loads the first rows eagerly and the rest lazily', () => {
     const many = Array.from({ length: 30 }, (_, i) => landscape(i + 1))
     render(<PhotoWall photos={many} themeTitle='Travel' total={30} onOpen={() => {}} />)

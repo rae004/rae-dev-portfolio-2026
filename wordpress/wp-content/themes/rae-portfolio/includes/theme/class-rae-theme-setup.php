@@ -37,6 +37,12 @@ class RAE_Theme_Setup {
 		// Add theme support for featured images
 		add_theme_support( 'post-thumbnails' );
 
+		// A photo wall tile is 130 to 400 pixels wide. WordPress's own sizes
+		// jump from 300 to 768, so most tiles were sent a file several times
+		// larger than shown. Photos uploaded before this size existed get it
+		// from wordpress/scripts/regenerate-photo-sizes.sh.
+		add_image_size( 'rae-photo-wall', 480, 480 );
+
 		// Add theme support for title tag
 		add_theme_support( 'title-tag' );
 

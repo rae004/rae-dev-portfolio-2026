@@ -3,8 +3,10 @@ import {
   buildEarlyApiScriptBody,
   buildEarlyApiScriptTag,
   buildEarlyApiUrl,
+  buildEarlyCollectionUrl,
   EARLY_API_GLOBAL,
   FEATURED_COVER_SIZES,
+  PHOTOS_PER_PAGE,
   takeEarlyApiResponse,
 } from './earlyApi'
 import { buildSrcSet } from '../utils/photoUtils'
@@ -50,11 +52,59 @@ describe('the inline early-request script', () => {
     expect(fetch).toHaveBeenCalledWith(PHOTOS_URL, expect.anything())
   })
 
-  it.each(['/', '/resume', '/photos/studio-years', '/contact'])('requests nothing on %s', path => {
-    runScriptAt(path)
+  it.each(['/', '/resume', '/photos/studio-years/extra', '/contact', '/media/169'])(
+    'requests nothing on %s',
+    path => {
+      runScriptAt(path)
 
-    expect(fetch).not.toHaveBeenCalled()
-    expect(pending()).toBeUndefined()
+      expect(fetch).not.toHaveBeenCalled()
+      expect(pending()).toBeUndefined()
+    }
+  )
+
+  describe('on a collection page', () => {
+    it('requests the collection with its first page of photos', () => {
+      runScriptAt('/photos/studio-years')
+
+      const url = buildEarlyCollectionUrl('https://api.rae-dev.com', 'studio-years')
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(fetch).toHaveBeenCalledWith(url, { headers: { Accept: 'application/json' } })
+      expect(new URL(url).searchParams.get('include_photos')).toBe(String(PHOTOS_PER_PAGE))
+      expect(takeEarlyApiResponse(url)).toBeInstanceOf(Promise)
+    })
+
+    it.each([
+      ['/photos/studio-years/', 'studio-years'],
+      ['/photos/%C3%A9t%C3%A9%202024', 'été 2024'],
+    ])('builds the address the service will ask for on %s', (path, slug) => {
+      runScriptAt(path)
+
+      expect(fetch).toHaveBeenCalledWith(
+        buildEarlyCollectionUrl('https://api.rae-dev.com', slug),
+        expect.anything()
+      )
+    })
+
+    it('opens the media connection but preloads no image', async () => {
+      vi.mocked(fetch).mockImplementation(
+        async () => new Response(JSON.stringify([{ id: 1, cover: { url: 'https://x/c.webp' } }]))
+      )
+
+      runScriptAt('/photos/studio-years')
+      await new Promise(resolve => setTimeout(resolve, 10))
+
+      expect(document.head.querySelector('link[rel="preconnect"]')).toHaveAttribute(
+        'href',
+        'https://media.rae-dev.com'
+      )
+      expect(document.head.querySelector('link[rel="preload"]')).toBeNull()
+    })
+
+    it('requests nothing for an address that cannot be decoded', () => {
+      runScriptAt('/photos/%E0%A4%A')
+
+      expect(fetch).not.toHaveBeenCalled()
+    })
   })
 
   it.each([

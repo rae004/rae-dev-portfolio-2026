@@ -77,11 +77,29 @@ describe('PhotoCollectionPage', () => {
     it('asks for photos only once it knows the theme id', () => {
       usePhotoCollection.mockReturnValue(collectionResult({ isLoading: true }))
       render(<PhotoCollectionPage />)
-      expect(useCollectionPhotos).toHaveBeenLastCalledWith(undefined)
+      expect(useCollectionPhotos).toHaveBeenLastCalledWith(undefined, { firstPage: undefined })
 
       usePhotoCollection.mockReturnValue(collectionResult({ data: collection }))
       render(<PhotoCollectionPage />)
-      expect(useCollectionPhotos).toHaveBeenLastCalledWith(7)
+      expect(useCollectionPhotos).toHaveBeenLastCalledWith(7, { firstPage: undefined })
+    })
+
+    it('hands over the first page of photos when it came with the theme', () => {
+      const firstPage = {
+        collection_id: 7,
+        page: 1,
+        per_page: 40,
+        total: 0,
+        total_pages: 0,
+        photos: [],
+      }
+      usePhotoCollection.mockReturnValue(
+        collectionResult({ data: { ...collection, first_page: firstPage } })
+      )
+
+      render(<PhotoCollectionPage />)
+
+      expect(useCollectionPhotos).toHaveBeenLastCalledWith(7, { firstPage })
     })
 
     it('shows a loading state while the theme loads', () => {
