@@ -1,6 +1,6 @@
 # API compression and edge caching plan
 
-Status: milestone 1 (proof on dev) done 2026-12-02. Nothing is built yet.
+Status: milestone 1 (proof on dev) done 2026-12-02. Milestone 2 in progress: the theme sends `Content-Length` (#290) and the frontend no longer sends a preflight before API GETs (#305), both live on prod; the CloudFront behaviour and policies (#291, #292) are written and tested but not deployed anywhere.
 
 ## Goal
 
@@ -74,6 +74,8 @@ A new `CachePolicy` named `rae-portfolio-wp-api-<env>`:
 ### CORS moves to CloudFront for this behaviour
 
 A second response-headers policy for the root behaviour, with the same allowed origins as today and `originOverride: true`.
+
+It is narrower than the existing policy, because nothing on this path is logged in: no `Access-Control-Allow-Credentials`, allowed request header `Content-Type` only (the reCAPTCHA verify POST), and methods GET, HEAD, POST and OPTIONS.
 
 - CloudFront adds CORS headers per request at the edge, after the cache. One cached response can then serve both `rae-dev.com` and `dev.rae-dev.com` without `Origin` in the key.
 - It also stops the reflected-origin behaviour (fact 7) for the cached responses: an unlisted origin gets no `Access-Control-Allow-Origin`.
