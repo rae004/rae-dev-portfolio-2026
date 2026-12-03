@@ -158,8 +158,17 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 			$args['name'] = $slug;
 		}
 
+		$posts = get_posts( $args );
+
+		// Every cover in two queries, not a handful per collection.
+		$cover_ids = array();
+		foreach ( $posts as $post ) {
+			$cover_ids[] = (int) get_post_thumbnail_id( $post->ID );
+		}
+		RAE_Media_Gallery_Meta_Box::prime_attachments( array_values( array_filter( $cover_ids ) ) );
+
 		$data = array();
-		foreach ( get_posts( $args ) as $post ) {
+		foreach ( $posts as $post ) {
 			$data[] = $this->prepare_item( $post );
 		}
 
@@ -210,8 +219,12 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 		$total       = count( $ids );
 		$total_pages = (int) ceil( $total / $per_page );
 
+		// Only this page's photos are loaded, however large the collection.
+		$page_ids = array_slice( $ids, ( $page - 1 ) * $per_page, $per_page );
+		RAE_Media_Gallery_Meta_Box::prime_attachments( $page_ids );
+
 		$photos = array();
-		foreach ( array_slice( $ids, ( $page - 1 ) * $per_page, $per_page ) as $attachment_id ) {
+		foreach ( $page_ids as $attachment_id ) {
 			$photo = $this->prepare_photo( $attachment_id );
 			if ( $photo ) {
 				$photos[] = $photo;
