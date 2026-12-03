@@ -11,6 +11,14 @@ export const WP_API_BASES = {
 
 export type AppEnvName = keyof typeof WP_API_BASES
 
+// Where uploaded media is served from (the CDK stack's media distribution).
+// Local Docker WordPress offloads its uploads to the dev bucket.
+export const MEDIA_ORIGINS: Record<AppEnvName, string> = {
+  local: 'https://media-dev.rae-dev.com',
+  development: 'https://media-dev.rae-dev.com',
+  production: 'https://media.rae-dev.com',
+}
+
 /**
  * A preconnect hint for the WordPress API of this build.
  *

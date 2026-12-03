@@ -1,3 +1,4 @@
+import { FEATURED_COVER_SIZES } from '../../config/earlyApi'
 import React from 'react'
 import { Link } from '@tanstack/react-router'
 import type { PhotoCollection } from '../../types/wordpress'
@@ -44,7 +45,7 @@ const CollectionTile: React.FC<CollectionTileProps> = ({
           priority={featured}
           sizes={
             featured
-              ? '(min-width: 1024px) 66vw, 100vw'
+              ? FEATURED_COVER_SIZES
               : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
           }
           className='absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105'

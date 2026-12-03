@@ -4,8 +4,10 @@ import {
   buildEarlyApiScriptTag,
   buildEarlyApiUrl,
   EARLY_API_GLOBAL,
+  FEATURED_COVER_SIZES,
   takeEarlyApiResponse,
 } from './earlyApi'
+import { buildSrcSet } from '../utils/photoUtils'
 
 const PHOTOS_URL = 'https://api.rae-dev.com/?rest_route=/wp/v2/photo-collections'
 const pending = () =>
@@ -27,6 +29,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  document.head.querySelectorAll('link').forEach(link => link.remove())
   delete (window as unknown as Record<string, unknown>)[EARLY_API_GLOBAL]
   window.history.pushState({}, '', '/')
   vi.unstubAllGlobals()
@@ -82,6 +85,86 @@ describe('the inline early-request script', () => {
 
     nodeProcess.off('unhandledRejection', onUnhandled)
     expect(onUnhandled).not.toHaveBeenCalled()
+  })
+
+  describe('getting the cover image started', () => {
+    const cover = {
+      url: 'https://media.rae-dev.com/cover.webp',
+      width: 723,
+      height: 960,
+      sizes: [
+        { url: 'https://media.rae-dev.com/cover-400.webp', width: 400, height: 531 },
+        { url: 'https://media.rae-dev.com/cover.webp', width: 723, height: 960 },
+      ],
+    }
+    const respondWith = (body: unknown, init?: ResponseInit) =>
+      vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify(body), init))
+    const link = (rel: string) => document.head.querySelector(`link[rel="${rel}"]`)
+    const settle = () => new Promise(resolve => setTimeout(resolve, 10))
+
+    it.each([
+      ['local', 'https://media-dev.rae-dev.com'],
+      ['development', 'https://media-dev.rae-dev.com'],
+      ['production', 'https://media.rae-dev.com'],
+    ])('opens the %s media connection straight away', (appEnv, origin) => {
+      runScriptAt('/photos', appEnv)
+
+      expect(link('preconnect')).toHaveAttribute('href', origin)
+    })
+
+    it('preloads the first collection’s cover exactly as the page will request it', async () => {
+      respondWith([
+        { id: 1, cover },
+        { id: 2, cover: { ...cover, url: 'https://x/other.webp' } },
+      ])
+
+      runScriptAt('/photos')
+      await settle()
+
+      const preload = link('preload')
+      expect(preload).toHaveAttribute('as', 'image')
+      expect(preload).toHaveAttribute('href', cover.url)
+      expect(preload).toHaveAttribute('fetchpriority', 'high')
+      expect(preload).toHaveAttribute('imagesrcset', buildSrcSet(cover.sizes))
+      expect(preload).toHaveAttribute('imagesizes', FEATURED_COVER_SIZES)
+    })
+
+    it('leaves the response readable for the app', async () => {
+      respondWith([{ id: 1, cover }])
+
+      runScriptAt('/photos')
+      await settle()
+      const response = await takeEarlyApiResponse(PHOTOS_URL)
+
+      expect(await response?.json()).toEqual([{ id: 1, cover }])
+    })
+
+    it.each([
+      ['there are no collections', []],
+      ['the first collection has no cover', [{ id: 1, cover: null }]],
+    ])('preloads nothing when %s', async (_case, body) => {
+      respondWith(body)
+
+      runScriptAt('/photos')
+      await settle()
+
+      expect(link('preload')).toBeNull()
+    })
+
+    it('preloads nothing from an error response', async () => {
+      respondWith({ code: 'boom' }, { status: 500 })
+
+      runScriptAt('/photos')
+      await settle()
+
+      expect(link('preload')).toBeNull()
+    })
+
+    it('adds no hints on other pages', () => {
+      runScriptAt('/resume')
+
+      expect(document.head.querySelector('link')).toBeNull()
+    })
   })
 
   it('is wrapped in a script tag for index.html', () => {

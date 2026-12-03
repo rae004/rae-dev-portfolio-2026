@@ -9,13 +9,30 @@
 // Kept free of browser and Vite imports at module level so the build config,
 // the WordPress service and the tests can all use it.
 
-import { WP_API_BASES, type AppEnvName } from './apiOrigins'
+import { MEDIA_ORIGINS, WP_API_BASES, type AppEnvName } from './apiOrigins'
 
 export const WP_API_ROUTE = '/?rest_route=/wp/v2'
 
-/** Page path → the endpoint (as passed to the WordPress service) to start early. */
-export const EARLY_API_ROUTES: Record<string, string> = {
-  '/photos': '/photo-collections',
+/**
+ * The `sizes` of the featured (first) cover on the Photos page. Shared with
+ * CollectionTile so the early image preload picks the same rendition the
+ * page's own <img> will.
+ */
+export const FEATURED_COVER_SIZES = '(min-width: 1024px) 66vw, 100vw'
+
+interface EarlyApiRoute {
+  /** The endpoint, as passed to the WordPress service. */
+  endpoint: string
+  /**
+   * Also preload the cover of the first item in the response, at these
+   * `sizes`. For a page whose largest element is that image.
+   */
+  firstCoverSizes?: string
+}
+
+/** Page path → what index.html starts early for it. */
+export const EARLY_API_ROUTES: Record<string, EarlyApiRoute> = {
+  '/photos': { endpoint: '/photo-collections', firstCoverSizes: FEATURED_COVER_SIZES },
 }
 
 /** Name of the window property holding the in-flight requests, keyed by URL. */
@@ -27,24 +44,56 @@ export const buildEarlyApiUrl = (apiBase: string, endpoint: string): string =>
 
 /** The JavaScript run inline in index.html. Plain ES5-style: it is not transpiled. */
 export const buildEarlyApiScriptBody = (appEnv: string): string => {
-  const base = WP_API_BASES[appEnv as AppEnvName] ?? WP_API_BASES.production
-  const urls: Record<string, string> = {}
-  for (const [path, endpoint] of Object.entries(EARLY_API_ROUTES)) {
-    urls[path] = buildEarlyApiUrl(base, endpoint)
+  const env = (appEnv in WP_API_BASES ? appEnv : 'production') as AppEnvName
+  const routes: Record<string, { url: string; sizes?: string }> = {}
+  for (const [path, route] of Object.entries(EARLY_API_ROUTES)) {
+    routes[path] = {
+      url: buildEarlyApiUrl(WP_API_BASES[env], route.endpoint),
+      sizes: route.firstCoverSizes,
+    }
   }
   // The request must match the service's own (same URL, same headers) so the
   // response is interchangeable. `Accept` alone keeps it free of a preflight.
+  //
+  // For a page led by a cover image, the script also opens the connection to
+  // the media host straight away and preloads the cover as soon as the
+  // response names it, so the image no longer waits for the app to render.
+  // The preload mirrors PhotoImage's srcset/sizes so both pick the same file.
   return `;(function () {
-        var urls = ${JSON.stringify(urls)}
+        var routes = ${JSON.stringify(routes)}
         var path = location.pathname.replace(/\\/+$/, '') || '/'
-        var url = urls[path]
-        if (!url || !window.fetch) return
+        var route = routes[path]
+        if (!route || !window.fetch) return
+        var hint = function (attrs) {
+          var link = document.createElement('link')
+          for (var name in attrs) link.setAttribute(name, attrs[name])
+          document.head.appendChild(link)
+        }
         var pending = {}
-        pending[url] = fetch(url, { headers: { Accept: 'application/json' } })
-        // Handled here so a failure never surfaces as an unhandled rejection;
-        // the app falls back to its own request.
-        pending[url].catch(function () {})
+        var request = fetch(route.url, { headers: { Accept: 'application/json' } })
+        pending[route.url] = request
         window.${EARLY_API_GLOBAL} = pending
+        if (route.sizes) hint({ rel: 'preconnect', href: ${JSON.stringify(MEDIA_ORIGINS[env])} })
+        request
+          .then(function (response) {
+            return route.sizes && response.ok ? response.clone().json() : null
+          })
+          .then(function (items) {
+            var cover = items && items[0] && items[0].cover
+            if (!cover || !cover.url) return
+            var attrs = { rel: 'preload', as: 'image', href: cover.url, fetchpriority: 'high' }
+            if (cover.sizes && cover.sizes.length) {
+              attrs.imagesrcset = cover.sizes
+                .map(function (size) {
+                  return size.url + ' ' + size.width + 'w'
+                })
+                .join(', ')
+              attrs.imagesizes = route.sizes
+            }
+            hint(attrs)
+          })
+          // A failure here must never surface; the app falls back to its own request.
+          .catch(function () {})
       })()`
 }
 
