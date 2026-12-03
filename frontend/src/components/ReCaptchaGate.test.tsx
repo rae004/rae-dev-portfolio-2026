@@ -100,13 +100,14 @@ describe('ReCaptchaGate', () => {
   })
 
   describe('while configuration loads', () => {
-    it('shows a spinner instead of the app', () => {
+    // Pages must not wait for this request before fetching their own content.
+    it('renders the app straight away, without a spinner', () => {
       vi.mocked(fetchReCaptchaConfig).mockReturnValue(new Promise(() => {}))
 
       const { container } = renderGate()
 
-      expect(container.querySelector('.loading-spinner')).toBeInTheDocument()
-      expect(screen.queryByText('Portfolio app')).not.toBeInTheDocument()
+      expect(screen.getByText('Portfolio app')).toBeInTheDocument()
+      expect(container.querySelector('.loading-spinner')).not.toBeInTheDocument()
     })
   })
 
@@ -232,8 +233,9 @@ describe('ReCaptchaGate', () => {
 
       renderGate()
 
-      await waitFor(expectAppVisible)
-      expect(fetchReCaptchaConfig).toHaveBeenCalledTimes(4) // first try + 3 retries
+      // first try + 3 retries
+      await waitFor(() => expect(fetchReCaptchaConfig).toHaveBeenCalledTimes(4))
+      expectAppVisible()
       expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
     })
 
