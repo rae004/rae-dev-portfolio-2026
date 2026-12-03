@@ -5,6 +5,8 @@
  * for three environments: local, development, and production.
  */
 
+import { WP_API_BASES } from './apiOrigins'
+
 export type Environment = 'local' | 'development' | 'production'
 
 export interface EnvironmentConfig {
@@ -46,7 +48,7 @@ const ENVIRONMENT_CONFIGS: Record<
 
   local: {
     name: 'local',
-    wpApiBase: 'http://localhost:8080',
+    wpApiBase: WP_API_BASES.local,
     // Local dev points at the deployed dev Lambda (CORS allows
     // localhost:5173/5174).
     contactApiUrl: 'https://hk9hc83vc3.execute-api.us-east-1.amazonaws.com/contact',
@@ -58,7 +60,7 @@ const ENVIRONMENT_CONFIGS: Record<
   },
   development: {
     name: 'development',
-    wpApiBase: 'https://api-dev.rae-dev.com',
+    wpApiBase: WP_API_BASES.development,
     contactApiUrl: 'https://hk9hc83vc3.execute-api.us-east-1.amazonaws.com/contact',
     recaptcha: {
       enabled: true, // Will be dynamically loaded from WordPress
@@ -68,7 +70,7 @@ const ENVIRONMENT_CONFIGS: Record<
   },
   production: {
     name: 'production',
-    wpApiBase: 'https://api.rae-dev.com',
+    wpApiBase: WP_API_BASES.production,
     // `ContactApiUrl` output of the RaePortfolioProd stack (deployed 2026-09-27).
     contactApiUrl: 'https://9h15swpj41.execute-api.us-east-1.amazonaws.com/contact',
     recaptcha: {

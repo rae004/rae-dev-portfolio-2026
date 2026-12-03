@@ -10,6 +10,11 @@ interface PhotoImageProps {
   className?: string
   /** Load straight away instead of lazily. For images in the first screen. */
   eager?: boolean
+  /**
+   * Fetch ahead of the page's other images. For the one image that is the
+   * main content of the first screen; implies `eager`.
+   */
+  priority?: boolean
 }
 
 /**
@@ -27,6 +32,7 @@ const PhotoImage: React.FC<PhotoImageProps> = ({
   sizes,
   className = '',
   eager = false,
+  priority = false,
 }) => {
   const [loaded, setLoaded] = useState(false)
 
@@ -47,7 +53,8 @@ const PhotoImage: React.FC<PhotoImageProps> = ({
       width={photo.width}
       height={photo.height}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
+      loading={eager || priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding='async'
       onLoad={() => setLoaded(true)}
       // A photo that fails to load should show its alt text, not stay hidden.

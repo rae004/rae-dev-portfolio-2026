@@ -58,6 +58,17 @@ describe('CollectionTile', () => {
     expect(container.querySelector('img')).toHaveAttribute('loading', 'eager')
   })
 
+  it('fetches the featured cover ahead of the other covers', () => {
+    const { container, rerender } = render(
+      <CollectionTile collection={makePhotoCollection()} eager />
+    )
+    expect(container.querySelector('img')).not.toHaveAttribute('fetchpriority')
+
+    rerender(<CollectionTile collection={makePhotoCollection()} featured />)
+    expect(container.querySelector('img')).toHaveAttribute('fetchpriority', 'high')
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'eager')
+  })
+
   it('tells the browser a featured tile is displayed wider', () => {
     const { container, rerender } = render(<CollectionTile collection={makePhotoCollection()} />)
     const regular = container.querySelector('img')?.getAttribute('sizes')

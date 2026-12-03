@@ -40,6 +40,8 @@ const CollectionTile: React.FC<CollectionTileProps> = ({
           photo={collection.cover}
           alt=''
           eager={eager}
+          // The featured cover is the largest thing on the page's first screen.
+          priority={featured}
           sizes={
             featured
               ? '(min-width: 1024px) 66vw, 100vw'
