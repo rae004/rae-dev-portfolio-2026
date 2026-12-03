@@ -12,6 +12,7 @@ import MediaProjectGallery from '../components/MediaProjectGallery'
 import ProjectPagination from '../components/ProjectPagination'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const MediaDetailPage: React.FC = () => {
   const { mediaId } = useParams({ from: '/media/$mediaId' })
@@ -27,6 +28,7 @@ const MediaDetailPage: React.FC = () => {
 
   // Get all skills for skills processing
   const { data: allSkills } = useSkills({ per_page: 100 })
+  useDocumentTitle(mediaProject ? decodeHtml(mediaProject.title.rendered) : undefined)
 
   if (projectLoading) {
     return (

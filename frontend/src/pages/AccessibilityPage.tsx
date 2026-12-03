@@ -1,6 +1,9 @@
 import React from 'react'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const AccessibilityPage: React.FC = () => {
+  useDocumentTitle('Accessibility Statement')
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-4xl mx-auto'>

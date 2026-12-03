@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { devLog } from '../config/environment'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /**
  * Blocked User Page
@@ -23,6 +24,8 @@ const BlockedPage: React.FC = () => {
 
     devLog('Blocked access details:', logData)
   }, [])
+
+  useDocumentTitle('Access Denied')
 
   return (
     <div className='min-h-screen flex items-center justify-center bg-base-200'>

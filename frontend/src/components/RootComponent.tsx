@@ -14,8 +14,20 @@ const TanStackRouterDevtools = import.meta.env.DEV
 
 export const RootComponent = () => (
   <div className='min-h-screen'>
+    <a
+      href='#main'
+      onClick={event => {
+        // Focus <main> directly: a hash link alone is unreliable with a
+        // client-side router, and would change the URL.
+        event.preventDefault()
+        document.getElementById('main')?.focus()
+      }}
+      className='sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-primary focus:px-4 focus:py-2 focus:font-semibold focus:text-primary-content'
+    >
+      Skip to content
+    </a>
     <Navigation />
-    <main>
+    <main id='main' tabIndex={-1} className='focus:outline-none'>
       <Outlet />
     </main>
     <Suspense fallback={null}>

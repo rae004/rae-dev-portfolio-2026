@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import Navigation from './Navigation'
 
@@ -9,12 +9,14 @@ vi.mock('@tanstack/react-router', () => ({
     to,
     children,
     className,
+    onClick,
   }: {
     to: string
     children: React.ReactNode
     className?: string
+    onClick?: () => void
   }) => (
-    <a href={to} className={className}>
+    <a href={to} className={className} onClick={onClick}>
       {children}
     </a>
   ),
@@ -71,5 +73,83 @@ describe('Navigation mobile menu button', () => {
 
     const button = screen.getByRole('button', { name: 'Menu' })
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+describe('Navigation landmark', () => {
+  it('is a nav landmark labelled Main, keeping the navbar classes', () => {
+    render(<Navigation />)
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(nav).toHaveClass('navbar')
+  })
+})
+
+describe('Navigation mobile menu behaviour', () => {
+  const getMenu = () => document.getElementById('mobile-menu') as HTMLElement
+
+  it('starts closed with a real button wired to the menu', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    expect(button.tagName).toBe('BUTTON')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveAttribute('aria-controls', 'mobile-menu')
+    expect(getMenu()).toHaveClass('hidden')
+  })
+
+  it('opens and closes from the button', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(getMenu()).not.toHaveClass('hidden')
+    expect(button.parentElement).toHaveClass('dropdown-open')
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes after a link in the menu is chosen', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    fireEvent.click(getMenu().querySelector('a[href="/resume"]') as HTMLElement)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(getMenu()).toHaveClass('hidden')
+  })
+
+  it('closes on Escape and returns focus to the button', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    const link = getMenu().querySelector('a') as HTMLElement
+    link.focus()
+    fireEvent.keyDown(link, { key: 'Escape' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+  })
+
+  it('closes on a press outside the menu', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    fireEvent.pointerDown(document.body)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('stays open on a press inside the menu', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    fireEvent.pointerDown(getMenu())
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('closes when focus moves outside the menu', () => {
+    render(<Navigation />)
+    const button = screen.getByRole('button', { name: 'Menu' })
+    fireEvent.click(button)
+    const link = getMenu().querySelector('a') as HTMLElement
+    link.focus()
+    fireEvent.blur(link, { relatedTarget: document.body })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 })

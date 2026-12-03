@@ -31,6 +31,11 @@ describe('ResumePage', () => {
     useSkills.mockReturnValue(queryResult<SkillItem[]>({ data: [] }))
   })
 
+  it('sets the document title', () => {
+    render(<ResumePage />)
+    expect(document.title).toBe('Resume | Rae Dev Portfolio')
+  })
+
   it('requests published resume items and up to 100 published skills', () => {
     render(<ResumePage />)
 

@@ -5,8 +5,11 @@ import { decodeHtml } from '../utils/decodeHtml'
 import { stripHtml } from '../utils/stripHtml'
 import Turntable, { TURNTABLE_SONGS } from '../components/Turntable'
 import { FEATURES } from '../config/features'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const HomePage: React.FC = () => {
+  useDocumentTitle(undefined)
+
   // Get recent blog posts for featured content
   const { data: recentPosts, isLoading: postsLoading } = useBlogPosts(
     {

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useDropdown } from '../hooks/useDropdown'
 
 type ThemeOption = { id: string; label: string }
 
@@ -51,6 +52,7 @@ function getInitialTheme(): string {
 
 const ThemeSwitcher: React.FC = () => {
   const [currentTheme, setCurrentTheme] = useState(getInitialTheme)
+  const menu = useDropdown()
 
   useEffect(() => {
     // Migrate stale localStorage values from the pre-curation theme list.
@@ -72,8 +74,21 @@ const ThemeSwitcher: React.FC = () => {
   }
 
   return (
-    <div className='dropdown dropdown-end'>
-      <div tabIndex={0} role='button' className='btn btn-ghost' aria-label='Change theme'>
+    <div
+      ref={menu.containerRef}
+      onKeyDown={menu.onKeyDown}
+      onBlur={menu.onBlur}
+      className={`dropdown dropdown-end ${menu.open ? 'dropdown-open' : ''}`}
+    >
+      <button
+        type='button'
+        ref={menu.buttonRef}
+        onClick={menu.toggle}
+        className='btn btn-ghost'
+        aria-label='Change theme'
+        aria-expanded={menu.open}
+        aria-controls='theme-menu'
+      >
         <svg
           xmlns='http://www.w3.org/2000/svg'
           fill='none'
@@ -89,10 +104,12 @@ const ThemeSwitcher: React.FC = () => {
           />
         </svg>
         <span className='hidden sm:inline'>Theme</span>
-      </div>
+      </button>
       <div
-        tabIndex={0}
-        className='dropdown-content z-[1] p-3 shadow-2xl bg-base-300 rounded-box w-max max-w-[calc(100vw-2rem)] max-h-96 overflow-y-auto'
+        id='theme-menu'
+        className={`dropdown-content z-[1] p-3 shadow-2xl bg-base-300 rounded-box w-max max-w-[calc(100vw-2rem)] max-h-96 overflow-y-auto ${
+          menu.open ? '' : 'hidden'
+        }`}
       >
         <div className='grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-center'>
           {themeGroups.map(group => (

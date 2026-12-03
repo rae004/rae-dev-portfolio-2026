@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { makeResume, makeSkill, queryResult } from '../test/fixtures'
 import { useParams } from '../test/routerMock'
 
@@ -28,6 +28,15 @@ describe('ResumeDetailPage', () => {
     // Deliberately out of order: the page must sort before picking neighbours.
     useResumeItems.mockReturnValue(queryResult({ data: [oldest, newest, middle] }))
     useSkills.mockReturnValue(queryResult({ data: [] }))
+  })
+
+  it('titles the document with the item once loaded, and the site name before', () => {
+    render(<ResumeDetailPage />)
+    expect(document.title).toBe('Middle Role | Rae Dev Portfolio')
+    cleanup()
+    useResumeItem.mockReturnValue(queryResult({ isLoading: true }))
+    render(<ResumeDetailPage />)
+    expect(document.title).toBe('Rae Dev Portfolio')
   })
 
   it('loads the resume item named by the route param', () => {

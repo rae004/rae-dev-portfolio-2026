@@ -3,6 +3,7 @@ import { useBlogPosts } from '../hooks/useWordPress'
 import type { WordPressPost } from '../types/wordpress'
 import { decodeHtml } from '../utils/decodeHtml'
 import { stripHtml } from '../utils/stripHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const BlogPage: React.FC = () => {
   const {
@@ -74,6 +75,8 @@ const BlogPage: React.FC = () => {
 
   // Use WordPress data if available, otherwise fallback
   const blogPosts = error || !wpBlogPosts ? fallbackPosts : wpBlogPosts.map(transformWpBlogPost)
+
+  useDocumentTitle('Blog')
 
   return (
     <div className='container mx-auto px-4 py-8'>

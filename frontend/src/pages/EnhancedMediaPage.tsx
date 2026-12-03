@@ -23,6 +23,7 @@ import MediaProjectTabs from '../components/MediaProjectTabs'
 import SkillsGroup from '../components/SkillsGroup'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import type { MusicProject, AudioPostProject, SkillItem } from '../types/wordpress'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const EnhancedMediaPage: React.FC = () => {
   // State for active tab
@@ -169,6 +170,8 @@ const EnhancedMediaPage: React.FC = () => {
     const groupedSkills = groupSkillsByCategory(skillsArray)
     return sortSkillsInCategories(groupedSkills)
   }, [projectsData, allSkills])
+
+  useDocumentTitle('Media Projects')
 
   return (
     <div className='container mx-auto px-4 py-8'>

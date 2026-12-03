@@ -50,6 +50,11 @@ describe('MediaDetailPage', () => {
     useSkills.mockReturnValue(queryResult({ data: [] }))
   })
 
+  it('titles the document with the project once loaded', () => {
+    render(<MediaDetailPage />)
+    expect(document.title).toBe('Middle Album | Rae Dev Portfolio')
+  })
+
   it('loads the media project named by the route param', () => {
     render(<MediaDetailPage />)
 

@@ -27,6 +27,11 @@ describe('SoftwareProjectDetailPage', () => {
     useSoftwareProjects.mockReturnValue(queryResult({ data: [first, second, third] }))
   })
 
+  it('titles the document with the project once loaded', () => {
+    render(<SoftwareProjectDetailPage />)
+    expect(document.title).toBe('Second App | Rae Dev Portfolio')
+  })
+
   it('loads the project named by the route param', () => {
     render(<SoftwareProjectDetailPage />)
 

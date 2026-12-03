@@ -11,6 +11,7 @@ import {
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const SoftwareProjectDetailPage: React.FC = () => {
   const { projectId } = useParams({ from: '/projects/$projectId' })
@@ -29,6 +30,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
     orderby: 'date',
     order: 'desc',
   })
+  useDocumentTitle(softwareProject ? decodeHtml(softwareProject.title.rendered) : undefined)
 
   if (projectLoading) {
     return (
