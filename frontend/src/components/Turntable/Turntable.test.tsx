@@ -7,7 +7,9 @@ import type { Song } from './songs'
 
 const youtubeMock = vi.hoisted(() => ({
   isReady: true,
+  isCued: true,
   containerRef: { current: null },
+  preload: vi.fn(),
   cue: vi.fn(),
   play: vi.fn(),
   pause: vi.fn(),
@@ -73,6 +75,60 @@ describe('Turntable', () => {
     resetOnboardingVisitDecision()
     youtubeMock.getProgress.mockReturnValue({ currentTime: 0, duration: 100 })
     useYouTubePlayerMock.mockReturnValue(youtubeMock)
+  })
+
+  describe('loading the YouTube player', () => {
+    it('asks for nothing from the player on mount', () => {
+      render(<Turntable songs={songs} />)
+
+      expect(youtubeMock.preload).not.toHaveBeenCalled()
+      expect(youtubeMock.cue).not.toHaveBeenCalled()
+      expect(youtubeMock.play).not.toHaveBeenCalled()
+      expect(youtubeMock.pause).not.toHaveBeenCalled()
+      expect(youtubeMock.stop).not.toHaveBeenCalled()
+    })
+
+    it('starts loading when a mouse moves over the turntable', () => {
+      const { container } = render(<Turntable songs={songs} />)
+
+      fireEvent.pointerEnter(container.firstElementChild!, { pointerType: 'mouse' })
+
+      expect(youtubeMock.preload).toHaveBeenCalled()
+    })
+
+    it('does not start loading on a touch, which is usually a scroll past', () => {
+      const { container } = render(<Turntable songs={songs} />)
+
+      fireEvent.pointerEnter(container.firstElementChild!, { pointerType: 'touch' })
+
+      expect(youtubeMock.preload).not.toHaveBeenCalled()
+    })
+
+    it('keeps Play disabled, and says why, until the player has the track loaded', () => {
+      useYouTubePlayerMock.mockReturnValue({ ...youtubeMock, isReady: false, isCued: false })
+      const { rerender } = render(<Turntable songs={songs} />)
+
+      act(() => fireEvent.click(screen.getByRole('radio', { name: /Song A/ })))
+      const cueOnComplete = animationMock.cueRecord.mock.calls[0][0] as () => void
+      act(() => cueOnComplete())
+
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
+      expect(screen.getByRole('status')).toHaveTextContent(/Loading the player for Song A/)
+
+      useYouTubePlayerMock.mockReturnValue(youtubeMock)
+      rerender(<Turntable songs={songs} />)
+
+      expect(screen.getByRole('button', { name: 'Play' })).not.toBeDisabled()
+      expect(screen.getByRole('status')).toHaveTextContent(/Ready to play Song A/)
+    })
+
+    it('starts loading when keyboard focus moves into the turntable', () => {
+      render(<Turntable songs={songs} />)
+
+      fireEvent.focus(screen.getByRole('radio', { name: /Song A/ }))
+
+      expect(youtubeMock.preload).toHaveBeenCalled()
+    })
   })
 
   it('walks through the full select → cue → play → pause → play → stop flow', () => {

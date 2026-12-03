@@ -84,7 +84,7 @@ const reducer = (state: TurntableState, action: TurntableAction): TurntableState
   }
 }
 
-const statusMessage = (state: TurntableState, songs: Song[]): string => {
+const statusMessage = (state: TurntableState, songs: Song[], isVideoCued: boolean): string => {
   const song = 'songId' in state ? songs.find(s => s.id === state.songId) : undefined
   const label = song ? `${song.title} by ${song.artist}` : ''
   switch (state.status) {
@@ -93,7 +93,7 @@ const statusMessage = (state: TurntableState, songs: Song[]): string => {
     case 'cueing':
       return `Cueing ${label}…`
     case 'cued':
-      return `Ready to play ${label}`
+      return isVideoCued ? `Ready to play ${label}` : `Loading the player for ${label}…`
     case 'playing':
       return `Now playing ${label}`
     case 'paused':
@@ -219,7 +219,11 @@ const Turntable = ({ songs }: TurntableProps) => {
     state.status === 'playing' ||
     state.status === 'paused' ||
     state.status === 'stopping'
-  const canPlay = state.status === 'cued' || state.status === 'paused'
+  // Play waits until the player has the track loaded. The player only starts
+  // loading when a track is chosen, and it rejects a play command sent before
+  // the track is cued (error 2), which would drop the visitor back to idle.
+  const isTrackLoaded = youtube.isCued
+  const canPlay = (state.status === 'cued' && isTrackLoaded) || state.status === 'paused'
   const canPause = state.status === 'playing'
   const canStop = state.status === 'playing' || state.status === 'paused' || state.status === 'cued'
 
@@ -227,6 +231,14 @@ const Turntable = ({ songs }: TurntableProps) => {
     <div
       ref={rootRef}
       className='relative flex flex-col items-center gap-8 w-full max-w-3xl mx-auto'
+      // The YouTube player loads when first needed (choosing a track). A mouse
+      // over the turntable, or keyboard focus inside it, is an early sign of
+      // that, so loading starts then. Touch is left out: on a phone the first
+      // touch is usually a scroll past.
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') youtube.preload()
+      }}
+      onFocus={youtube.preload}
     >
       <div className='relative w-full aspect-square'>
         <TurntableSvg
@@ -240,7 +252,7 @@ const Turntable = ({ songs }: TurntableProps) => {
           canPlay={canPlay}
           canPause={canPause}
           canStop={canStop}
-          attention={state.status === 'cued'}
+          attention={state.status === 'cued' && isTrackLoaded}
           onPlay={() => dispatch({ type: 'PLAY' })}
           onPause={() => dispatch({ type: 'PAUSE' })}
           onStop={() => dispatch({ type: 'STOP' })}
@@ -256,7 +268,7 @@ const Turntable = ({ songs }: TurntableProps) => {
         />
 
         <div aria-live='polite' role='status' className='sr-only'>
-          {statusMessage(state, songs)}
+          {statusMessage(state, songs, isTrackLoaded)}
         </div>
       </div>
 
