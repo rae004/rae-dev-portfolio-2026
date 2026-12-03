@@ -14,13 +14,13 @@ import type {
   WordPressQueryParams,
 } from '../types/wordpress'
 import { devLog, getWordPressApiBase, validateEnvironment } from '../config/environment'
+import { takeEarlyApiResponse, WP_API_ROUTE } from '../config/earlyApi'
 
 // Initialize and validate environment configuration
 const environmentConfig = validateEnvironment()
 
 // WordPress API configuration
 const WP_API_BASE = getWordPressApiBase()
-const WP_API_ROUTE = '/?rest_route=/wp/v2'
 
 // Log configuration for debugging
 devLog('WordPress Service initialized:', {
@@ -67,14 +67,19 @@ async function apiRequest<T>(endpoint: string, params?: WordPressQueryParams): P
   const url = buildApiUrl(endpoint, params)
 
   try {
-    const response = await fetch(url, {
-      // Accept only. A GET has no body, and sending Content-Type here made the
-      // request "non-simple", so the browser sent a CORS preflight (an extra
-      // round trip to WordPress) before every API call.
-      headers: {
-        Accept: 'application/json',
-      },
-    })
+    const request = () =>
+      fetch(url, {
+        // Accept only. A GET has no body, and sending Content-Type here made the
+        // request "non-simple", so the browser sent a CORS preflight (an extra
+        // round trip to WordPress) before every API call.
+        headers: {
+          Accept: 'application/json',
+        },
+      })
+    // index.html may already have this exact request in flight (see
+    // config/earlyApi.ts). If that one failed, ask again as normal.
+    const early = takeEarlyApiResponse(url)
+    const response = await (early ? early.catch(request) : request())
 
     if (!response.ok) {
       let errorData: WordPressError
