@@ -99,7 +99,10 @@ class RAE_Media_Gallery_Meta_Box {
 	public static function get_gallery( int $post_id, string $meta_key = self::META_KEY ): array {
 		$images = array();
 
-		foreach ( self::get_gallery_ids( $post_id, $meta_key ) as $attachment_id ) {
+		$ids = self::get_gallery_ids( $post_id, $meta_key );
+		self::prime_attachments( $ids );
+
+		foreach ( $ids as $attachment_id ) {
 			$full = wp_get_attachment_image_src( $attachment_id, 'full' );
 			if ( ! $full ) {
 				continue;
@@ -136,6 +139,18 @@ class RAE_Media_Gallery_Meta_Box {
 	}
 
 	/**
+	 * Load attachments and their meta in two queries, ahead of reading them
+	 * one at a time (URLs, sizes, alt text).
+	 *
+	 * @param int[] $attachment_ids Attachment IDs about to be read.
+	 */
+	public static function prime_attachments( array $attachment_ids ): void {
+		if ( $attachment_ids ) {
+			_prime_post_caches( $attachment_ids, false, true );
+		}
+	}
+
+	/**
 	 * Keep only positive, unique integers that are image attachments.
 	 *
 	 * @param array $ids Raw ID list.
@@ -153,11 +168,31 @@ class RAE_Media_Gallery_Meta_Box {
 		}
 		$unique = array_keys( $unique );
 
-		// Load every attachment and its meta in two queries, so checking a
-		// collection of several hundred photos does not issue one query each.
-		_prime_post_caches( $unique, false, true );
+		if ( ! $unique ) {
+			return array();
+		}
 
-		return array_values( array_filter( $unique, 'wp_attachment_is_image' ) );
+		// One query that returns IDs only. Loading each attachment and its
+		// meta to check it (as wp_attachment_is_image() needs) made listing
+		// the photo collections read several hundred attachments just to
+		// count them. Callers that go on to read the attachments load them
+		// with prime_attachments().
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'attachment',
+				'post_status'            => 'any',
+				'post_mime_type'         => 'image',
+				'post__in'               => $unique,
+				'orderby'                => 'post__in',
+				'posts_per_page'         => count( $unique ),
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		return array_map( 'intval', $query->posts );
 	}
 
 	/**
@@ -203,6 +238,7 @@ class RAE_Media_Gallery_Meta_Box {
 	public function meta_box_callback( WP_Post $post ): void {
 		wp_nonce_field( 'rae_media_gallery_nonce', 'rae_media_gallery_nonce_field' );
 		$ids = self::get_gallery_ids( $post->ID, $this->config['storage_key'] );
+		self::prime_attachments( $ids );
 		?>
 		<div
 			id="rae-media-gallery"
