@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 import { buildRobotsTxt, buildSitemapXml } from './src/config/seoFiles'
 import { buildApiPreconnectTag } from './src/config/apiOrigins'
 import { buildEarlyApiScriptTag } from './src/config/earlyApi'
+import { buildRoutePreloadScriptTag, findSplitPageFiles } from './src/config/routePreload'
 
 // The release version lives in git tags only; package.json carries a 0.0.0
 // placeholder. Deploys pass the tag in as APP_VERSION (see
@@ -44,6 +45,20 @@ const earlyApi = (appEnv: string): Plugin => ({
   },
 })
 
+// Adds the inline script that preloads the current page's own chunk, for the
+// pages split out of the main script (see src/config/routePreload.ts).
+const routePreload = (): Plugin => ({
+  name: 'route-preload',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, ctx) => {
+      const tag = buildRoutePreloadScriptTag(findSplitPageFiles(ctx.bundle))
+      return tag ? html.replace(/(<link rel="preconnect"[^>]*>)/, `$1\n    ${tag}`) : html
+    },
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Determine app environment from various sources
@@ -77,7 +92,7 @@ export default defineConfig(({ mode }) => {
   console.log(`[Vite] Mode: ${mode}, NODE_ENV: ${process.env.NODE_ENV}`)
 
   return {
-    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv), earlyApi(appEnv)],
+    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv), earlyApi(appEnv), routePreload()],
 
     // Environment variables configuration
     envPrefix: ['VITE_'],
