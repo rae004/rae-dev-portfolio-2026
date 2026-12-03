@@ -559,6 +559,29 @@ value while Apache expects the old one. To avoid that, disable the rule first
   (deploy, then `configure-instance.sh`) or turn the rule off as above.
 - **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
+### Frontend security headers
+
+CloudFront adds these to every frontend response (policy
+`rae-portfolio-frontend-security-<env>`, defined in
+`infrastructure/lib/rae-portfolio-stack.ts`):
+
+| Header | Value |
+|--------|-------|
+| `Strict-Transport-Security` | `max-age=31536000` (this host only, no `includeSubDomains`) |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` (YouTube embeds need an origin) |
+| `Content-Security-Policy` | `frame-ancestors 'none'; base-uri 'self'; object-src 'none'` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+
+The Content-Security-Policy does not restrict scripts yet. A `script-src`
+allow-list needs hashes for the inline scripts in `frontend/index.html` and
+the reCAPTCHA and YouTube hosts; add it only with a full click-through of the
+site, turntable and contact form included.
+
+Check with `curl -sI https://dev.rae-dev.com/`. Changing the policy needs a
+`cdk deploy`.
+
 ### REST API behaviour (compression)
 
 The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
