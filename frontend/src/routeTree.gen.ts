@@ -9,38 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResumeRouteImport } from './routes/resume'
-import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PhotosRouteImport } from './routes/photos'
-import { Route as MediaRouteImport } from './routes/media'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as BlockedRouteImport } from './routes/blocked'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ResumeIndexRouteImport } from './routes/resume/index'
+import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
+import { Route as PhotosIndexRouteImport } from './routes/photos/index'
+import { Route as MediaIndexRouteImport } from './routes/media/index'
 import { Route as ResumeResumeIdRouteImport } from './routes/resume/$resumeId'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
 import { Route as PhotosCollectionSlugRouteImport } from './routes/photos/$collectionSlug'
 import { Route as MediaMediaIdRouteImport } from './routes/media/$mediaId'
 
-const ResumeRoute = ResumeRouteImport.update({
-  id: '/resume',
-  path: '/resume',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProjectsRoute = ProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PhotosRoute = PhotosRouteImport.update({
   id: '/photos',
   path: '/photos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MediaRoute = MediaRouteImport.update({
-  id: '/media',
-  path: '/media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -68,15 +54,35 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResumeIndexRoute = ResumeIndexRouteImport.update({
+  id: '/resume/',
+  path: '/resume/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotosIndexRoute = PhotosIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PhotosRoute,
+} as any)
+const MediaIndexRoute = MediaIndexRouteImport.update({
+  id: '/media/',
+  path: '/media/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResumeResumeIdRoute = ResumeResumeIdRouteImport.update({
-  id: '/$resumeId',
-  path: '/$resumeId',
-  getParentRoute: () => ResumeRoute,
+  id: '/resume/$resumeId',
+  path: '/resume/$resumeId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
-  id: '/$projectId',
-  path: '/$projectId',
-  getParentRoute: () => ProjectsRoute,
+  id: '/projects/$projectId',
+  path: '/projects/$projectId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PhotosCollectionSlugRoute = PhotosCollectionSlugRouteImport.update({
   id: '/$collectionSlug',
@@ -84,9 +90,9 @@ const PhotosCollectionSlugRoute = PhotosCollectionSlugRouteImport.update({
   getParentRoute: () => PhotosRoute,
 } as any)
 const MediaMediaIdRoute = MediaMediaIdRouteImport.update({
-  id: '/$mediaId',
-  path: '/$mediaId',
-  getParentRoute: () => MediaRoute,
+  id: '/media/$mediaId',
+  path: '/media/$mediaId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -95,14 +101,15 @@ export interface FileRoutesByFullPath {
   '/blocked': typeof BlockedRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
-  '/media': typeof MediaRouteWithChildren
   '/photos': typeof PhotosRouteWithChildren
-  '/projects': typeof ProjectsRouteWithChildren
-  '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/media': typeof MediaIndexRoute
+  '/photos/': typeof PhotosIndexRoute
+  '/projects': typeof ProjectsIndexRoute
+  '/resume': typeof ResumeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,14 +117,14 @@ export interface FileRoutesByTo {
   '/blocked': typeof BlockedRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
-  '/media': typeof MediaRouteWithChildren
-  '/photos': typeof PhotosRouteWithChildren
-  '/projects': typeof ProjectsRouteWithChildren
-  '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/media': typeof MediaIndexRoute
+  '/photos': typeof PhotosIndexRoute
+  '/projects': typeof ProjectsIndexRoute
+  '/resume': typeof ResumeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -126,14 +133,15 @@ export interface FileRoutesById {
   '/blocked': typeof BlockedRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
-  '/media': typeof MediaRouteWithChildren
   '/photos': typeof PhotosRouteWithChildren
-  '/projects': typeof ProjectsRouteWithChildren
-  '/resume': typeof ResumeRouteWithChildren
   '/media/$mediaId': typeof MediaMediaIdRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/media/': typeof MediaIndexRoute
+  '/photos/': typeof PhotosIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
+  '/resume/': typeof ResumeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -143,14 +151,15 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/blog'
     | '/contact'
-    | '/media'
     | '/photos'
-    | '/projects'
-    | '/resume'
     | '/media/$mediaId'
     | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
+    | '/media'
+    | '/photos/'
+    | '/projects'
+    | '/resume'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -158,14 +167,14 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/blog'
     | '/contact'
-    | '/media'
-    | '/photos'
-    | '/projects'
-    | '/resume'
     | '/media/$mediaId'
     | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
+    | '/media'
+    | '/photos'
+    | '/projects'
+    | '/resume'
   id:
     | '__root__'
     | '/'
@@ -173,14 +182,15 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/blog'
     | '/contact'
-    | '/media'
     | '/photos'
-    | '/projects'
-    | '/resume'
     | '/media/$mediaId'
     | '/photos/$collectionSlug'
     | '/projects/$projectId'
     | '/resume/$resumeId'
+    | '/media/'
+    | '/photos/'
+    | '/projects/'
+    | '/resume/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -189,40 +199,22 @@ export interface RootRouteChildren {
   BlockedRoute: typeof BlockedRoute
   BlogRoute: typeof BlogRoute
   ContactRoute: typeof ContactRoute
-  MediaRoute: typeof MediaRouteWithChildren
   PhotosRoute: typeof PhotosRouteWithChildren
-  ProjectsRoute: typeof ProjectsRouteWithChildren
-  ResumeRoute: typeof ResumeRouteWithChildren
+  MediaMediaIdRoute: typeof MediaMediaIdRoute
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ResumeResumeIdRoute: typeof ResumeResumeIdRoute
+  MediaIndexRoute: typeof MediaIndexRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
+  ResumeIndexRoute: typeof ResumeIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/resume': {
-      id: '/resume'
-      path: '/resume'
-      fullPath: '/resume'
-      preLoaderRoute: typeof ResumeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/projects': {
-      id: '/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof ProjectsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/photos': {
       id: '/photos'
       path: '/photos'
       fullPath: '/photos'
       preLoaderRoute: typeof PhotosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/media': {
-      id: '/media'
-      path: '/media'
-      fullPath: '/media'
-      preLoaderRoute: typeof MediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -260,19 +252,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resume/': {
+      id: '/resume/'
+      path: '/resume'
+      fullPath: '/resume'
+      preLoaderRoute: typeof ResumeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photos/': {
+      id: '/photos/'
+      path: '/'
+      fullPath: '/photos/'
+      preLoaderRoute: typeof PhotosIndexRouteImport
+      parentRoute: typeof PhotosRoute
+    }
+    '/media/': {
+      id: '/media/'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof MediaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/resume/$resumeId': {
       id: '/resume/$resumeId'
-      path: '/$resumeId'
+      path: '/resume/$resumeId'
       fullPath: '/resume/$resumeId'
       preLoaderRoute: typeof ResumeResumeIdRouteImport
-      parentRoute: typeof ResumeRoute
+      parentRoute: typeof rootRouteImport
     }
     '/projects/$projectId': {
       id: '/projects/$projectId'
-      path: '/$projectId'
+      path: '/projects/$projectId'
       fullPath: '/projects/$projectId'
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
-      parentRoute: typeof ProjectsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/photos/$collectionSlug': {
       id: '/photos/$collectionSlug'
@@ -283,57 +303,26 @@ declare module '@tanstack/react-router' {
     }
     '/media/$mediaId': {
       id: '/media/$mediaId'
-      path: '/$mediaId'
+      path: '/media/$mediaId'
       fullPath: '/media/$mediaId'
       preLoaderRoute: typeof MediaMediaIdRouteImport
-      parentRoute: typeof MediaRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface MediaRouteChildren {
-  MediaMediaIdRoute: typeof MediaMediaIdRoute
-}
-
-const MediaRouteChildren: MediaRouteChildren = {
-  MediaMediaIdRoute: MediaMediaIdRoute,
-}
-
-const MediaRouteWithChildren = MediaRoute._addFileChildren(MediaRouteChildren)
-
 interface PhotosRouteChildren {
   PhotosCollectionSlugRoute: typeof PhotosCollectionSlugRoute
+  PhotosIndexRoute: typeof PhotosIndexRoute
 }
 
 const PhotosRouteChildren: PhotosRouteChildren = {
   PhotosCollectionSlugRoute: PhotosCollectionSlugRoute,
+  PhotosIndexRoute: PhotosIndexRoute,
 }
 
 const PhotosRouteWithChildren =
   PhotosRoute._addFileChildren(PhotosRouteChildren)
-
-interface ProjectsRouteChildren {
-  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
-}
-
-const ProjectsRouteChildren: ProjectsRouteChildren = {
-  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
-}
-
-const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
-  ProjectsRouteChildren,
-)
-
-interface ResumeRouteChildren {
-  ResumeResumeIdRoute: typeof ResumeResumeIdRoute
-}
-
-const ResumeRouteChildren: ResumeRouteChildren = {
-  ResumeResumeIdRoute: ResumeResumeIdRoute,
-}
-
-const ResumeRouteWithChildren =
-  ResumeRoute._addFileChildren(ResumeRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -341,10 +330,13 @@ const rootRouteChildren: RootRouteChildren = {
   BlockedRoute: BlockedRoute,
   BlogRoute: BlogRoute,
   ContactRoute: ContactRoute,
-  MediaRoute: MediaRouteWithChildren,
   PhotosRoute: PhotosRouteWithChildren,
-  ProjectsRoute: ProjectsRouteWithChildren,
-  ResumeRoute: ResumeRouteWithChildren,
+  MediaMediaIdRoute: MediaMediaIdRoute,
+  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ResumeResumeIdRoute: ResumeResumeIdRoute,
+  MediaIndexRoute: MediaIndexRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
+  ResumeIndexRoute: ResumeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

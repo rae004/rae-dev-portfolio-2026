@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import AccessibilityPage from '../pages/AccessibilityPage'
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router'
 
+// Loaded on demand; index.html preloads the file when the visitor lands here
+// (see src/config/routePreload.ts).
 export const Route = createFileRoute('/accessibility')({
-  component: AccessibilityPage,
+  component: lazyRouteComponent(() => import('../pages/AccessibilityPage')),
 })
