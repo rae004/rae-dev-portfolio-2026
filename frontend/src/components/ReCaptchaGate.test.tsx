@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 // The gate reads config.recaptcha at render time, so tests can flip these.
@@ -55,11 +55,21 @@ const grecaptcha = {
   getResponse: vi.fn(),
 }
 
-const renderGate = () => {
+const interact = () => fireEvent.pointerDown(window)
+
+// Google's script only loads after the visitor first interacts, so tests act
+// as a visitor who already has unless they pass `interacted: false`.
+const renderGate = ({ interacted = true } = {}) => {
   // retryDelay 0 keeps the gate's own `retry: 3` from slowing failure tests.
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } },
   })
+  const view = renderGateTree(queryClient)
+  if (interacted) interact()
+  return view
+}
+
+const renderGateTree = (queryClient: QueryClient) => {
   return render(
     <QueryClientProvider client={queryClient}>
       <ReCaptchaGate>
@@ -108,6 +118,47 @@ describe('ReCaptchaGate', () => {
 
       expect(screen.getByText('Portfolio app')).toBeInTheDocument()
       expect(container.querySelector('.loading-spinner')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('before the visitor interacts', () => {
+    // Google's script is about 720 KB; it must stay out of the page load.
+    it('loads the configuration but not the Google script', async () => {
+      renderGate({ interacted: false })
+
+      await waitFor(() => expect(fetchReCaptchaConfig).toHaveBeenCalled())
+      // Give the resolved configuration time to reach the component.
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expectAppVisible()
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+      expect(verifyReCaptchaToken).not.toHaveBeenCalled()
+    })
+
+    it('loads the script and verifies on the first interaction', async () => {
+      renderGate({ interacted: false })
+      await waitFor(() => expect(fetchReCaptchaConfig).toHaveBeenCalled())
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+
+      fireEvent.scroll(window)
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalledTimes(1))
+      expect(loadGoogleReCaptchaScript).toHaveBeenCalledTimes(1)
+    })
+
+    it('still verifies when the interaction comes before the configuration', async () => {
+      let resolveConfig: (value: ReCaptchaConfig) => void = () => {}
+      vi.mocked(fetchReCaptchaConfig).mockReturnValue(
+        new Promise(resolve => {
+          resolveConfig = resolve
+        })
+      )
+      renderGate()
+      expect(loadGoogleReCaptchaScript).not.toHaveBeenCalled()
+
+      resolveConfig(wpConfig)
+
+      await waitFor(() => expect(verifyReCaptchaToken).toHaveBeenCalledTimes(1))
     })
   })
 
