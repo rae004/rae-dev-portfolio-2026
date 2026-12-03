@@ -125,20 +125,27 @@ class RAE_Public_Surface {
 	}
 
 	/**
-	 * Answer an upload's own page with a 404 for anonymous visitors.
+	 * Answer an upload's own page with a 404 for anonymous visitors, and never
+	 * redirect a "not found" to a guessed address.
+	 *
+	 * WordPress tries to be helpful on a 404: `/?p=<id of an upload>` is
+	 * redirected to that upload's address, which holds its file name. The
+	 * site is headless, so nobody needs the guess.
 	 */
 	public function hide_attachment_pages(): void {
-		if ( ! is_attachment() || is_user_logged_in() ) {
+		if ( is_user_logged_in() ) {
 			return;
 		}
 
-		global $wp_query;
-		$wp_query->set_404();
-		status_header( 404 );
-		nocache_headers();
+		if ( is_attachment() ) {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+		}
 
-		// Otherwise WordPress still redirects to the upload's address, which
-		// holds its file name, before answering 404.
-		remove_action( 'template_redirect', 'redirect_canonical' );
+		if ( is_404() ) {
+			remove_action( 'template_redirect', 'redirect_canonical' );
+		}
 	}
 }

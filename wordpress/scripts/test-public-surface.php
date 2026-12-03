@@ -24,6 +24,9 @@ $rae_state = array();
 function is_attachment() {
 	return $GLOBALS['rae_state']['attachment'];
 }
+function is_404() {
+	return $GLOBALS['wp_query']->is_404;
+}
 function is_user_logged_in() {
 	return $GLOBALS['rae_state']['logged_in'];
 }
@@ -42,12 +45,13 @@ class Rae_Fake_Query {
 		$this->is_404 = true;
 	}
 }
-function rae_request( bool $attachment, bool $logged_in ): array {
+function rae_request( bool $attachment, bool $logged_in, bool $not_found = false ): array {
 	$GLOBALS['rae_state'] = array(
 		'attachment' => $attachment,
 		'logged_in'  => $logged_in,
 	);
-	$GLOBALS['wp_query']  = new Rae_Fake_Query();
+	$GLOBALS['wp_query']         = new Rae_Fake_Query();
+	$GLOBALS['wp_query']->is_404 = $not_found;
 	( new RAE_Public_Surface() )->hide_attachment_pages();
 	return $GLOBALS['rae_state'] + array( 'is_404' => $GLOBALS['wp_query']->is_404 );
 }
@@ -165,6 +169,10 @@ $r = rae_request( true, true );
 check( 'signed-in user sees the page', ! $r['is_404'] && ! isset( $r['status'], $r['removed'] ) );
 $r = rae_request( false, false );
 check( 'other pages are left alone', ! $r['is_404'] && ! isset( $r['status'], $r['removed'] ) );
+$r = rae_request( false, false, true );
+check( 'a "not found" is not redirected to a guessed address', 'template_redirect:redirect_canonical' === ( $r['removed'] ?? null ) );
+$r = rae_request( false, true, true );
+check( 'signed-in "not found" keeps WordPress\'s behaviour', ! isset( $r['removed'] ) );
 
 echo "Hooks\n";
 $rae_surface = new RAE_Public_Surface();
