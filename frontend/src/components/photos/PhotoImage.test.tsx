@@ -28,6 +28,15 @@ describe('PhotoImage', () => {
     expect(img).toHaveAttribute('height', '1707')
   })
 
+  it('fetches ahead of other images, and eagerly, only when marked as the priority image', () => {
+    const { rerender } = render(<PhotoImage photo={makePhoto(1)} alt='A photo' sizes='1px' />)
+    expect(screen.getByRole('img')).not.toHaveAttribute('fetchpriority')
+
+    rerender(<PhotoImage photo={makePhoto(1)} alt='A photo' sizes='1px' priority />)
+    expect(screen.getByRole('img')).toHaveAttribute('fetchpriority', 'high')
+    expect(screen.getByRole('img')).toHaveAttribute('loading', 'eager')
+  })
+
   it('loads lazily by default and eagerly when asked', () => {
     const { rerender } = render(<PhotoImage photo={makePhoto(1)} alt='A photo' sizes='1px' />)
     expect(screen.getByRole('img')).toHaveAttribute('loading', 'lazy')

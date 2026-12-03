@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { buildRobotsTxt, buildSitemapXml } from './src/config/seoFiles'
+import { buildApiPreconnectTag } from './src/config/apiOrigins'
 
 // The release version lives in git tags only; package.json carries a 0.0.0
 // placeholder. Deploys pass the tag in as APP_VERSION (see
@@ -21,6 +22,14 @@ const seoFiles = (appEnv: string): Plugin => ({
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemapXml() })
     }
   },
+})
+
+// Adds a preconnect hint for this build's WordPress host to index.html, so the
+// browser opens that connection while the app's JavaScript is still loading.
+const apiPreconnect = (appEnv: string): Plugin => ({
+  name: 'api-preconnect',
+  transformIndexHtml: html =>
+    html.replace('</title>', `</title>\n    ${buildApiPreconnectTag(appEnv)}`),
 })
 
 // https://vite.dev/config/
@@ -56,7 +65,7 @@ export default defineConfig(({ mode }) => {
   console.log(`[Vite] Mode: ${mode}, NODE_ENV: ${process.env.NODE_ENV}`)
 
   return {
-    plugins: [react(), seoFiles(appEnv)],
+    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv)],
 
     // Environment variables configuration
     envPrefix: ['VITE_'],
