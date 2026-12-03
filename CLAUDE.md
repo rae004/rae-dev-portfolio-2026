@@ -172,7 +172,7 @@ curl -I https://dev.rae-dev.com
 - **Automated through SSM Run Command** (`.github/workflows/deploy-theme.yml`): a PR touching the theme deploys to dev; a release deploys to dev then prod. No SSH from CI.
 - The instance runs `wordpress/scripts/deploy-theme.sh` (lint → symlink swap → Apache reload → REST smoke test → rollback on failure). The script is embedded in the SSM document by CDK, so **changing it needs a `cdk deploy`**.
 - Live theme is a symlink: `wp-content/themes/rae-portfolio` → `wp-content/theme-releases/rae-portfolio/<build>`. Never `rsync --delete` into it.
-- Dev is set up (2026-11-29). **Prod is not yet**: run `wordpress/scripts/register-ssm.sh prod` after deploying the prod stack, set the two `THEME_*` variables on the `prod` GitHub Environment, then set repo variable `THEME_DEPLOY_PROD=true`.
+- Dev (2026-11-29) and prod (2026-11-30) are both set up. A new instance needs `wordpress/scripts/register-ssm.sh <env>`, the two `THEME_*` variables on its GitHub Environment, and for prod the repo variable `THEME_DEPLOY_PROD=true`.
 - Instances use Apache `php_module` (no php-fpm); `aws ssm` calls need `--region us-east-1`.
 - Full procedure and break-glass manual deploy: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "WordPress Theme Deploys".
 
@@ -182,6 +182,13 @@ curl -I https://dev.rae-dev.com
 - **443** is closed on purpose.
 - The Apache rule is installed by `wordpress/scripts/configure-instance.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → `configure-instance.sh`.
 - Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
+
+### REST API through CloudFront (compression)
+- The frontend calls WordPress at `/?rest_route=...`. On the WordPress distribution that is the behaviour for path `/`; wp-admin, `/wp-json/` and `/wp-content/` use other behaviours.
+- **Compressed, not cached**: cache policy `rae-portfolio-wp-api-<env>` has TTLs of 0/0/1 s and exists to switch gzip and Brotli on. CloudFront only compresses a response that has `Content-Length`, which the theme sends (`RAE_REST_Content_Length`).
+- **Anonymous only**: no cookies reach WordPress on this path and `Authorization` is removed on GET/HEAD. Never attach an origin request policy that forwards them; the CDK tests fail if one is added.
+- **CORS for this path is set by CloudFront** (`rae-portfolio-api-cors-policy-<env>`, overrides WordPress). A browser origin that is not in the list gets no CORS header, so a local preview must run on `localhost:5173`.
+- Caching (Stage B) is designed but on hold. Design, results and reasons: `documentation/api_caching_plan.md`.
 
 ### WordPress Management
 ```bash
