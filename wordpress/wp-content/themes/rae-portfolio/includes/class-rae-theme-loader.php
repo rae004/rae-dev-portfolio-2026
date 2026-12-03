@@ -64,6 +64,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'utilities/class-rae-meta-utilities.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-related-skill-provider.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-image-metadata-stripper.php' );
+		$this->load_file( $includes_path . 'utilities/class-rae-client-ip.php' );
 
 		// Load post types
 		$this->load_file( $includes_path . 'post-types/class-rae-resume-post-type.php' );

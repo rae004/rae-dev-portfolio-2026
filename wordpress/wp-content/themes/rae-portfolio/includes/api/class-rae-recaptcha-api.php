@@ -142,7 +142,7 @@ class RAE_ReCaptcha_API extends RAE_API_Base {
 	public function verify_v3_token( WP_REST_Request $request ): WP_REST_Response {
 		try {
 			// Check rate limiting
-			if ( ! $this->check_rate_limit() ) {
+			if ( ! $this->check_rate_limit( $request->get_param( 'client_ip' ) ) ) {
 				return new WP_REST_Response(
 					array(
 						'success' => false,
@@ -326,10 +326,13 @@ class RAE_ReCaptcha_API extends RAE_API_Base {
 
 	/**
 	 * Check rate limiting
+	 *
+	 * @param mixed $relayed_ip The visitor the contact Lambda says it is relaying for, if any.
 	 */
-	private function check_rate_limit(): bool {
-		$user_ip        = $this->get_user_ip();
-		$rate_limit_key = 'recaptcha_attempts_' . md5( $user_ip );
+	private function check_rate_limit( $relayed_ip = '' ): bool {
+		// Per visitor, including visitors the contact Lambda relays for.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each value is validated as an IP address.
+		$rate_limit_key = 'recaptcha_attempts_' . md5( RAE_Client_IP::rate_limit_identity( $_SERVER, $relayed_ip ) );
 
 		$attempts = get_transient( $rate_limit_key );
 
@@ -348,44 +351,14 @@ class RAE_ReCaptcha_API extends RAE_API_Base {
 	}
 
 	/**
-	 * Get user IP address
+	 * Get the address the request came from.
+	 *
+	 * Only the entry CloudFront appends to X-Forwarded-For is used; the other
+	 * "real IP" headers can be set by the caller. See RAE_Client_IP.
 	 */
 	private function get_user_ip(): string {
-		// Check for various headers that might contain the real IP
-		$headers = array(
-			'HTTP_CF_CONNECTING_IP',     // Cloudflare
-			'HTTP_X_REAL_IP',            // Nginx proxy
-			'HTTP_X_FORWARDED_FOR',      // Load balancers, proxies
-			'HTTP_X_FORWARDED',          // Proxies
-			'HTTP_X_CLUSTER_CLIENT_IP',  // Cluster environments
-			'HTTP_FORWARDED_FOR',        // Proxies
-			'HTTP_FORWARDED',            // Proxies
-			'REMOTE_ADDR',                // Standard
-		);
-
-		foreach ( $headers as $header ) {
-			if ( ! empty( $_SERVER[ $header ] ) ) {
-				$ip = sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) );
-
-				// Handle comma-separated list (X-Forwarded-For can contain multiple IPs)
-				if ( str_contains( $ip, ',' ) ) {
-					$ip = trim( explode( ',', $ip )[0] );
-				}
-
-				// Validate IP address
-				if ( filter_var(
-					$ip,
-					FILTER_VALIDATE_IP,
-					FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-				) ) {
-					return $ip;
-				}
-			}
-		}
-
-		// Fallback to REMOTE_ADDR
-		return isset( $_SERVER['REMOTE_ADDR'] ) ?
-			sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '127.0.0.1';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each value is validated as an IP address.
+		return RAE_Client_IP::connecting_ip( $_SERVER );
 	}
 
 	/**

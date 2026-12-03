@@ -44,7 +44,7 @@ async function getRecipients(): Promise<string[]> {
 // threshold in admin settings. WP returns the verified result; we trust it.
 // This keeps reCAPTCHA configuration in one place (WP admin) instead of
 // duplicating the secret in SSM.
-async function verifyRecaptcha(token: string): Promise<RecaptchaResult> {
+async function verifyRecaptcha(token: string, visitorIp?: string): Promise<RecaptchaResult> {
   const wpBase = process.env.WP_API_BASE;
   if (!wpBase) return { success: false, reason: 'wp-api-base-not-configured' };
 
@@ -54,7 +54,12 @@ async function verifyRecaptcha(token: string): Promise<RecaptchaResult> {
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, action: ACTION }),
+      // WordPress rate-limits verification per caller. Every submission
+      // reaches it from this function's address, so name the visitor:
+      // otherwise all visitors share one bucket and one of them can lock
+      // the form for the rest. In the body because CloudFront does not pass
+      // custom headers on the API path.
+      body: JSON.stringify({ token, action: ACTION, ...(visitorIp ? { client_ip: visitorIp } : {}) }),
     });
   } catch (e) {
     return { success: false, reason: 'wp-verify-network-error', details: String(e) };
@@ -127,7 +132,10 @@ export const handler = async (
     const validation = validate(parsed);
     if ('error' in validation) return jsonResponse(400, validation);
 
-    const recaptcha = await verifyRecaptcha(validation.recaptchaToken);
+    const recaptcha = await verifyRecaptcha(
+      validation.recaptchaToken,
+      event.requestContext?.http?.sourceIp,
+    );
     if (!recaptcha.success) {
       console.warn('reCAPTCHA rejected', { reason: recaptcha.reason });
       return jsonResponse(403, { error: 'reCAPTCHA verification failed', reason: recaptcha.reason });
