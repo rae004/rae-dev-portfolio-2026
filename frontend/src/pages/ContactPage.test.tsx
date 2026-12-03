@@ -176,3 +176,46 @@ describe('ContactPage submit flow', () => {
     })
   })
 })
+
+describe('ContactPage accessibility', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('links each label to its field and marks the fields required', () => {
+    render(<ContactPage />)
+    for (const label of [/^name/i, /^email/i, /^subject/i, /^message/i]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
+    }
+    expect(screen.getByLabelText(/^name/i)).toHaveAttribute('id', 'name')
+  })
+
+  it('associates a validation error with its field and announces it', () => {
+    render(<ContactPage />)
+    const name = screen.getByLabelText(/^name/i)
+    expect(name).not.toHaveAttribute('aria-invalid')
+    expect(name).not.toHaveAttribute('aria-describedby')
+
+    fireEvent.change(name, { target: { value: 'J' } })
+    fireEvent.blur(name)
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(/at least 2 characters/i)
+    expect(alert).toHaveAttribute('id', 'name-error')
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    expect(name).toHaveAttribute('aria-describedby', 'name-error')
+  })
+
+  it('moves focus to the first invalid field when submit fails validation', async () => {
+    render(<ContactPage />)
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Jane Tester' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^email/i)).toHaveFocus()
+    })
+    expect(screen.getByLabelText(/^email/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+})
