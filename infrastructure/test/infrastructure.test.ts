@@ -184,8 +184,9 @@ describe('RaePortfolioStack (dev with cert)', () => {
   });
 
   test('a custom CORS response-headers policy is attached to the WordPress distribution', () => {
-    // One for wp-admin and static files, one for the public API at `/`.
-    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 2);
+    // Two CORS policies (wp-admin and static files, the public API at `/`)
+    // plus the frontend's security headers policy.
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 3);
     template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
       ResponseHeadersPolicyConfig: Match.objectLike({
         Name: 'rae-portfolio-cors-policy-dev',
@@ -293,6 +294,57 @@ describe('RaePortfolioStack (dev with cert)', () => {
     const fns = template.findResources('AWS::Lambda::Function');
     const names = Object.keys(fns);
     expect(names.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test('frontend distribution sends security headers', () => {
+    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: {
+        Name: 'rae-portfolio-frontend-security-dev',
+        SecurityHeadersConfig: {
+          StrictTransportSecurity: {
+            AccessControlMaxAgeSec: 31536000,
+            IncludeSubdomains: false,
+            Override: true,
+          },
+          ContentTypeOptions: { Override: true },
+          FrameOptions: { FrameOption: 'DENY', Override: true },
+          ReferrerPolicy: { ReferrerPolicy: 'strict-origin-when-cross-origin', Override: true },
+          ContentSecurityPolicy: {
+            ContentSecurityPolicy: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+            Override: true,
+          },
+        },
+        CustomHeadersConfig: {
+          Items: [{
+            Header: 'Permissions-Policy',
+            Value: 'camera=(), microphone=(), geolocation=()',
+            Override: true,
+          }],
+        },
+      },
+    });
+
+    // ...and the frontend distribution's default behaviour uses it.
+    const resources = template.toJSON().Resources as Record<string, {
+      Type: string;
+      Properties: {
+        ResponseHeadersPolicyConfig?: { Name: string };
+        DistributionConfig?: {
+          Comment?: string;
+          DefaultCacheBehavior: { ResponseHeadersPolicyId?: { Ref: string } };
+        };
+      };
+    }>;
+    const policyId = Object.keys(resources).find(
+      id => resources[id].Properties.ResponseHeadersPolicyConfig?.Name === 'rae-portfolio-frontend-security-dev'
+    );
+    const frontend = Object.values(resources).find(
+      r => r.Type === 'AWS::CloudFront::Distribution' &&
+        r.Properties.DistributionConfig?.Comment?.startsWith('Frontend')
+    )!;
+    expect(policyId).toBeDefined();
+    expect(frontend.Properties.DistributionConfig!.DefaultCacheBehavior.ResponseHeadersPolicyId)
+      .toEqual({ Ref: policyId });
   });
 
   test('exposes expected stack outputs', () => {
@@ -829,13 +881,13 @@ describe('RaePortfolioStack (prod)', () => {
   test('CORS policy lists each origin once (CloudFront rejects duplicates) and allows www', () => {
     const app = new cdk.App();
     const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
-    const policies = Object.values(
+    const policies = (Object.values(
       template.findResources('AWS::CloudFront::ResponseHeadersPolicy')
     ) as Array<{
       Properties: {
         ResponseHeadersPolicyConfig: { CorsConfig: { AccessControlAllowOrigins: { Items: string[] } } };
       };
-    }>;
+    }>).filter(policy => policy.Properties.ResponseHeadersPolicyConfig.CorsConfig);
     // Both policies: wp-admin/static, and the public API at `/`.
     expect(policies).toHaveLength(2);
     for (const policy of policies) {
