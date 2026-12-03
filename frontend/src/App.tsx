@@ -5,7 +5,12 @@ import { routeTree } from './routeTree.gen'
 import { queryClient } from './lib/queryClient'
 import ReCaptchaGate from './components/ReCaptchaGate'
 
-const router = createRouter({ routeTree })
+const router = createRouter({
+  routeTree,
+  // Each page's code is a separate file. Fetch it when a link is hovered,
+  // focused or touched, so it has usually arrived by the time of the click.
+  defaultPreload: 'intent',
+})
 
 declare module '@tanstack/react-router' {
   interface Register {
