@@ -368,12 +368,17 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 			return null;
 		}
 
-		// Keyed by width so a size WordPress could not generate (it falls
-		// back to the full image) is not listed twice.
+		// Only sizes that exist as their own file. For a size it never
+		// generated, WordPress hands back the full image described at the
+		// smaller size's dimensions, which would tell the browser a large
+		// file is a small one. Keyed by width so nothing is listed twice.
 		$sizes = array();
 		foreach ( self::PHOTO_SIZES as $size ) {
 			$src = 'full' === $size ? $full : wp_get_attachment_image_src( $attachment_id, $size );
 			if ( ! $src || empty( $src[1] ) || empty( $src[2] ) ) {
+				continue;
+			}
+			if ( 'full' !== $size && empty( $src[3] ) ) {
 				continue;
 			}
 			$sizes[ (int) $src[1] ] = array(
