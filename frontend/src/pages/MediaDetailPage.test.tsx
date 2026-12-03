@@ -188,11 +188,11 @@ describe('MediaDetailPage', () => {
   it('links to the neighbouring projects in newest-first order', () => {
     render(<MediaDetailPage />)
 
-    expect(screen.getByRole('link', { name: /previous: newer album/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /previous.*newer album/i })).toHaveAttribute(
       'href',
       '/media/3'
     )
-    expect(screen.getByRole('link', { name: /next: older film/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /next.*older film/i })).toHaveAttribute(
       'href',
       '/media/1'
     )

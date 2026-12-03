@@ -333,7 +333,6 @@ const MediaDetailPage: React.FC = () => {
             backToPath='/media'
             backToLabel='Back to Media Projects'
             itemTypePath='media'
-            paginationWrapperClasses={['flex justify-center items-center gap-24']}
           />
         </div>
       </div>
