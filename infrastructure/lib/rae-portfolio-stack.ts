@@ -85,6 +85,41 @@ export class RaePortfolioStack extends cdk.Stack {
     // Frontend CloudFront Distribution with Origin Access Control (OAC) - AWS Best Practice
     const apiFqdn = envName === 'prod' ? `api.${domainName}` : `api-dev.${domainName}`;
     const frontendFqdn = envName === 'prod' ? domainName : `${envName}.${domainName}`;
+    // Security headers on every frontend response. The Content-Security-Policy
+    // is deliberately narrow (no framing, no <base> hijack, no plugins): a
+    // script-src allow-list needs hashes for the inline scripts in index.html
+    // plus the reCAPTCHA and YouTube hosts, and is tracked separately.
+    // HSTS covers this host only: other rae-dev.com subdomains are not ours to
+    // promise HTTPS for from here.
+    const frontendSecurityHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'FrontendSecurityHeadersPolicy', {
+      responseHeadersPolicyName: `rae-portfolio-frontend-security-${envName}`,
+      comment: `Security response headers for the ${envName} frontend`,
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: cdk.Duration.days(365),
+          includeSubdomains: false,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+        contentSecurityPolicy: {
+          contentSecurityPolicy: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          override: true,
+        },
+      },
+      customHeadersBehavior: {
+        customHeaders: [{
+          header: 'Permissions-Policy',
+          value: 'camera=(), microphone=(), geolocation=()',
+          override: true,
+        }],
+      },
+    });
+
     const frontendDistribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(websiteBucket), // Modern OAC approach
@@ -94,6 +129,7 @@ export class RaePortfolioStack extends cdk.Stack {
         allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
         cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD,
         compress: true,
+        responseHeadersPolicy: frontendSecurityHeadersPolicy,
       },
       // Prod also answers on www.: the stack creates that CNAME, and
       // CloudFront 403s any hostname not listed here.
