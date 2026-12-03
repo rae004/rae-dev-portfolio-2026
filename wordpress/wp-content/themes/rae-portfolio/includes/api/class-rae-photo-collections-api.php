@@ -12,6 +12,11 @@
  *       Title, slug, cover and photo count. No photo list. The response for
  *       a 300-photo collection is the same size as for a 3-photo one.
  *
+ * - GET /wp/v2/photo-collections?slug=<slug>&include_photos=40
+ *       The one collection with that slug, plus the first page of its photos
+ *       as `first_page`. A collection page opens with this single request
+ *       instead of looking the collection up and then asking for its photos.
+ *
  * - GET /wp/v2/photo-collections/<id>/photos?page=1&per_page=40
  *       One page of the collection's photos, in the order set in the admin,
  *       each with its dimensions and the sizes WordPress generated for it.
@@ -53,7 +58,7 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 	 * first. Sizes WordPress did not generate for a given photo (because the
 	 * original was too small) are left out of that photo's list.
 	 */
-	private const PHOTO_SIZES = array( 'medium_large', 'large', '1536x1536', '2048x2048', 'full' );
+	private const PHOTO_SIZES = array( 'medium', 'rae-photo-wall', 'medium_large', 'large', '1536x1536', '2048x2048', 'full' );
 
 	/**
 	 * Constructor
@@ -75,7 +80,7 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 				'callback'            => array( $this, 'get_items' ),
 				'permission_callback' => array( $this, 'public_permission_callback' ),
 				'args'                => array(
-					'slug' => array(
+					'slug'           => array(
 						'default'           => '',
 						// Not 'sanitize_title' directly: REST passes the request as
 						// the second argument, which sanitize_title() treats as a
@@ -83,6 +88,11 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 						'sanitize_callback' => function ( $value ) {
 							return sanitize_title( (string) $value );
 						},
+					),
+					// With `slug`: also return this many photos as `first_page`.
+					'include_photos' => array(
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
 					),
 				),
 			)
@@ -167,9 +177,17 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 		}
 		RAE_Media_Gallery_Meta_Box::prime_attachments( array_values( array_filter( $cover_ids ) ) );
 
+		// Only for a slug lookup: embedding photos in the full list would make
+		// it as heavy as the split API exists to avoid.
+		$include_photos = isset( $args['name'] ) ? (int) $request->get_param( 'include_photos' ) : 0;
+
 		$data = array();
 		foreach ( $posts as $post ) {
-			$data[] = $this->prepare_item( $post );
+			$item = $this->prepare_item( $post );
+			if ( $include_photos > 0 ) {
+				$item['first_page'] = $this->prepare_photos_page( $post, 1, $include_photos );
+			}
+			$data[] = $item;
 		}
 
 		return rest_ensure_response( $data );
@@ -208,8 +226,31 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 			return new WP_Error( 'not_found', 'Photo collection not found', array( 'status' => 404 ) );
 		}
 
-		$page     = max( 1, (int) $request->get_param( 'page' ) );
-		$per_page = (int) $request->get_param( 'per_page' );
+		$data = $this->prepare_photos_page(
+			$post,
+			(int) $request->get_param( 'page' ),
+			(int) $request->get_param( 'per_page' )
+		);
+
+		$response = rest_ensure_response( $data );
+		$response->header( 'X-WP-Total', (string) $data['total'] );
+		$response->header( 'X-WP-TotalPages', (string) $data['total_pages'] );
+
+		return $response;
+	}
+
+	/**
+	 * One page of a collection's photos, with the totals needed to page on.
+	 *
+	 * @param WP_Post $post     The collection post.
+	 * @param int     $page     Page number; anything below 1 means the first.
+	 * @param int     $per_page Photos per page; below 1 means the default, and
+	 *                          it is capped at MAX_PHOTOS_PER_PAGE.
+	 *
+	 * @return array{collection_id: int, page: int, per_page: int, total: int, total_pages: int, photos: array<int, array<string, mixed>>}
+	 */
+	private function prepare_photos_page( WP_Post $post, int $page, int $per_page ): array {
+		$page = max( 1, $page );
 		if ( $per_page < 1 ) {
 			$per_page = self::DEFAULT_PHOTOS_PER_PAGE;
 		}
@@ -231,20 +272,14 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 			}
 		}
 
-		$response = rest_ensure_response(
-			array(
-				'collection_id' => $post->ID,
-				'page'          => $page,
-				'per_page'      => $per_page,
-				'total'         => $total,
-				'total_pages'   => $total_pages,
-				'photos'        => $photos,
-			)
+		return array(
+			'collection_id' => $post->ID,
+			'page'          => $page,
+			'per_page'      => $per_page,
+			'total'         => $total,
+			'total_pages'   => $total_pages,
+			'photos'        => $photos,
 		);
-		$response->header( 'X-WP-Total', (string) $total );
-		$response->header( 'X-WP-TotalPages', (string) $total_pages );
-
-		return $response;
 	}
 
 	/**
@@ -333,12 +368,17 @@ class RAE_Photo_Collections_API extends RAE_API_Base {
 			return null;
 		}
 
-		// Keyed by width so a size WordPress could not generate (it falls
-		// back to the full image) is not listed twice.
+		// Only sizes that exist as their own file. For a size it never
+		// generated, WordPress hands back the full image described at the
+		// smaller size's dimensions, which would tell the browser a large
+		// file is a small one. Keyed by width so nothing is listed twice.
 		$sizes = array();
 		foreach ( self::PHOTO_SIZES as $size ) {
 			$src = 'full' === $size ? $full : wp_get_attachment_image_src( $attachment_id, $size );
 			if ( ! $src || empty( $src[1] ) || empty( $src[2] ) ) {
+				continue;
+			}
+			if ( 'full' !== $size && empty( $src[3] ) ) {
 				continue;
 			}
 			$sizes[ (int) $src[1] ] = array(

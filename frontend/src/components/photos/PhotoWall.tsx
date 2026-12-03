@@ -64,8 +64,10 @@ const PhotoWall: React.FC<PhotoWallProps> = ({ photos, themeTitle, total, onOpen
                 photo={photo}
                 alt={photoAltText(photo, themeTitle, index + 1, total)}
                 sizes={`${Math.ceil(itemWidth)}px`}
-                // The first two rows are on screen when the page opens.
+                // The first two rows are on screen when the page opens, and
+                // the very first photo is the largest thing painted first.
                 eager={rowIndex < 2}
+                priority={index === 0}
                 className='h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]'
               />
             </button>

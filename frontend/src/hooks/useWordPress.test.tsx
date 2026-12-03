@@ -411,6 +411,54 @@ describe('useCollectionPhotos', () => {
     expect(result.current.hasNextPage).toBe(true)
   })
 
+  describe('when the first page arrived with the collection', () => {
+    it('uses it and does not request page 1', async () => {
+      const { result } = renderHook(
+        () => useCollectionPhotos(7, { perPage: 2, firstPage: page(1, 3, [1, 2]) }),
+        { wrapper }
+      )
+
+      expect(result.current.data?.pages).toHaveLength(1)
+      expect(result.current.data?.pages[0].photos.map(photo => photo.id)).toEqual([1, 2])
+      expect(result.current.hasNextPage).toBe(true)
+      await new Promise(resolve => setTimeout(resolve, 20))
+      expect(api.getCollectionPhotos).not.toHaveBeenCalled()
+    })
+
+    it('carries on from page 2', async () => {
+      api.getCollectionPhotos.mockResolvedValue(page(2, 3, [3, 4]))
+      const { result } = renderHook(
+        () => useCollectionPhotos(7, { perPage: 2, firstPage: page(1, 3, [1, 2]) }),
+        { wrapper }
+      )
+      // Read both up front so the hook re-renders when they change (see below).
+      expect(result.current.data?.pages).toHaveLength(1)
+      expect(result.current.hasNextPage).toBe(true)
+
+      await act(async () => {
+        await result.current.fetchNextPage()
+      })
+
+      expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 2, per_page: 2 })
+      await waitFor(() => expect(result.current.data?.pages).toHaveLength(2))
+    })
+
+    it('ignores a first page cut at a different size and requests its own', async () => {
+      api.getCollectionPhotos.mockResolvedValue(page(1, 3, [1, 2]))
+      const other = { ...page(1, 1, [1, 2, 3, 4, 5]), per_page: 40 }
+
+      const { result } = renderHook(
+        () => useCollectionPhotos(7, { perPage: 2, firstPage: other }),
+        {
+          wrapper,
+        }
+      )
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(api.getCollectionPhotos).toHaveBeenCalledWith(7, { page: 1, per_page: 2 })
+    })
+  })
+
   it('fetches following pages in order until the last one', async () => {
     // Answer by the page asked for, not by call order, so a background
     // refetch of earlier pages cannot shift which response a call receives.

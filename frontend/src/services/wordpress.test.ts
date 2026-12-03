@@ -8,6 +8,7 @@ vi.mock('../config/environment', () => ({
 }))
 
 import { wordpressApi, WordPressAPIError } from './wordpress'
+import { buildEarlyCollectionUrl } from '../config/earlyApi'
 
 const jsonResponse = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), { status: 200, ...init })
@@ -177,6 +178,29 @@ describe('wordpressApi photo collections', () => {
     expect(url.searchParams.get('slug')).toBe('travel')
     expect(result).toMatchObject({ id: 7, slug: 'travel' })
   })
+
+  it('asks for the first page of photos in the same request', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse([collection('travel', 7)]))
+
+    await wordpressApi.getPhotoCollectionBySlug('travel')
+
+    expect(calledUrl().searchParams.get('include_photos')).toBe('40')
+  })
+
+  // index.html starts this request before the app loads; the app only picks
+  // the response up if both build the address identically.
+  it.each(['travel', 'studio-years', 'été 2024'])(
+    'requests exactly the address index.html requests early for "%s"',
+    async slug => {
+      vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse([]))
+
+      await wordpressApi.getPhotoCollectionBySlug(slug)
+
+      expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe(
+        buildEarlyCollectionUrl('http://wp.test', slug)
+      )
+    }
+  )
 
   it('resolves null when no collection has that slug', async () => {
     vi.mocked(globalThis.fetch).mockResolvedValue(jsonResponse([]))

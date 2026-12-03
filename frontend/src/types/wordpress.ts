@@ -183,6 +183,7 @@ export interface WordPressQueryParams {
   enabled_only?: string
   limit?: string
   slug?: string
+  include_photos?: number
 }
 
 // Extended query parameters for media projects
@@ -259,6 +260,11 @@ export interface PhotoCollection {
   photo_count: number
   cover: Photo | null
   modified: string
+  /**
+   * The first page of photos. Only present when the collection was looked up
+   * by slug with `include_photos`.
+   */
+  first_page?: PhotoPage
 }
 
 // One page of a collection's photos
