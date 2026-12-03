@@ -559,6 +559,28 @@ value while Apache expects the old one. To avoid that, disable the rule first
   (deploy, then `configure-instance.sh`) or turn the rule off as above.
 - **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
+### Apache hardening
+
+`configure-instance.sh` (step 6) writes
+`/etc/apache2/conf-available/zz-rae-hardening.conf` on the instance:
+
+| Rule | Why |
+|------|-----|
+| `Options -Indexes` for `/var/www/` | The image lists any folder without an index file, which exposed every upload (unpublished ones included) and the installed plugins. |
+| `xmlrpc.php`, `readme.html`, `license.txt` refused (403) | XML-RPC is unused and is the usual route for password guessing around the hidden login page; the other two give away the WordPress version. |
+| `ServerTokens Prod`, `ServerSignature Off` | Error pages and the `Server` header no longer show the Apache version or the origin host name. |
+
+The script checks the result from the instance and stops with an error if a
+listing or `xmlrpc.php` still answers. Like the origin lock, this is not in
+user-data: **a new instance needs `configure-instance.sh` run once**. The file
+name starts with `zz-` so it loads after Debian's `security.conf`.
+
+`/wp-content/*` is cached by CloudFront, so after the first run on an
+environment invalidate `/wp-content/uploads/*` on the WordPress distribution
+to drop any cached listing pages.
+
+To turn it off: `sudo a2disconf zz-rae-hardening && sudo systemctl restart apache2`.
+
 ### REST API behaviour (compression)
 
 The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
