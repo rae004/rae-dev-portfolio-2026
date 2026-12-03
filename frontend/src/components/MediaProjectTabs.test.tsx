@@ -46,22 +46,75 @@ describe('MediaProjectTabs', () => {
     renderTabs({ uncategorizedProjects: uncategorized })
 
     expect(
-      within(screen.getByRole('button', { name: /all projects/i })).getByText('4')
+      within(screen.getByRole('tab', { name: /all projects/i })).getByText('4')
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('button', { name: /music projects/i })).getByText('2')
+      within(screen.getByRole('tab', { name: /music projects/i })).getByText('2')
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('button', { name: /audio post production/i })).getByText('1')
+      within(screen.getByRole('tab', { name: /audio post production/i })).getByText('1')
     ).toBeInTheDocument()
+  })
+
+  it('exposes a tablist with the active tab selected and a labelled tabpanel', () => {
+    renderTabs({ activeTab: 'music' })
+
+    expect(screen.getByRole('tablist', { name: /filter media projects/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab')).toHaveLength(3)
+    expect(screen.getByRole('tab', { name: /music projects/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    expect(screen.getByRole('tab', { name: /all projects/i })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    )
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName(/music projects/i)
+  })
+
+  it('keeps the full name as the accessible name and hides the short label from assistive tech', () => {
+    renderTabs()
+
+    const tab = screen.getByRole('tab', { name: /audio post production/i })
+    expect(within(tab).getByText('Audio Post')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('only the active tab is in the tab order', () => {
+    renderTabs({ activeTab: 'music' })
+
+    expect(screen.getByRole('tab', { name: /music projects/i })).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: /all projects/i })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it.each([
+    ['ArrowRight', 'all', 'music'],
+    ['ArrowRight', 'audioPost', 'all'],
+    ['ArrowLeft', 'all', 'audioPost'],
+    ['ArrowLeft', 'music', 'all'],
+    ['Home', 'audioPost', 'all'],
+    ['End', 'all', 'audioPost'],
+  ] as const)('%s on the %s tab selects %s', (key, from, to) => {
+    const { onTabChange } = renderTabs({ activeTab: from })
+
+    fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key })
+
+    expect(onTabChange).toHaveBeenCalledWith(to)
+  })
+
+  it('ignores other keys', () => {
+    const { onTabChange } = renderTabs()
+
+    fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'a' })
+
+    expect(onTabChange).not.toHaveBeenCalled()
   })
 
   it('marks only the active tab as active', () => {
     renderTabs({ activeTab: 'music' })
 
-    expect(screen.getByRole('button', { name: /music projects/i })).toHaveClass('tab-active')
-    expect(screen.getByRole('button', { name: /all projects/i })).not.toHaveClass('tab-active')
-    expect(screen.getByRole('button', { name: /audio post production/i })).not.toHaveClass(
+    expect(screen.getByRole('tab', { name: /music projects/i })).toHaveClass('tab-active')
+    expect(screen.getByRole('tab', { name: /all projects/i })).not.toHaveClass('tab-active')
+    expect(screen.getByRole('tab', { name: /audio post production/i })).not.toHaveClass(
       'tab-active'
     )
   })
@@ -73,7 +126,7 @@ describe('MediaProjectTabs', () => {
   ] as const)('clicking %s asks the parent to switch to the %s tab', (name, tab) => {
     const { onTabChange } = renderTabs({ activeTab: 'music' })
 
-    fireEvent.click(screen.getByRole('button', { name }))
+    fireEvent.click(screen.getByRole('tab', { name }))
 
     expect(onTabChange).toHaveBeenCalledWith(tab)
   })

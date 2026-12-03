@@ -172,10 +172,10 @@ describe('EnhancedMediaPage', () => {
   it('switching to the Music tab shows only music and narrows the filter bar to match', () => {
     render(<EnhancedMediaPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: /music projects/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /music projects/i }))
 
     expect(cardTitles()).toEqual(['New Jazz Album', 'Old Rock Album'])
-    expect(screen.getByRole('button', { name: /music projects/i })).toHaveClass('tab-active')
+    expect(screen.getByRole('tab', { name: /music projects/i })).toHaveClass('tab-active')
     expect(screen.getByRole('option', { name: 'All Artists' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'All Directors' })).not.toBeInTheDocument()
   })
@@ -183,7 +183,7 @@ describe('EnhancedMediaPage', () => {
   it('switching to the Audio Post tab shows only audio post projects', () => {
     render(<EnhancedMediaPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: /audio post production/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /audio post production/i }))
 
     expect(cardTitles()).toEqual(['Short Film'])
     expect(screen.queryByRole('option', { name: 'All Artists' })).not.toBeInTheDocument()
@@ -191,12 +191,12 @@ describe('EnhancedMediaPage', () => {
 
   it('returning to the All tab brings every project back', () => {
     render(<EnhancedMediaPage />)
-    fireEvent.click(screen.getByRole('button', { name: /music projects/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /music projects/i }))
 
-    fireEvent.click(screen.getByRole('button', { name: /all projects/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /all projects/i }))
 
     expect(cardTitles()).toHaveLength(3)
-    expect(screen.getByRole('button', { name: /all projects/i })).toHaveClass('tab-active')
+    expect(screen.getByRole('tab', { name: /all projects/i })).toHaveClass('tab-active')
   })
 
   it('keeps tab counts in step with the active search', () => {
@@ -207,10 +207,10 @@ describe('EnhancedMediaPage', () => {
     })
 
     expect(
-      within(screen.getByRole('button', { name: /music projects/i })).getByText('2')
+      within(screen.getByRole('tab', { name: /music projects/i })).getByText('2')
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('button', { name: /audio post production/i })).getByText('0')
+      within(screen.getByRole('tab', { name: /audio post production/i })).getByText('0')
     ).toBeInTheDocument()
   })
 
