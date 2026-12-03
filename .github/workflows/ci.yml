@@ -143,6 +143,10 @@ jobs:
       - name: REST Content-Length
         run: php wordpress/scripts/test-rest-content-length.php
 
+      # Which address a REST request is rate-limited as.
+      - name: Client IP
+        run: php wordpress/scripts/test-client-ip.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:
