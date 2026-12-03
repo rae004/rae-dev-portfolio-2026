@@ -136,5 +136,9 @@ class RAE_Public_Surface {
 		$wp_query->set_404();
 		status_header( 404 );
 		nocache_headers();
+
+		// Otherwise WordPress still redirects to the upload's address, which
+		// holds its file name, before answering 404.
+		remove_action( 'template_redirect', 'redirect_canonical' );
 	}
 }

@@ -19,6 +19,39 @@ function add_action( $hook, $callback, $priority = 10, $args = 1 ) {
 	add_filter( $hook, $callback, $priority, $args );
 }
 
+// State for hide_attachment_pages(), set by each case below.
+$rae_state = array();
+function is_attachment() {
+	return $GLOBALS['rae_state']['attachment'];
+}
+function is_user_logged_in() {
+	return $GLOBALS['rae_state']['logged_in'];
+}
+function status_header( $code ) {
+	$GLOBALS['rae_state']['status'] = $code;
+}
+function nocache_headers() {
+	$GLOBALS['rae_state']['nocache'] = true;
+}
+function remove_action( $hook, $callback ) {
+	$GLOBALS['rae_state']['removed'] = "$hook:$callback";
+}
+class Rae_Fake_Query {
+	public $is_404 = false;
+	public function set_404() {
+		$this->is_404 = true;
+	}
+}
+function rae_request( bool $attachment, bool $logged_in ): array {
+	$GLOBALS['rae_state'] = array(
+		'attachment' => $attachment,
+		'logged_in'  => $logged_in,
+	);
+	$GLOBALS['wp_query']  = new Rae_Fake_Query();
+	( new RAE_Public_Surface() )->hide_attachment_pages();
+	return $GLOBALS['rae_state'] + array( 'is_404' => $GLOBALS['wp_query']->is_404 );
+}
+
 $rae_theme = __DIR__ . '/../wp-content/themes/rae-portfolio';
 require $rae_theme . '/includes/theme/class-rae-public-surface.php';
 
@@ -124,8 +157,17 @@ foreach ( glob( $rae_theme . '/includes/api/class-rae-*-api.php' ) as $file ) {
 }
 check( 'found the theme\'s route registrations', $rae_found >= 10 );
 
+echo "Upload pages\n";
+$r = rae_request( true, false );
+check( 'anonymous visitor gets a 404', $r['is_404'] && 404 === ( $r['status'] ?? null ) && ! empty( $r['nocache'] ) );
+check( 'and no redirect to the upload\'s address', 'template_redirect:redirect_canonical' === ( $r['removed'] ?? null ) );
+$r = rae_request( true, true );
+check( 'signed-in user sees the page', ! $r['is_404'] && ! isset( $r['status'], $r['removed'] ) );
+$r = rae_request( false, false );
+check( 'other pages are left alone', ! $r['is_404'] && ! isset( $r['status'], $r['removed'] ) );
+
 echo "Hooks\n";
-new RAE_Public_Surface();
+$rae_surface = new RAE_Public_Surface();
 check( 'REST filter registered', isset( $rae_hooks['rest_endpoints'] ) );
 check( 'attachment pages handled before redirect_canonical', 1 === ( $rae_hooks['template_redirect'] ?? null ) );
 
