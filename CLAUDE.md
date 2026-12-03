@@ -181,6 +181,7 @@ curl -I https://dev.rae-dev.com
 - **HTTP (80)** is open at the firewall, but Apache refuses requests without the `X-Origin-Verify` secret CloudFront adds (SSM parameter `/rae-portfolio/<env>/origin-verify-secret`). Exempt: requests from the instance itself and `/health-check.php`.
 - **443** is closed on purpose.
 - The Apache rule is installed by `wordpress/scripts/configure-instance.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → `configure-instance.sh`.
+- The same script also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
 - Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
 
 ### REST API through CloudFront (compression)
