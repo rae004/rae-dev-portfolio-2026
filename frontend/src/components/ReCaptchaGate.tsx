@@ -6,7 +6,7 @@
  * that handles all site-wide reCAPTCHA functionality.
  *
  * Key Features:
- * - Loads WordPress reCAPTCHA configuration
+ * - Loads WordPress reCAPTCHA configuration (the app renders meanwhile)
  * - Executes single page_view verification with 5-minute cache
  * - Blocks users with low scores by rendering BlockedPage
  * - Provides dynamic theme switching for reCAPTCHA badge
@@ -78,11 +78,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   /**
    * Load WordPress reCAPTCHA configuration
    */
-  const {
-    data: wpConfig,
-    isLoading: isConfigLoading,
-    error: configError,
-  } = useQuery({
+  const { data: wpConfig, error: configError } = useQuery({
     queryKey: ['recaptcha-config'],
     queryFn: fetchReCaptchaConfig,
     enabled: config.recaptcha.enabled,
@@ -358,14 +354,10 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
     }
   }, [])
 
-  // Handle loading state
-  if (isConfigLoading) {
-    return (
-      <div className='min-h-screen flex items-center justify-center'>
-        <div className='loading loading-spinner loading-lg'></div>
-      </div>
-    )
-  }
+  // The app renders while the configuration loads. Verification already runs
+  // behind the rendered app (see the last return), so holding the app back for
+  // the configuration protected nothing; it only made every page wait one
+  // extra round trip to WordPress before requesting its own content.
 
   // Handle errors
   if (error) {
@@ -374,8 +366,8 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
     return <>{children}</>
   }
 
-  // Handle disabled reCAPTCHA
-  if (!config.recaptcha.enabled || !wpConfig?.enabled) {
+  // Handle disabled reCAPTCHA (wpConfig is undefined while it is still loading)
+  if (!config.recaptcha.enabled || (wpConfig && !wpConfig.enabled)) {
     console.log('[reCAPTCHA] Service disabled, allowing access')
     return <>{children}</>
   }
