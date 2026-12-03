@@ -184,12 +184,12 @@ curl -I https://dev.rae-dev.com
 - The same script also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
 - Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
 
-### REST API through CloudFront (compression)
+### REST API through CloudFront (compression and a 3-minute cache)
 - The frontend calls WordPress at `/?rest_route=...`. On the WordPress distribution that is the behaviour for path `/`; wp-admin, `/wp-json/` and `/wp-content/` use other behaviours.
-- **Compressed, not cached**: cache policy `rae-portfolio-wp-api-<env>` has TTLs of 0/0/1 s and exists to switch gzip and Brotli on. CloudFront only compresses a response that has `Content-Length`, which the theme sends (`RAE_REST_Content_Length`).
+- **Compressed and cached for 3 minutes**: cache policy `rae-portfolio-wp-api-<env>` has TTLs of 0/180/180 s with gzip and Brotli on. Only GET/HEAD are cached; a 404 is kept 10 s. CloudFront only compresses a response that has `Content-Length`, which the theme sends (`RAE_REST_Content_Length`).
 - **Anonymous only**: no cookies reach WordPress on this path and `Authorization` is removed on GET/HEAD. Never attach an origin request policy that forwards them; the CDK tests fail if one is added.
 - **CORS for this path is set by CloudFront** (`rae-portfolio-api-cors-policy-<env>`, overrides WordPress). A browser origin that is not in the list gets no CORS header, so a local preview must run on `localhost:5173`.
-- Caching (Stage B) is designed but on hold. Design, results and reasons: `documentation/api_caching_plan.md`.
+- **Edits take up to 3 minutes to show** for a new visitor (about 8 at worst for a browser that already has the data). To show one at once, invalidate `/*` on the WordPress distribution; see `documentation/AWS_DEPLOYMENT_GUIDE.md` → "REST API behaviour". Design and results: `documentation/api_caching_plan.md`.
 
 ### WordPress Management
 ```bash

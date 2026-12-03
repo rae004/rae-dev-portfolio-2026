@@ -18,6 +18,7 @@ interface WordPressDistribution {
   Properties: {
     DistributionConfig: {
       Comment?: string;
+      CustomErrorResponses?: Array<Record<string, unknown>>;
       DefaultCacheBehavior: Omit<CacheBehavior, 'PathPattern'>;
       CacheBehaviors: CacheBehavior[];
     };
@@ -226,11 +227,19 @@ describe('RaePortfolioStack (dev with cert)', () => {
       });
     });
 
-    test('Stage A: nothing is kept at the edge for longer than a second', () => {
+    test('Stage B: responses are kept at the edge for 3 minutes, and never longer', () => {
       const { cachePolicy } = api();
       expect(cachePolicy.MinTTL).toBe(0);
-      expect(cachePolicy.DefaultTTL).toBe(0);
-      expect(cachePolicy.MaxTTL).toBe(1);
+      expect(cachePolicy.DefaultTTL).toBe(180);
+      // The maximum caps the endpoints that send `Cache-Control: max-age=300`.
+      expect(cachePolicy.MaxTTL).toBe(180);
+    });
+
+    test('Stage B: a 404 is kept for 10 s only and the response is not rewritten', () => {
+      const { distribution } = api();
+      expect(distribution.Properties.DistributionConfig.CustomErrorResponses).toEqual([
+        { ErrorCode: 404, ErrorCachingMinTTL: 10 },
+      ]);
     });
 
     // The safety argument for caching: WordPress never sees a login on this
@@ -903,6 +912,8 @@ describe('RaePortfolioStack (prod)', () => {
     const template = Template.fromStack(new RaePortfolioStack(app, 'RaePortfolioProd', prodProps));
     const { behavior, cachePolicy, corsPolicy } = apiBehavior(template);
     expect(cachePolicy.Name).toBe('rae-portfolio-wp-api-prod');
+    expect(cachePolicy.DefaultTTL).toBe(180);
+    expect(cachePolicy.MaxTTL).toBe(180);
     expect(behavior.OriginRequestPolicyId).toBeUndefined();
     expect(cachePolicy.ParametersInCacheKeyAndForwardedToOrigin.CookiesConfig).toEqual({ CookieBehavior: 'none' });
     expect(cachePolicy.ParametersInCacheKeyAndForwardedToOrigin.HeadersConfig).toEqual({ HeaderBehavior: 'none' });
