@@ -549,6 +549,28 @@ value while Apache expects the old one. To avoid that, disable the rule first
   (deploy, then `configure-instance.sh`) or turn the rule off as above.
 - **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
+### REST API behaviour (compression)
+
+The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
+
+| Setting | Value | Why |
+|---|---|---|
+| Cache policy | `rae-portfolio-wp-api-<env>`, TTLs 0 / 0 / 1 s | Switches gzip and Brotli on. Nothing is kept at the edge |
+| Cache key | whole query string, no headers, no cookies | `rest_route` is the request |
+| Origin request policy | none | No cookie reaches WordPress; `Authorization` is removed on GET and HEAD |
+| CORS policy | `rae-portfolio-api-cors-policy-<env>`, overrides the origin | CloudFront, not WordPress, decides which origins are allowed |
+
+Things to know:
+
+- CloudFront compresses a response only if it has `Content-Length` and is at least 1,000 bytes. The theme sends the header (`RAE_REST_Content_Length`). If responses stop being compressed, check that header first:
+  ```bash
+  curl -s -o /dev/null -D - -H 'Accept-Encoding: br' 'https://api.rae-dev.com/?rest_route=/wp/v2/resume' | grep -i 'content-encoding'
+  ```
+- A browser origin missing from the CORS list gets no `Access-Control-Allow-Origin`. The list is `corsAllowedOrigins` in `infrastructure/lib/rae-portfolio-stack.ts`; it includes `http://localhost:5173` and no other local port.
+- WordPress's own front end at `/?p=...` goes through this behaviour too, so a logged-in editor's post preview there shows the anonymous view. The site is headless and does not use it.
+- Nothing is cached, so no invalidation is ever needed for the API. Caching is designed but on hold: `documentation/api_caching_plan.md`.
+- Rollback: revert the behaviour in CDK and deploy. `/` falls back to the default behaviour.
+
 ### Media offload (WP Offload Media → S3 → CloudFront)
 
 Uploads are copied to `rae-portfolio-media-<env>-<account>` and served from

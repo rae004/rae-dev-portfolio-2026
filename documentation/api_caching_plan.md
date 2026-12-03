@@ -1,6 +1,6 @@
 # API compression and edge caching plan
 
-Status: milestone 1 (proof on dev) done 2026-12-02. Milestone 2 in progress: the theme sends `Content-Length` (#290) and the frontend no longer sends a preflight before API GETs (#305), both live on prod; the CloudFront behaviour and policies (#291, #292) are written and tested but not deployed anywhere.
+Status: Stage A (compression) is live on prod since 2026-12-02 and measured; see "Stage A results". Stage B (caching) is on hold by the owner's decision on 2026-12-03: after Stage A each API call is a few KB and answers in 0.2 to 0.4 s, so caching has little left to save and costs delayed edits. The Stage B design below is kept in case that changes.
 
 ## Goal
 
@@ -143,7 +143,7 @@ Responses get smaller. Caching behaviour stays the same as today.
 
 ### API caching 3: Caching (Stage B)
 
-Start only after Stage A has been live on prod without problems.
+**On hold (2026-12-03).** Not started. Reopen if visitors far from the US east coast report slow pages, or the instance struggles under load.
 
 - 3.1 (#295) CDK: raise TTLs to 300 s and set error caching; update tests.
 - 3.2 (#296) Deploy to dev; verify cache hits and how long an edit takes to appear.
@@ -155,7 +155,7 @@ Start only after Stage A has been live on prod without problems.
 - 4.1 (#299) Re-measure against the baseline and record the result here.
 - 4.2 (#300) Documentation: deployment guide, troubleshooting, `CLAUDE.md`.
 - 4.3 (#301) Frontend: add a preconnect hint for the API host.
-- 4.4 (#302) Decide whether to add purge-on-save.
+- 4.4 (#302) Decide whether to add purge-on-save. Only matters if Stage B is built; on hold with it.
 
 ## Milestone 1 results
 
@@ -235,6 +235,43 @@ What the baseline says about the plan:
 - Compression (Stage A) should cut the four large list responses by about 93%. That is where the mobile gain is expected, mainly on Resume.
 - Time to first byte is already 0.16 to 0.19 s from the test location, so caching (Stage B) will save little per request for nearby visitors. Its value is for distant visitors and for keeping load off the instance. Re-check after Stage A whether Stage B is still worth doing.
 - Photos will not improve from this plan. Its API response is 3.8 KB; its slow mobile paint comes from the images.
+
+## Stage A results
+
+Deployed to dev and prod on 2026-12-02 (#293, #294). Every item of the verification list passed on both, including wp-admin and the contact form (checked by the owner).
+
+Measured on prod v0.25.5, the same way as the baseline in 1.3 (prod v0.24.6).
+
+API list responses, Brotli, median of five:
+
+| Endpoint | Sent before | Sent now | Time to first byte |
+|---|---|---|---|
+| `resume` | 115.7 KB | 6.5 KB | 0.27 s |
+| `skills` (100) | 84.6 KB | 3.9 KB | 0.23 s |
+| `software-projects` (20) | 62.0 KB | 3.4 KB | 0.18 s |
+| `media-projects` (100) | 99.3 KB | 6.4 KB | 0.18 s |
+| `photo-collections` | 3.8 KB | 0.6 KB | 0.37 s |
+
+Lighthouse 12 on mobile, middle of three runs:
+
+| Page | Score | Largest paint | Page weight |
+|---|---|---|---|
+| Home | 95 → 95 | 2.7 → 2.8 s | 2,467 → 2,459 KB |
+| Resume | 77 → 93 | 6.1 → 3.1 s | 1,196 → 1,011 KB |
+| Projects | 93 → 93 | 3.1 → 3.0 s | 1,060 → 1,003 KB |
+| Media | 94 → 94 | 2.8 → 2.9 s | 1,180 → 1,011 KB |
+| Photos | 75 → 75 | 6.9 → 6.8 s | 1,300 → 1,299 KB |
+
+Desktop is unchanged at 94 to 100.
+
+- The Resume gain comes from compression together with the removed preflights (#305).
+- Responses under 1,000 bytes (`recaptcha/status`, `social-links`, a single collection) are not compressed. That is CloudFront's minimum.
+- Every request is still a CloudFront miss. Nothing is cached.
+- On prod, `dev.rae-dev.com` no longer gets a CORS header from the prod API. It was never in prod's list; WordPress used to reflect any origin. Dev's frontend calls `api-dev`.
+- A POST with an invalid `Authorization` header reaches WordPress, as AWS documents, and WordPress answers 401.
+- Measuring trips the reCAPTCHA verify limit (10 per address per 5 minutes): about 11 page loads from one address return 429 on verify. Pages still show their content.
+
+What is left on mobile is not in the API: the Photos cover image is found late, every page waited for `recaptcha/status` before requesting content, and the Home page loaded the YouTube player (about 1 MB) on every visit. Those are handled as separate frontend changes (#314, #315, #316).
 
 ## Verification list
 
