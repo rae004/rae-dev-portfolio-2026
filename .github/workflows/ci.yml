@@ -143,6 +143,10 @@ jobs:
       - name: REST Content-Length
         run: php wordpress/scripts/test-rest-content-length.php
 
+      # Account names hidden from anonymous REST requests.
+      - name: User privacy
+        run: php wordpress/scripts/test-user-privacy.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:
