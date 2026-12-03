@@ -114,7 +114,6 @@ const ResumeDetailPage: React.FC = () => {
           backToPath='/resume'
           backToLabel='Back to Resume'
           itemTypePath='resume'
-          paginationWrapperClasses={['flex justify-center items-center gap-24']}
         />
       </div>
     </div>
