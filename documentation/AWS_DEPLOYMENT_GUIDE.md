@@ -85,7 +85,7 @@ aws sso login
 ### URL Mapping
 - **Frontend**: `https://dev.rae-dev.com` → S3 + CloudFront
 - **WordPress API**: `https://api-dev.rae-dev.com` → CloudFront → LightSail HTTP
-- **Direct Access**: `http://44.216.72.226/wp-admin/` (fallback)
+- **Direct access by IP**: refused with 403 since 2026-12-02; only `/health-check.php` answers. See [Instance firewall and origin lock](#instance-firewall-and-origin-lock).
 
 ---
 
@@ -177,7 +177,7 @@ Password: bitnami
 # Access URLs
 WordPress Admin: https://api-dev.rae-dev.com/wp-admin/
 Health Check: https://api-dev.rae-dev.com/health-check.php
-Direct IP: http://44.216.72.226/wp-admin/ (emergency access)
+Direct IP: refused (403) since 2026-12-02; see "Instance firewall and origin lock"
 ```
 
 ---
@@ -482,7 +482,8 @@ instance has had one scripted deploy the theme path is a symlink.
 ### Instance firewall and origin lock
 
 Each WordPress instance should only be reachable through CloudFront, plus SSH
-from known addresses. Three things enforce that:
+from known addresses. In place on dev and prod since 2026-12-02 (issue #260,
+PR #311). Three things enforce that:
 
 | Port | Rule | Where it is set |
 |------|------|-----------------|
@@ -526,6 +527,27 @@ value while Apache expects the old one. To avoid that, disable the rule first
 
 **A new instance** does not get the Apache rule from user-data; run
 `configure-instance.sh` once after it boots.
+
+**Where each piece lives**
+
+| Piece | Location |
+|-------|----------|
+| Firewall rules and the CloudFront header | `infrastructure/lib/rae-portfolio-stack.ts` (`networking`, `wordpressOrigin`) |
+| Allowed SSH addresses | `SSH_ALLOWED_CIDRS` in `infrastructure/.env` (not committed) |
+| The secret | SSM Parameter Store, `/rae-portfolio/<env>/origin-verify-secret` |
+| The Apache rule on the instance | `/etc/apache2/conf-available/rae-origin-verify.conf` (root-only) |
+| Scripts | `wordpress/scripts/origin-secret.sh`, `wordpress/scripts/configure-instance.sh` (step 5) |
+
+**Symptoms this causes, and what they mean**
+
+- `curl http://<instance-ip>/...` returns **403**: expected. Use the
+  CloudFront hostname, or run the request on the instance against `127.0.0.1`.
+- **SSH times out**: your address is not in `SSH_ALLOWED_CIDRS` (it changed,
+  or the variable was missing at the last deploy). Update it and deploy.
+- **Every page returns 403 through CloudFront**: CloudFront and Apache hold
+  different secrets, usually a rotation done halfway. Finish the rotation
+  (deploy, then `configure-instance.sh`) or turn the rule off as above.
+- **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
 ### Media offload (WP Offload Media → S3 → CloudFront)
 

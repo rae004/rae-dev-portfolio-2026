@@ -22,6 +22,20 @@ detached (`systemd-run`) — running it inline deadlocks cloud-init. The CDK
 user-data does this; if a fresh instance sits unprovisioned with Apache
 down, check `cloud-init status` and `/var/log/wordpress-setup.log`.
 
+## 🔒 The instances only answer through CloudFront
+
+Since 2026-12-02 (issue #260) a request sent straight to an instance's IP gets
+**403**, port 443 is closed, and SSH is limited to the addresses in
+`SSH_ALLOWED_CIDRS` (`infrastructure/.env`). Before debugging anything else:
+
+| Symptom | Meaning | Fix |
+|---|---|---|
+| `curl http://<ip>/...` → 403 | Expected | Use `https://api-dev.rae-dev.com` / `https://api.rae-dev.com`, or `curl http://127.0.0.1/...` on the instance. `/health-check.php` still answers by IP. |
+| SSH times out | Your IP is not allowed | Update `SSH_ALLOWED_CIDRS`, then `cdk deploy`. No SSH needed. |
+| Everything → 403 through CloudFront | CloudFront and Apache hold different secrets | On the instance: `sudo a2disconf rae-origin-verify && sudo systemctl restart apache2`, then redo the rollout. |
+
+Full procedure: `AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
+
 ## 🚨 Emergency Commands
 
 ### WordPress Not Loading
@@ -183,9 +197,9 @@ sudo systemctl restart apache2
 
 ## 📞 Emergency Contacts
 
-- **Direct IP Access**: http://44.216.72.226/wp-admin/ (bypasses CloudFront)
+- **Direct IP Access**: no longer possible (403 since 2026-12-02); see "The instances only answer through CloudFront" above
 - **Database Access**: phpMyAdmin at http://44.216.72.226/phpmyadmin/ (if enabled)
-- **SSH Access**: admin@44.216.72.226 (requires private key)
+- **SSH Access**: admin@44.216.72.226 (requires private key, and your IP in `SSH_ALLOWED_CIDRS`)
 
 ## 🔐 Security Notes
 
