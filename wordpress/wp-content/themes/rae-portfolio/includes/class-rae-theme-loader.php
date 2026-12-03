@@ -57,6 +57,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'theme/class-rae-cors-handler.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-upload-privacy.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-rest-content-length.php' );
+		$this->load_file( $includes_path . 'theme/class-rae-user-privacy.php' );
 
 		// Load utilities
 		$this->load_file( $includes_path . 'utilities/class-rae-date-formatter.php' );
@@ -129,6 +130,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_REST_Content_Length' ) ) {
 			new RAE_REST_Content_Length();
+		}
+
+		if ( class_exists( 'RAE_User_Privacy' ) ) {
+			new RAE_User_Privacy();
 		}
 
 		// Post types
