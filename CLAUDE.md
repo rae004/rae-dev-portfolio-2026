@@ -95,6 +95,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 - **Blog Posts**: `/wp/v2/posts`
 - **🔗 Social Links**: `/wp/v2/social-links` (configurable social media links) ✅
 - **🛡️ reCAPTCHA**: `/wp/v2/recaptcha/status`, `/wp/v2/recaptcha/verify` ✅
+- **Anonymous allow-list**: an anonymous request sees only the routes above (`RAE_Public_Surface::PUBLIC_ROUTES` in `includes/theme/class-rae-public-surface.php`); everything else in the REST API, WordPress's own media endpoint included, answers 404 unless signed in. **A new public endpoint must be added to that list**; `php wordpress/scripts/test-public-surface.php` fails if a theme endpoint is missing from it.
 
 ## Critical Technical Decisions
 1. **DaisyUI v4.12.24**: MUST stay on v4.x - v5.x breaks themes
