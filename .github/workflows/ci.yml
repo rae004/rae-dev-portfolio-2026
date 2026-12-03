@@ -147,6 +147,10 @@ jobs:
       - name: User privacy
         run: php wordpress/scripts/test-user-privacy.php
 
+      # Anonymous visitors see only the REST routes the frontend uses.
+      - name: Public surface
+        run: php wordpress/scripts/test-public-surface.php
+
       # Which address a REST request is rate-limited as.
       - name: Client IP
         run: php wordpress/scripts/test-client-ip.php
