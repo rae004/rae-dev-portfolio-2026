@@ -2,6 +2,7 @@ import React, { useMemo } from 'react'
 import { useSoftwareProjects } from '../hooks/useWordPress'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import { sortSoftwareProjectsByReleaseDate } from '../utils/softwareProjectUtils'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const ProjectsPage: React.FC = () => {
   const {
@@ -21,6 +22,8 @@ const ProjectsPage: React.FC = () => {
     () => (softwareProjects ? sortSoftwareProjectsByReleaseDate(softwareProjects, 'desc') : []),
     [softwareProjects]
   )
+
+  useDocumentTitle('Software Projects')
 
   return (
     <div className='container mx-auto px-4 py-8'>

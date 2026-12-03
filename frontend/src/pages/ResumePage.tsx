@@ -4,6 +4,7 @@ import { groupSkillsByCategory, sortSkillsInCategories } from '../utils/skillMat
 import { sortResumeItems } from '../utils/resumeSorting'
 import SkillsGroup from '../components/SkillsGroup'
 import ResumeItemCard from '../components/ResumeItemCard'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const ResumePage: React.FC = () => {
   const {
@@ -31,6 +32,8 @@ const ResumePage: React.FC = () => {
   // skills request as well. Drawing the entries first and adding their skill
   // rows afterwards made every entry grow and pushed the ones below it down.
   const experienceLoading = isLoading || (skillsLoading && !error)
+
+  useDocumentTitle('Resume')
 
   return (
     <div className='container mx-auto px-4 py-8'>

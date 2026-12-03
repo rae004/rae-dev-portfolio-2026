@@ -68,6 +68,11 @@ describe('PhotoCollectionPage', () => {
   })
 
   describe('loading the theme', () => {
+    it('titles the document with the collection once loaded', () => {
+      render(<PhotoCollectionPage />)
+      expect(document.title).toBe('Travel | Rae Dev Portfolio')
+    })
+
     it('looks the theme up by the slug in the URL', () => {
       render(<PhotoCollectionPage />)
 

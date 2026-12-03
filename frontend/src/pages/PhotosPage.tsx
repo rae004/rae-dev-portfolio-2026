@@ -2,6 +2,7 @@ import React from 'react'
 import { usePhotoCollections } from '../hooks/useWordPress'
 import CollectionTile from '../components/photos/CollectionTile'
 import Reveal from '../components/photos/Reveal'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /**
  * Photos landing page: one large cover tile per theme.
@@ -13,6 +14,8 @@ const PhotosPage: React.FC = () => {
   const { data: collections, isLoading, error, refetch } = usePhotoCollections()
 
   const themes = (collections ?? []).filter(collection => collection.photo_count > 0)
+
+  useDocumentTitle('Photos')
 
   return (
     <div className='container mx-auto px-4 py-8'>

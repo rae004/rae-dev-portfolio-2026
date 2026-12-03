@@ -116,4 +116,36 @@ describe('ThemeSwitcher', () => {
     render(<ThemeSwitcher />)
     expect(localStorage.getItem('theme')).toBe('dracula')
   })
+
+  describe('menu open state', () => {
+    it('exposes aria-expanded and toggles from the button', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(button).toHaveAttribute('aria-controls', 'theme-menu')
+      expect(document.getElementById('theme-menu')).toHaveClass('hidden')
+      fireEvent.click(button)
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(document.getElementById('theme-menu')).not.toHaveClass('hidden')
+    })
+
+    it('closes on Escape and returns focus to the button', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      fireEvent.click(button)
+      const option = screen.getByRole('button', { name: 'Switch to Dracula theme' })
+      option.focus()
+      fireEvent.keyDown(option, { key: 'Escape' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(button).toHaveFocus()
+    })
+
+    it('closes on a press outside', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      fireEvent.click(button)
+      fireEvent.pointerDown(document.body)
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+    })
+  })
 })

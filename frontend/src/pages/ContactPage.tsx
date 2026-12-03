@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form'
 import SocialLinks from '../components/SocialLinks'
 import { useReCaptchaForm } from '../hooks/useReCaptchaForm'
 import { config } from '../config/environment'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 interface ContactFormData {
   name: string
@@ -103,6 +104,8 @@ const ContactPage: React.FC = () => {
       }
     },
   })
+
+  useDocumentTitle('Contact')
 
   return (
     <div className='container mx-auto px-4 py-8'>

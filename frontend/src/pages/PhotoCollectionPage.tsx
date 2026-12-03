@@ -5,6 +5,7 @@ import { decodeHtml } from '../utils/decodeHtml'
 import { formatPhotoCount, photoAltText, pickSize } from '../utils/photoUtils'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import PhotoWall from '../components/photos/PhotoWall'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 // Start fetching the next page this far before the end of the wall reaches
 // the viewport, so it has usually arrived by the time the visitor gets there.
@@ -82,6 +83,7 @@ const PhotoCollectionPage: React.FC = () => {
       alt: photoAltText(photo, title, index + 1, total),
     }))
   }, [photos, title, total])
+  useDocumentTitle(title)
 
   if (collectionLoading) {
     return (

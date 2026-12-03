@@ -9,6 +9,7 @@ import {
 import SkillsGroup from '../components/SkillsGroup'
 import ProjectPagination from '../components/ProjectPagination'
 import { decodeHtml } from '../utils/decodeHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const ResumeDetailPage: React.FC = () => {
   const { resumeId } = useParams({ from: '/resume/$resumeId' })
@@ -22,6 +23,7 @@ const ResumeDetailPage: React.FC = () => {
 
   // Get all skills for content-based matching fallback
   const { data: allSkills } = useSkills({ per_page: 100 })
+  useDocumentTitle(resumeItem ? decodeHtml(resumeItem.title.rendered) : undefined)
 
   if (resumeLoading) {
     return (
