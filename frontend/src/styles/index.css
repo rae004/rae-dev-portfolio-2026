@@ -38,3 +38,28 @@
 .btn {
   --btn-focus-scale: 1;
 }
+
+/*
+ * Badges that hold text of unknown length (skill names, technologies). DaisyUI
+ * gives .badge a fixed height and lets the text wrap, so a long name on a
+ * narrow screen spilled out of the pill. This class makes the height a minimum
+ * instead (one-line pills keep their usual size), lets a longer name wrap
+ * inside a taller pill, and breaks a single over-long word at the pill edge so
+ * it can never push the page wider than the screen.
+ */
+.badge-grow {
+  height: auto;
+  min-height: 1.25rem;
+  max-width: 100%;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.badge-grow.badge-sm {
+  min-height: 1rem;
+}
+.badge-grow.badge-lg {
+  min-height: 1.5rem;
+}
