@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import PhotoCollectionPage from '../../pages/PhotoCollectionPage'
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router'
 
+// Loaded on demand; index.html preloads the file when the visitor lands here
+// (see src/config/routePreload.ts).
 export const Route = createFileRoute('/photos/$collectionSlug')({
-  component: PhotoCollectionPage,
+  component: lazyRouteComponent(() => import('../../pages/PhotoCollectionPage')),
 })
