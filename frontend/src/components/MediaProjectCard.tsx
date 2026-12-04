@@ -9,6 +9,11 @@ import {
 } from '../utils/skillMatching'
 import SkillPill from './SkillPill'
 import { decodeHtml } from '../utils/decodeHtml'
+import {
+  getMediaProjectDate,
+  formatMediaProjectDate,
+  parseCalendarDate,
+} from '../utils/mediaProjectUtils'
 
 interface MediaProjectCardProps {
   project: MediaProject
@@ -33,17 +38,6 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
   const projectSkills = getMediaProjectSkills(project, allSkills)
   const skillsPreview = getSkillPreview(projectSkills, maxSkillsPreview)
   const remainingCount = getRemainingSkillsCount(projectSkills, maxSkillsPreview)
-
-  // Helper function to get release date for display
-  const getReleaseDate = (): string | null => {
-    if (isMusicProject(project)) {
-      return project.music_release_date || null
-    }
-    if (isAudioPostProject(project)) {
-      return project.audio_release_date || null
-    }
-    return null
-  }
 
   // Helper function to get project type badge
   const getProjectTypeBadge = () => {
@@ -146,7 +140,8 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
     </div>
   )
 
-  const releaseDate = getReleaseDate()
+  const displayDate = getMediaProjectDate(project)
+  const displayMonth = formatMediaProjectDate(project, 'short')
 
   return (
     <div
@@ -171,22 +166,15 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
             </h3>
             <div className='flex items-center gap-2'>
               {getProjectTypeBadge()}
-              {releaseDate && (
-                <div className='badge badge-outline badge-sm'>
-                  {new Date(releaseDate).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                  })}
-                </div>
-              )}
+              {displayMonth && <div className='badge badge-outline badge-sm'>{displayMonth}</div>}
             </div>
           </div>
 
-          {releaseDate && (
+          {displayDate && (
             <div
               className={`text-base-content/80 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
             >
-              {new Date(releaseDate).getFullYear()}
+              {parseCalendarDate(displayDate).getFullYear()}
             </div>
           )}
         </div>

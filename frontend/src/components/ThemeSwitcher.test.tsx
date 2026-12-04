@@ -32,6 +32,15 @@ describe('ThemeSwitcher', () => {
     })
   })
 
+  it('hides the decorative trigger icon from assistive technology', () => {
+    render(<ThemeSwitcher />)
+    const trigger = screen.getByRole('button', { name: 'Change theme' })
+    trigger.querySelectorAll('svg').forEach(icon => {
+      expect(icon).toHaveAttribute('aria-hidden', 'true')
+    })
+    expect(trigger.querySelector('svg')).not.toBeNull()
+  })
+
   it('renders the three category labels (Dark / Color / Light)', () => {
     render(<ThemeSwitcher />)
     expect(screen.getByText('Dark:')).toBeInTheDocument()

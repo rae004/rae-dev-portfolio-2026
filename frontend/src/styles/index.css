@@ -63,3 +63,14 @@
 .badge-grow.badge-lg {
   min-height: 1.5rem;
 }
+
+/*
+ * Breadcrumb links are 20px tall by default, under the 24px minimum target
+ * size (WCAG 2.5.8). Giving them a 24px minimum height keeps the text where it
+ * was: the list items already centre their content.
+ */
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}

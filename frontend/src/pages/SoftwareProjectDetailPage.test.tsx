@@ -109,9 +109,9 @@ describe('SoftwareProjectDetailPage', () => {
 
     render(<SoftwareProjectDetailPage />)
 
-    // The header button and the detailed card below it both link to the demo.
+    // Exactly one demo link: the header button.
     const demoLinks = screen.getAllByRole('link', { name: /live demo/i })
-    expect(demoLinks.length).toBeGreaterThan(0)
+    expect(demoLinks).toHaveLength(1)
     demoLinks.forEach(demo => {
       expect(demo).toHaveAttribute('href', 'https://demo.example.com')
       expect(demo).toHaveAttribute('target', '_blank')

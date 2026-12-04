@@ -12,6 +12,7 @@ import MediaProjectGallery from '../components/MediaProjectGallery'
 import ProjectPagination from '../components/ProjectPagination'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
+import { formatMediaProjectDate, sortMediaProjectsForList } from '../utils/mediaProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const MediaDetailPage: React.FC = () => {
@@ -71,13 +72,9 @@ const MediaDetailPage: React.FC = () => {
     )
   }
 
-  // Sort all projects by date for navigation
+  // Same order as the list on /media, so Previous / Next match what the visitor browsed
   const allProjects = allProjectsData?.all || []
-  const sortedProjects = allProjects.slice().sort((a, b) => {
-    const aDate = new Date(a.date)
-    const bDate = new Date(b.date)
-    return bDate.getTime() - aDate.getTime() // Newest first
-  })
+  const sortedProjects = sortMediaProjectsForList(allProjects)
 
   // Find previous and next projects
   const currentIndex = sortedProjects.findIndex(item => item.id === mediaProject.id)
@@ -127,13 +124,8 @@ const MediaDetailPage: React.FC = () => {
                 >
                   {isMusicProject(mediaProject) ? 'Music Project' : 'Audio Post Production'}
                 </div>
-                {mediaProject.date && (
-                  <div className='badge badge-outline'>
-                    {new Date(mediaProject.date).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                    })}
-                  </div>
+                {formatMediaProjectDate(mediaProject) && (
+                  <div className='badge badge-outline'>{formatMediaProjectDate(mediaProject)}</div>
                 )}
               </div>
             </div>
@@ -255,23 +247,6 @@ const MediaDetailPage: React.FC = () => {
                       More Audio Post Projects
                     </Link>
                   )}
-
-                  <button className='btn btn-outline btn-neutral btn-block' disabled>
-                    <svg
-                      className='w-4 h-4 mr-2'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z'
-                      />
-                    </svg>
-                    Share Project
-                  </button>
                 </div>
               </div>
             </div>
@@ -311,10 +286,7 @@ const MediaDetailPage: React.FC = () => {
                               {decodeHtml(project.title.rendered)}
                             </h4>
                             <p className='text-xs text-base-content/80 mt-1'>
-                              {new Date(project.date).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'short',
-                              })}
+                              {formatMediaProjectDate(project, 'short')}
                             </p>
                           </Link>
                         </div>
