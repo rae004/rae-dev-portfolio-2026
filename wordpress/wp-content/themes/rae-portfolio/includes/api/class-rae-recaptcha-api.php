@@ -190,6 +190,21 @@ class RAE_ReCaptcha_API extends RAE_API_Base {
 				);
 			}
 
+			// The token must have been minted for this action on one of our hosts.
+			$allowed_hosts = (array) apply_filters( 'rae_recaptcha_allowed_hostnames', RAE_ReCaptcha_Checks::DEFAULT_HOSTNAMES );
+			if ( ! RAE_ReCaptcha_Checks::response_matches( $verification_result, $action, $allowed_hosts ) ) {
+				$this->log_verification_attempt( $token, 0, false, $action );
+
+				return new WP_REST_Response(
+					array(
+						'success' => false,
+						'error'   => 'verification_failed',
+						'message' => 'reCAPTCHA verification failed.',
+					),
+					400
+				);
+			}
+
 			$score     = floatval( $verification_result['score'] );
 			$threshold = RAE_ReCaptcha_Options::get_threshold();
 

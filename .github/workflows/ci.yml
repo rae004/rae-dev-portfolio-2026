@@ -155,6 +155,18 @@ jobs:
       - name: Client IP
         run: php wordpress/scripts/test-client-ip.php
 
+      # Action and hostname Google reports for a reCAPTCHA token.
+      - name: reCAPTCHA checks
+        run: php wordpress/scripts/test-recaptcha-checks.php
+
+      # Which origins the REST API sends CORS headers to.
+      - name: CORS origins
+        run: php wordpress/scripts/test-cors-origin.php
+
+      # Bounds on per_page, page, orderby and order.
+      - name: List parameters
+        run: php wordpress/scripts/test-api-params.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:
