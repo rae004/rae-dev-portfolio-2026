@@ -600,6 +600,26 @@ site, turntable and contact form included.
 Check with `curl -sI https://dev.rae-dev.com/`. Changing the policy needs a
 `cdk deploy`.
 
+### App routes and the 404 status
+
+The site is a single-page app, so S3 has no object at `/resume`. Two pieces make real pages answer 200 and everything else 404:
+
+- A CloudFront Function (viewer request, `cloudfront-js-2.0`) on the **frontend** distribution's default behaviour rewrites the URL of a known page to `/index.html`. Matching is case-insensitive, ignores one trailing slash, and a parameter segment (`/resume/133`) is one segment that contains no dot, so `/resume/133/extra` and `/resume/x.js` do not match. Anything unmatched, including real files such as `/assets/...` and `/robots.txt`, is passed through unchanged.
+- The distribution's 403 and 404 error responses (S3 answers 403 for a missing object) return `/index.html` with status **404**, kept for 60 seconds. The router then shows the "Page not found" page.
+
+The page list is one array, `APP_ROUTE_PATTERNS` in `infrastructure/lib/app-routes.ts`; the function code is generated from it. `infrastructure/test/app-routes.test.ts` reads `frontend/src/routes` and fails if a page is missing from the list (or the list has a page the app no longer has).
+
+**Adding a page:** add its path to `APP_ROUTE_PATTERNS` (`*` for a route parameter), then `cdk deploy` dev and prod. Until the deploy, a direct visit or refresh of the new page returns 404 (the app still renders it, because the 404 body is the app shell). An item id that does not exist (`/media/999999`) still returns 200; the page itself adds `noindex`.
+
+Verify after a deploy (status codes only):
+
+```bash
+for p in / /resume /resume/133 /photos /nope /resume/133/extra /assets/missing.js; do
+  printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://dev.rae-dev.com$p"
+done
+# expected: 200 200 200 200 404 404 404
+```
+
 ### REST API behaviour (compression and a 3-minute cache)
 
 The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
