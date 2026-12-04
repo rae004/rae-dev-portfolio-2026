@@ -1,0 +1,278 @@
+{
+  "studio-years": {
+    "id": 408,
+    "slug": "studio-years",
+    "title": {
+      "rendered": "Studio Years"
+    },
+    "order": 1,
+    "photo_count": 4,
+    "cover": {
+      "id": 242,
+      "url": "/__a11y/img/723x960.svg",
+      "width": 723,
+      "height": 960,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/226x300.svg",
+          "width": 226,
+          "height": 300
+        },
+        {
+          "url": "/__a11y/img/362x480.svg",
+          "width": 362,
+          "height": 480
+        },
+        {
+          "url": "/__a11y/img/723x960.svg",
+          "width": 723,
+          "height": 960
+        }
+      ]
+    },
+    "first_page": {
+      "collection_id": 408,
+      "page": 1,
+      "per_page": 40,
+      "total": 4,
+      "total_pages": 1,
+      "photos": [
+        {
+          "id": 654,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        },
+        {
+          "id": 655,
+          "url": "/__a11y/img/453x604.svg",
+          "width": 453,
+          "height": 604,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/225x300.svg",
+              "width": 225,
+              "height": 300
+            },
+            {
+              "url": "/__a11y/img/360x480.svg",
+              "width": 360,
+              "height": 480
+            },
+            {
+              "url": "/__a11y/img/453x604.svg",
+              "width": 453,
+              "height": 604
+            }
+          ]
+        },
+        {
+          "id": 240,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        },
+        {
+          "id": 656,
+          "url": "/__a11y/img/453x604.svg",
+          "width": 453,
+          "height": 604,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/225x300.svg",
+              "width": 225,
+              "height": 300
+            },
+            {
+              "url": "/__a11y/img/360x480.svg",
+              "width": 360,
+              "height": 480
+            },
+            {
+              "url": "/__a11y/img/453x604.svg",
+              "width": 453,
+              "height": 604
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "california": {
+    "id": 479,
+    "slug": "california",
+    "title": {
+      "rendered": "California"
+    },
+    "order": 2,
+    "photo_count": 4,
+    "cover": {
+      "id": 409,
+      "url": "/__a11y/img/604x453.svg",
+      "width": 604,
+      "height": 453,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/300x225.svg",
+          "width": 300,
+          "height": 225
+        },
+        {
+          "url": "/__a11y/img/480x360.svg",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453
+        }
+      ]
+    },
+    "first_page": {
+      "collection_id": 479,
+      "page": 1,
+      "per_page": 40,
+      "total": 4,
+      "total_pages": 1,
+      "photos": [
+        {
+          "id": 409,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        },
+        {
+          "id": 410,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        },
+        {
+          "id": 411,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        },
+        {
+          "id": 412,
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453,
+          "alt": "",
+          "sizes": [
+            {
+              "url": "/__a11y/img/300x225.svg",
+              "width": 300,
+              "height": 225
+            },
+            {
+              "url": "/__a11y/img/480x360.svg",
+              "width": 480,
+              "height": 360
+            },
+            {
+              "url": "/__a11y/img/604x453.svg",
+              "width": 604,
+              "height": 453
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

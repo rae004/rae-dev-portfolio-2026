@@ -1,0 +1,68 @@
+[
+  {
+    "id": 408,
+    "slug": "studio-years",
+    "title": {
+      "rendered": "Studio Years"
+    },
+    "order": 1,
+    "photo_count": 4,
+    "cover": {
+      "id": 242,
+      "url": "/__a11y/img/723x960.svg",
+      "width": 723,
+      "height": 960,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/226x300.svg",
+          "width": 226,
+          "height": 300
+        },
+        {
+          "url": "/__a11y/img/362x480.svg",
+          "width": 362,
+          "height": 480
+        },
+        {
+          "url": "/__a11y/img/723x960.svg",
+          "width": 723,
+          "height": 960
+        }
+      ]
+    }
+  },
+  {
+    "id": 479,
+    "slug": "california",
+    "title": {
+      "rendered": "California"
+    },
+    "order": 2,
+    "photo_count": 4,
+    "cover": {
+      "id": 409,
+      "url": "/__a11y/img/604x453.svg",
+      "width": 604,
+      "height": 453,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/300x225.svg",
+          "width": 300,
+          "height": 225
+        },
+        {
+          "url": "/__a11y/img/480x360.svg",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453
+        }
+      ]
+    }
+  }
+]

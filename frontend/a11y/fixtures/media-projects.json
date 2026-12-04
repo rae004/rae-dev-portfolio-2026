@@ -1,0 +1,360 @@
+[
+  {
+    "id": 156,
+    "date": "2026-09-27 23:44:10",
+    "slug": "traveling-light-volatile-baby",
+    "type": "media-project",
+    "title": {
+      "rendered": "Traveling Light"
+    },
+    "content": {
+      "rendered": "<p><strong>Role:</strong> Engineer, Digital Editing</p>\n<p>Album <em>Traveling Light</em> by Volatile Baby, released in 2006. A mix of traditional female vocal group styling with a sound reminiscent of The Carter Family, The Roches, and Gram Parsons.</p>\n<p>In the words of veteran producer Don Dixon, &#8220;Volatile Baby sounds like The Carter Family &amp; The Roches decided to team up and record a bunch of newly discovered Graham Parsons songs.&#8221;Guest musicians include Carlene Carter, daughter of June Carter Cash, Jim Brock, former drummer for Kathy Mattea, Don Dixon and Wayne Jernigan. Don Dixon (REM) produced their first full length CD and describes the band best: &#8220;Volatile Baby builds on the grand tradition of female vocal groups while adding their own ingenuity, spirit, instrumental prowess, and joy. Their inimitable chemistry shines through their songs live and in the studio.&#8221;</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Role: Engineer, Digital Editing Album Traveling Light by Volatile Baby, released in 2006. A mix of traditional female vocal group styling with a sound reminiscent of The Carter Family, The Roches, and Gram Parsons. In the words of veteran producer Don Dixon, &#8220;Volatile Baby sounds like The Carter Family &amp; The Roches decided to team [&hellip;]",
+      "protected": false
+    },
+    "featured_image_url": "/__a11y/img/640x360.svg",
+    "project_type": "Music",
+    "gallery": [
+      {
+        "id": 208,
+        "url": "/__a11y/img/604x453.svg",
+        "thumbnail_url": "/__a11y/img/640x360.svg",
+        "alt": "",
+        "caption": "",
+        "width": 604,
+        "height": 453
+      },
+      {
+        "id": 186,
+        "url": "/__a11y/img/604x453.svg",
+        "thumbnail_url": "/__a11y/img/640x360.svg",
+        "alt": "",
+        "caption": "",
+        "width": 604,
+        "height": 453
+      }
+    ],
+    "music_artist_name": "Volatile Baby",
+    "music_genre": "Folk, World, and Country Style",
+    "music_record_label": "Silver Meteor Records",
+    "music_release_date": "2006-01-05",
+    "music_album_title": "Traveling Light",
+    "music_role": "Engineer, Digital Editing",
+    "music_credits": [],
+    "music_equipment_used": [],
+    "music_studios": [],
+    "music_collaborators": [
+      "Carlene Carter, Jim Brock, Don Dixon, and Wayne Jernigan."
+    ],
+    "music_online_links": [
+      {
+        "platform": "Spotify",
+        "url": "https://open.spotify.com/album/5h7MaF3Koj1qcOMENSp6Y1",
+        "type": "audio"
+      },
+      {
+        "platform": "Amazon Music",
+        "url": "https://www.amazon.com/dp/B0012DRHIC?lv=shuf&channelId=500&plpRedirect=mhFallback",
+        "type": "audio"
+      }
+    ],
+    "related_skills": [
+      {
+        "id": 116,
+        "date": "2026-09-27 23:44:09",
+        "slug": "audio-engineering",
+        "type": "skill",
+        "title": {
+          "rendered": "Audio Engineering"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Audio Engineering",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 119,
+        "date": "2026-09-27 23:44:09",
+        "slug": "digital-editing",
+        "type": "skill",
+        "title": {
+          "rendered": "Digital Editing"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Digital Editing",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 115,
+        "date": "2026-09-27 23:44:09",
+        "slug": "pro-tools",
+        "type": "skill",
+        "title": {
+          "rendered": "Pro Tools"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Pro Tools",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 118,
+        "date": "2026-09-27 23:44:09",
+        "slug": "recording",
+        "type": "skill",
+        "title": {
+          "rendered": "Recording"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Recording",
+        "skills_weight": 0,
+        "skills_info_url": null
+      }
+    ]
+  },
+  {
+    "id": 9001,
+    "date": "2024-03-01T10:00:00",
+    "date_gmt": "2024-03-01T10:00:00",
+    "guid": {
+      "rendered": "https://example.test/?p=9001"
+    },
+    "modified": "2024-03-01T10:00:00",
+    "modified_gmt": "2024-03-01T10:00:00",
+    "slug": "sample-album",
+    "status": "publish",
+    "type": "media-project",
+    "link": "https://example.test/media-projects/sample-album/",
+    "title": {
+      "rendered": "Sample Album"
+    },
+    "content": {
+      "rendered": "<p>Sample description for the accessibility scan.</p>",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "<p>Sample excerpt.</p>",
+      "protected": false
+    },
+    "featured_media": 0,
+    "template": "",
+    "meta": [],
+    "featured_image_url": "/__a11y/img/640x360.svg",
+    "related_skills": [],
+    "gallery": [
+      {
+        "id": 9101,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Studio photo 1",
+        "caption": "Studio photo 1",
+        "width": 1200,
+        "height": 800
+      },
+      {
+        "id": 9102,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Studio photo 2",
+        "caption": "Studio photo 2",
+        "width": 1200,
+        "height": 800
+      }
+    ],
+    "project_type": "Music",
+    "music_artist_name": "The Sample Band",
+    "music_album_names": [
+      "Sample Album"
+    ],
+    "music_songs_list": [
+      "Opening Track",
+      "Second Song",
+      "Closing Track"
+    ],
+    "music_release_date": "2019-05-17",
+    "music_artist_website": "https://band.example.test/",
+    "music_online_links": [
+      {
+        "platform": "Spotify",
+        "url": "https://spotify.example.test/album",
+        "type": "audio"
+      },
+      {
+        "platform": "Apple Music",
+        "url": "https://music.example.test/album",
+        "type": "audio"
+      },
+      {
+        "platform": "YouTube",
+        "url": "https://video.example.test/watch",
+        "type": "video"
+      }
+    ],
+    "music_genre": "Indie Rock",
+    "music_record_label": "Sample Records",
+    "music_duration": "42:10",
+    "music_studio": "Sample Sound Studios",
+    "music_producer": "Alex Producer",
+    "music_collaborators": [
+      "Jamie Drums",
+      "Sam Bass",
+      "Riley Keys"
+    ]
+  },
+  {
+    "id": 9002,
+    "date": "2024-03-01T10:00:00",
+    "date_gmt": "2024-03-01T10:00:00",
+    "guid": {
+      "rendered": "https://example.test/?p=9002"
+    },
+    "modified": "2024-03-01T10:00:00",
+    "modified_gmt": "2024-03-01T10:00:00",
+    "slug": "sample-feature-film",
+    "status": "publish",
+    "type": "media-project",
+    "link": "https://example.test/media-projects/sample-feature-film/",
+    "title": {
+      "rendered": "Sample Feature Film"
+    },
+    "content": {
+      "rendered": "<p>Sample description for the accessibility scan.</p>",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "<p>Sample excerpt.</p>",
+      "protected": false
+    },
+    "featured_media": 0,
+    "template": "",
+    "meta": [],
+    "featured_image_url": "/__a11y/img/640x360.svg",
+    "related_skills": [],
+    "gallery": [
+      {
+        "id": 9101,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Studio photo 1",
+        "caption": "Studio photo 1",
+        "width": 1200,
+        "height": 800
+      },
+      {
+        "id": 9102,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Studio photo 2",
+        "caption": "Studio photo 2",
+        "width": 1200,
+        "height": 800
+      }
+    ],
+    "project_type": "Audio_Post_Production",
+    "audio_project_name": "Sample Feature Film",
+    "audio_director": "Casey Director",
+    "audio_writers": [
+      "Morgan Writer",
+      "Taylor Scribe"
+    ],
+    "audio_producers": [
+      "Jordan Producer"
+    ],
+    "audio_actors": [
+      "Avery Actor",
+      "Quinn Player"
+    ],
+    "audio_studios": [
+      "Sample Post Studios",
+      "Example Sound Works"
+    ],
+    "audio_genre": "Drama",
+    "audio_release_date": "2021-09-10",
+    "audio_project_type": "Feature Film",
+    "audio_duration": "1h 48m",
+    "audio_language": "English",
+    "audio_engineer": "Robin Engineer",
+    "audio_sound_designer": "Drew Designer",
+    "audio_awards": "Best Sound, Sample Film Festival",
+    "audio_distribution": "Theatrical and streaming"
+  },
+  {
+    "id": 9003,
+    "date": "2024-03-01T10:00:00",
+    "date_gmt": "2024-03-01T10:00:00",
+    "guid": {
+      "rendered": "https://example.test/?p=9003"
+    },
+    "modified": "2024-03-01T10:00:00",
+    "modified_gmt": "2024-03-01T10:00:00",
+    "slug": "sample-short",
+    "status": "publish",
+    "type": "media-project",
+    "link": "https://example.test/media-projects/sample-short/",
+    "title": {
+      "rendered": "Sample Short"
+    },
+    "content": {
+      "rendered": "<p>Sample description for the accessibility scan.</p>",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "<p>Sample excerpt.</p>",
+      "protected": false
+    },
+    "featured_media": 0,
+    "template": "",
+    "meta": [],
+    "featured_image_url": "/__a11y/img/640x360.svg",
+    "related_skills": [],
+    "gallery": [],
+    "project_type": "Audio_Post_Production",
+    "audio_project_name": "Sample Short",
+    "audio_director": "Casey Director",
+    "audio_studios": [
+      "Sample Post Studios"
+    ],
+    "audio_genre": "Comedy",
+    "audio_release_date": "2022-02-01"
+  }
+]

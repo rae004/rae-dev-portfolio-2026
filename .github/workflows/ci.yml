@@ -100,6 +100,38 @@ jobs:
           flags: frontend
           fail_ci_if_error: false
 
+  # axe-core on every page type and theme, against recorded API fixtures (no
+  # live API, no external requests). Fails on any violation. Uses the Chrome
+  # that ships on the runner image. See frontend/README.md.
+  frontend-a11y:
+    name: Accessibility scan (axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Scan with axe-core
+        working-directory: ./frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: pnpm test:a11y
+
   wordpress-phpcs:
     name: WordPress PHPCS
     runs-on: ubuntu-latest

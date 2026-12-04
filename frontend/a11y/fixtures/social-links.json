@@ -1,0 +1,32 @@
+{
+  "social_links": [
+    {
+      "id": "a",
+      "label": "LinkedIn",
+      "url": "https://linkedin.example.test/in/sample",
+      "platform": "linkedin",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "b",
+      "label": "GitHub",
+      "url": "https://github.example.test/sample",
+      "platform": "github",
+      "order": 2,
+      "enabled": true
+    },
+    {
+      "id": "c",
+      "label": "Email",
+      "url": "mailto:hello@example.test",
+      "platform": "email",
+      "order": 3,
+      "enabled": true
+    }
+  ],
+  "total": 3,
+  "max_allowed": 9,
+  "enabled_only": true,
+  "limit_applied": 9
+}
