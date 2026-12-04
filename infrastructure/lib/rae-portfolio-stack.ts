@@ -16,6 +16,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as apigwv2int from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { Construct } from 'constructs';
+import { buildRewriteFunctionCode } from './app-routes';
 
 export interface RaePortfolioStackProps extends cdk.StackProps {
   envName: string;
@@ -120,6 +121,15 @@ export class RaePortfolioStack extends cdk.Stack {
       },
     });
 
+    // Rewrites the URLs of real app pages to /index.html so they answer 200;
+    // anything else reaches S3 as a missing object and gets the 404 below.
+    // The page list lives in lib/app-routes.ts.
+    const appRouteFunction = new cloudfront.Function(this, 'AppRouteFunction', {
+      comment: `Rewrite app routes to /index.html (${envName})`,
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(buildRewriteFunctionCode()),
+    });
+
     const frontendDistribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(websiteBucket), // Modern OAC approach
@@ -130,6 +140,10 @@ export class RaePortfolioStack extends cdk.Stack {
         cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD,
         compress: true,
         responseHeadersPolicy: frontendSecurityHeadersPolicy,
+        functionAssociations: [{
+          function: appRouteFunction,
+          eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+        }],
       },
       // Prod also answers on www.: the stack creates that CNAME, and
       // CloudFront 403s any hostname not listed here.
@@ -142,14 +156,14 @@ export class RaePortfolioStack extends cdk.Stack {
       defaultRootObject: 'index.html',
       errorResponses: [{
         httpStatus: 404,
-        responseHttpStatus: 200,
+        responseHttpStatus: 404,
         responsePagePath: '/index.html',
-        ttl: cdk.Duration.minutes(5),
+        ttl: cdk.Duration.seconds(60),
       }, {
         httpStatus: 403,
-        responseHttpStatus: 200,
+        responseHttpStatus: 404,
         responsePagePath: '/index.html',
-        ttl: cdk.Duration.minutes(5),
+        ttl: cdk.Duration.seconds(60),
       }],
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // US, Canada, Europe
       enabled: true,

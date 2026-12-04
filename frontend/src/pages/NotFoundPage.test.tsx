@@ -33,4 +33,14 @@ describe('NotFoundPage', () => {
 
     expect(screen.queryByRole('link', { name: 'Photos' })).not.toBeInTheDocument()
   })
+
+  it('sets the page title and asks search engines not to index it', () => {
+    const { unmount } = render(<NotFoundPage />)
+
+    expect(document.title).toBe('Page not found | Rae Dev Portfolio')
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+
+    unmount()
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
+  })
 })

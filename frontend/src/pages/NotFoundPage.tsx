@@ -1,12 +1,17 @@
 import React from 'react'
 import { Link } from '@tanstack/react-router'
 import { FEATURES } from '../config/features'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 /**
  * Shown for any URL that matches no route. It renders inside the root layout,
  * so the navigation bar stays above it.
  */
 const NotFoundPage: React.FC = () => {
+  useDocumentTitle('Page not found')
+  useNoIndex()
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-4xl mx-auto'>

@@ -204,6 +204,50 @@ describe('RaePortfolioStack (dev with cert)', () => {
     });
   });
 
+  describe('frontend app routes and the 404 status (lib/app-routes.ts)', () => {
+    const frontendDistribution = () =>
+      (Object.values(template.findResources('AWS::CloudFront::Distribution')) as WordPressDistribution[]).find(
+        d => d.Properties.DistributionConfig.Comment?.startsWith('Frontend')
+      )!;
+
+    test('a viewer-request CloudFront Function (js-2.0) holds the route rewrite', () => {
+      template.resourceCountIs('AWS::CloudFront::Function', 1);
+      template.hasResourceProperties('AWS::CloudFront::Function', {
+        FunctionConfig: { Runtime: 'cloudfront-js-2.0' },
+        FunctionCode: Match.stringLikeRegexp("request\\.uri = '/index\\.html'"),
+      });
+    });
+
+    test('it is attached to the frontend default behaviour only, as the one viewer-request function', () => {
+      const config = frontendDistribution().Properties.DistributionConfig as unknown as {
+        DefaultCacheBehavior: { FunctionAssociations?: Array<{ EventType: string }> };
+        CacheBehaviors?: Array<{ FunctionAssociations?: unknown }>;
+      };
+      expect(config.DefaultCacheBehavior.FunctionAssociations).toEqual([
+        { EventType: 'viewer-request', FunctionARN: expect.anything() },
+      ]);
+      expect((config.CacheBehaviors ?? []).some(b => b.FunctionAssociations)).toBe(false);
+      // The WordPress distribution must not get it.
+      const wordpress = (
+        Object.values(template.findResources('AWS::CloudFront::Distribution')) as WordPressDistribution[]
+      ).find(d => d.Properties.DistributionConfig.Comment?.startsWith('WordPress'))!;
+      expect(JSON.stringify(wordpress)).not.toContain('FunctionAssociations');
+    });
+
+    test('unmatched URLs get the app shell with status 404 (S3 403 and 404), kept 60 s', () => {
+      const responses = frontendDistribution().Properties.DistributionConfig.CustomErrorResponses!;
+      expect(responses).toHaveLength(2);
+      for (const code of [403, 404]) {
+        expect(responses).toContainEqual({
+          ErrorCode: code,
+          ResponseCode: 404,
+          ResponsePagePath: '/index.html',
+          ErrorCachingMinTTL: 60,
+        });
+      }
+    });
+  });
+
   describe('public REST API behaviour at `/` (documentation/api_caching_plan.md)', () => {
     const api = () => apiBehavior(template);
 

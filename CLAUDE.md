@@ -185,6 +185,9 @@ curl -I https://dev.rae-dev.com
 - The same script also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
 - Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
 
+### App routes and the 404 status (frontend distribution)
+- A CloudFront Function rewrites known page URLs to `/index.html` (200); the 403/404 error responses return the app shell with status **404**. The page list is `APP_ROUTE_PATTERNS` in `infrastructure/lib/app-routes.ts`. **Adding a page means adding it there and running `cdk deploy`**; `infrastructure/test/app-routes.test.ts` fails when the list and `frontend/src/routes` disagree. See `documentation/AWS_DEPLOYMENT_GUIDE.md` → "App routes and the 404 status".
+
 ### REST API through CloudFront (compression and a 3-minute cache)
 - The frontend calls WordPress at `/?rest_route=...`. On the WordPress distribution that is the behaviour for path `/`; wp-admin, `/wp-json/` and `/wp-content/` use other behaviours.
 - **Compressed and cached for 3 minutes**: cache policy `rae-portfolio-wp-api-<env>` has TTLs of 0/180/180 s with gzip and Brotli on. Only GET/HEAD are cached; a 404 is kept 10 s. CloudFront only compresses a response that has `Content-Length`, which the theme sends (`RAE_REST_Content_Length`).

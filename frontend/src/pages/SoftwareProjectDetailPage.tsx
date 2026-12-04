@@ -12,6 +12,7 @@ import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 const SoftwareProjectDetailPage: React.FC = () => {
   const { projectId } = useParams({ from: '/projects/$projectId' })
@@ -31,6 +32,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
     order: 'desc',
   })
   useDocumentTitle(softwareProject ? decodeHtml(softwareProject.title.rendered) : undefined)
+  useNoIndex(!projectLoading && (!!projectError || !softwareProject))
 
   if (projectLoading) {
     return (
