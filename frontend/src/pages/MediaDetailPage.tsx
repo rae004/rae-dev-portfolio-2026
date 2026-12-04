@@ -282,9 +282,9 @@ const MediaDetailPage: React.FC = () => {
                             params={{ mediaId: project.id.toString() }}
                             className='block hover:bg-base-200/50 rounded p-2 transition-colors'
                           >
-                            <h4 className='font-medium text-sm link link-hover'>
+                            <h3 className='font-medium text-sm link link-hover'>
                               {decodeHtml(project.title.rendered)}
-                            </h4>
+                            </h3>
                             <p className='text-xs text-base-content/80 mt-1'>
                               {formatMediaProjectDate(project, 'short')}
                             </p>

@@ -35,9 +35,7 @@ const ProjectPagination = ({
         className={`${sideButtonClasses} ${direction === 'previous' ? 'order-1' : 'order-2'} md:order-none`}
         title={title}
       >
-        <span className='text-xs opacity-70'>
-          {direction === 'previous' ? '← Previous' : 'Next →'}
-        </span>
+        <span className='text-xs'>{direction === 'previous' ? '← Previous' : 'Next →'}</span>
         <span className='min-w-0 max-w-full break-words md:truncate'>{title}</span>
       </Link>
     )

@@ -75,12 +75,12 @@ describe('MediaProjectMetadata', () => {
     it('lists albums, songs and collaborators', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
 
-      expect(screen.getByRole('heading', { name: 'Albums' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Albums' })).toBeInTheDocument()
       expect(screen.getByText('First Light')).toBeInTheDocument()
       expect(screen.getByText('Second Wind')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Songs' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Songs' })).toBeInTheDocument()
       expect(screen.getByText('Opening Track')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Collaborators' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Collaborators' })).toBeInTheDocument()
       expect(screen.getByText('Sam Strings')).toBeInTheDocument()
     })
 
@@ -145,13 +145,13 @@ describe('MediaProjectMetadata', () => {
     it('lists the team under writers, producers, cast and studios', () => {
       render(<MediaProjectMetadata project={fullAudioPost} />)
 
-      expect(screen.getByRole('heading', { name: 'Writers' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Writers' })).toBeInTheDocument()
       expect(screen.getByText('Will Writer')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
       expect(screen.getByText('Polly Producer')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Cast' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Cast' })).toBeInTheDocument()
       expect(screen.getByText('Alex Actor')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Studios' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Studios' })).toBeInTheDocument()
       expect(screen.getByText('Foley House')).toBeInTheDocument()
     })
 

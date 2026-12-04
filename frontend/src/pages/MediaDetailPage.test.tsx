@@ -166,6 +166,7 @@ describe('MediaDetailPage', () => {
 
     const related = screen.getByRole('heading', { name: 'Related Projects' }).closest('.card-body')
     expect(related).toHaveTextContent('Newer Album')
+    expect(screen.getByRole('heading', { level: 3, name: 'Newer Album' })).toBeInTheDocument()
     expect(related).not.toHaveTextContent('Older Film')
     expect(related).not.toHaveTextContent('Middle Album')
   })

@@ -216,7 +216,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {musicProject.music_album_names && musicProject.music_album_names.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Albums</h4>
+          <h3 className='font-semibold mb-2'>Albums</h3>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_album_names.map((album, index) => (
               <span key={index} className='badge badge-grow badge-primary'>
@@ -229,7 +229,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {musicProject.music_songs_list && musicProject.music_songs_list.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Songs</h4>
+          <h3 className='font-semibold mb-2'>Songs</h3>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_songs_list.map((song, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
@@ -243,7 +243,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       {/* Collaborators */}
       {musicProject.music_collaborators && musicProject.music_collaborators.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Collaborators</h4>
+          <h3 className='font-semibold mb-2'>Collaborators</h3>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_collaborators.map((collaborator, index) => (
               <span key={index} className='badge badge-grow badge-neutral'>
@@ -456,7 +456,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_writers && audioProject.audio_writers.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Writers</h4>
+          <h3 className='font-semibold mb-2'>Writers</h3>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_writers.map((writer, index) => (
               <span key={index} className='badge badge-grow badge-primary'>
@@ -469,7 +469,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_producers && audioProject.audio_producers.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Producers</h4>
+          <h3 className='font-semibold mb-2'>Producers</h3>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_producers.map((producer, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
@@ -482,7 +482,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_actors && audioProject.audio_actors.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Cast</h4>
+          <h3 className='font-semibold mb-2'>Cast</h3>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_actors.map((actor, index) => (
               <span key={index} className='badge badge-grow badge-accent'>
@@ -495,7 +495,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_studios && audioProject.audio_studios.length > 0 && (
         <div>
-          <h4 className='font-semibold mb-2'>Studios</h4>
+          <h3 className='font-semibold mb-2'>Studios</h3>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_studios.map((studio, index) => (
               <span key={index} className='badge badge-grow badge-neutral'>
