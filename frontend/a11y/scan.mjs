@@ -48,13 +48,6 @@ export const readThemes = () => {
   return [...group.matchAll(/\bid:\s*'([a-z-]+)'/g)].map(match => match[1])
 }
 
-const plain = html =>
-  html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;|&#038;/g, '&')
-    .replace(/&#8217;/g, '’')
-    .trim()
-
 /** The pages to scan, with text that proves the page's data really rendered. */
 export const buildRoutes = () => {
   const resume = loadFixture('resume')
@@ -70,7 +63,8 @@ export const buildRoutes = () => {
   if (!withDemo || !withoutDemo || !music || !audio || !audioSparse || !devMusic) {
     throw new Error('The fixtures lack a state the scan needs; run pnpm test:a11y:record')
   }
-  const title = item => plain(item.title.rendered ?? item.title)
+  // Rendered HTML; the page compares it as text (see loadRoute).
+  const title = item => item.title.rendered ?? item.title
   const route = (name, path, expected, extra = {}) => ({ name, path, expected, ...extra })
   return [
     route('home', '/', 'Hello there'),
@@ -200,7 +194,10 @@ async function loadRoute(page, baseUrl, route) {
     expected =>
       !!document.querySelector('main h1, h1, h2') &&
       !document.querySelector('.loading, .skeleton, [aria-busy="true"]') &&
-      (expected === null || document.body.innerText.includes(expected)),
+      (expected === null ||
+        document.body.innerText.includes(
+          new DOMParser().parseFromString(expected, 'text/html').body.textContent.trim()
+        )),
     { timeout: 20000 },
     route.expected
   )

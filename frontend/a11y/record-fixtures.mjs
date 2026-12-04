@@ -6,7 +6,10 @@
 // each kind, replaces every image URL with a local placeholder and adds the
 // hand-made states dev lacks (see handmade.mjs). Review the diff before
 // committing: fixtures must hold only what the public API returns.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { handmade } from './handmade.mjs'
@@ -17,12 +20,26 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const MEDIA_HOST = /^https?:\/\/media(-dev)?\.rae-dev\.com\//
 const MAX_PHOTOS = 12
 
+// curl saves each response to a scratch file and this script reads it back, so
+// nothing from the network is written to the repository without being parsed
+// and cleaned first.
+const scratch = mkdtempSync(join(tmpdir(), 'a11y-record-'))
+let requests = 0
 const get = async (route, query = '') => {
-  const response = await fetch(`${API}/?rest_route=/wp/v2${route}${query}`, {
-    headers: { Accept: 'application/json' },
-  })
-  if (!response.ok) throw new Error(`${route}: HTTP ${response.status}`)
-  return response.json()
+  const file = join(scratch, `${(requests += 1)}.json`)
+  execFileSync(
+    'curl',
+    [
+      '-fsS',
+      '-H',
+      'Accept: application/json',
+      '-o',
+      file,
+      `${API}/?rest_route=/wp/v2${route}${query}`,
+    ],
+    { stdio: 'inherit' }
+  )
+  return JSON.parse(readFileSync(file, 'utf8'))
 }
 
 // Replaces media URLs with local placeholders, sized from the object they sit
@@ -127,3 +144,5 @@ for (const summary of collectionsAll.slice(0, 3)) {
 }
 await write('photo-collections', collections)
 await write('photo-collections-by-slug', bySlug)
+
+rmSync(scratch, { recursive: true, force: true })
