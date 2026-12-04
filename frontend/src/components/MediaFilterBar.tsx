@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import type { UseMediaProjectFiltersResult } from '../hooks/useWordPress'
 
 export interface MediaFilterState {
@@ -34,6 +34,7 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
 }) => {
   // State for collapsible filter section
   const [isExpanded, setIsExpanded] = useState(false)
+  const panelId = useId()
 
   const updateFilter = (key: keyof MediaFilterState, value: string) => {
     // When changing project type, clear type-specific filters
@@ -106,6 +107,7 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
               onClick={() => setIsExpanded(!isExpanded)}
               className='btn btn-sm btn-outline btn-primary'
               aria-expanded={isExpanded}
+              aria-controls={panelId}
               aria-label={isExpanded ? 'Hide filters' : 'Show filters'}
             >
               <svg
@@ -126,13 +128,20 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
           </div>
         </div>
 
-        {/* Collapsible Filter Content */}
+        {/* Collapsible Filter Content.
+            Collapsed, the panel is `inert`: its controls leave the tab order
+            and the accessibility tree, not just the screen. `invisible` does
+            the same for a browser without `inert`. The height animates through
+            the grid row (0fr to 1fr), so the open panel is as tall as its
+            content at any screen width. */}
         <div
-          className={`overflow-hidden transition-all duration-300 ease-in-out ${
-            isExpanded ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'
+          id={panelId}
+          inert={!isExpanded}
+          className={`grid motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-in-out ${
+            isExpanded ? 'grid-rows-[1fr] opacity-100 mt-4' : 'grid-rows-[0fr] opacity-0 invisible'
           }`}
         >
-          <div className='space-y-4'>
+          <div className='space-y-4 min-h-0 overflow-hidden'>
             {/* Search */}
             <div className='form-control'>
               <label className='label' htmlFor='media-filter-search'>

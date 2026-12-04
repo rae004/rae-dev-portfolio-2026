@@ -5,12 +5,20 @@ import { routeTree } from './routeTree.gen'
 import { queryClient } from './lib/queryClient'
 import ReCaptchaGate from './components/ReCaptchaGate'
 import NotFoundPage from './pages/NotFoundPage'
+import PagePending from './components/ui/PagePending'
 
 const router = createRouter({
   routeTree,
   // Each page's code is a separate file. Fetch it when a link is hovered,
   // focused or touched, so it has usually arrived by the time of the click.
   defaultPreload: 'intent',
+  // While a page's code is still arriving, show a spinner in the page area
+  // instead of an empty frame: straight away on a landing, and after 300 ms
+  // on a click (until then the current page stays up). No minimum time: the
+  // spinner goes as soon as the page is ready.
+  defaultPendingComponent: PagePending,
+  defaultPendingMs: 300,
+  defaultPendingMinMs: 0,
   // Unknown URLs render inside the root layout, under the nav bar.
   defaultNotFoundComponent: NotFoundPage,
 })
