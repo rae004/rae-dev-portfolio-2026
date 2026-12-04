@@ -16,12 +16,12 @@ describe('StreamingLinks', () => {
     ]
     render(<StreamingLinks links={links} />)
 
-    const spotify = screen.getByRole('link', { name: /Spotify/ })
+    const spotify = screen.getByRole('link', { name: 'Listen on Spotify' })
     expect(spotify).toHaveAttribute('href', 'https://open.spotify.com/x')
     expect(spotify).toHaveAttribute('target', '_blank')
     expect(spotify).toHaveAttribute('rel', 'noopener noreferrer')
 
-    expect(screen.getByRole('link', { name: /YouTube/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Listen on YouTube (video)' })).toHaveAttribute(
       'href',
       'https://youtube.com/watch?v=x'
     )
@@ -44,5 +44,21 @@ describe('StreamingLinks', () => {
     render(<StreamingLinks links={links} />)
     expect(screen.getByText(/Audio available on 2 platforms/)).toBeInTheDocument()
     expect(screen.getByText(/Video available on 1 platform$/)).toBeInTheDocument()
+  })
+
+  it('shows the provider from the URL, not the typed name, with icon only', () => {
+    const links: StreamingLink[] = [
+      { platform: 'Apple Music', url: 'https://open.spotify.com/album/1', type: 'audio' },
+      { platform: 'Spotify', url: 'https://music.apple.com/us/album/1', type: 'audio' },
+      { platform: 'Bandcamp', url: 'https://example.com/x', type: 'audio' },
+    ]
+    render(<StreamingLinks links={links} />)
+
+    const spotify = screen.getByRole('link', { name: 'Listen on Spotify' })
+    expect(spotify).toHaveAttribute('href', 'https://open.spotify.com/album/1')
+    expect(spotify).toHaveAttribute('title', 'Listen on Spotify')
+    expect(spotify).toHaveTextContent('')
+    expect(screen.getByRole('link', { name: 'Listen on Apple Music' })).toHaveTextContent('')
+    expect(screen.getByRole('link', { name: 'Listen on Bandcamp' })).toBeInTheDocument()
   })
 })

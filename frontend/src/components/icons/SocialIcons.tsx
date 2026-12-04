@@ -45,6 +45,51 @@ export const SoundCloudIcon = memo(({ className = '', size = 'md' }: SocialIconP
   </svg>
 ))
 
+// Amazon Music Icon (note with smile arrow)
+export const AmazonMusicIcon = memo(({ className = '', size = 'md' }: SocialIconProps) => (
+  <svg
+    className={`${socialSizeClasses[size]} ${className}`}
+    viewBox='0 0 24 24'
+    fill='currentColor'
+  >
+    <path d='M9 3.5v9.3a3 3 0 1 0 2 2.8V7.2l6-1.6V3L9 3.5z' />
+    <path d='M3 18.2c3.6 2.5 9 3.1 14.2 1.1.6-.2 1.1.5.6 1-4.9 3.6-11.5 3.3-16.4-.4-.5-.4-.1-1.1.4-.8l1.2-.9z' />
+  </svg>
+))
+
+// Bandcamp Icon
+export const BandcampIcon = memo(({ className = '', size = 'md' }: SocialIconProps) => (
+  <svg
+    className={`${socialSizeClasses[size]} ${className}`}
+    viewBox='0 0 24 24'
+    fill='currentColor'
+  >
+    <path d='M0 18.75l7.437-13.5H24l-7.438 13.5H0z' />
+  </svg>
+))
+
+// Tidal Icon (four diamonds)
+export const TidalIcon = memo(({ className = '', size = 'md' }: SocialIconProps) => (
+  <svg
+    className={`${socialSizeClasses[size]} ${className}`}
+    viewBox='0 0 24 24'
+    fill='currentColor'
+  >
+    <path d='M12 4.5l3.5 3.5-3.5 3.5L8.5 8 12 4.5zM5 8l3.5 3.5L5 15 1.5 11.5 5 8zM19 8l3.5 3.5L19 15l-3.5-3.500L19 8zM12 11.500l3.5 3.500L12 18.5 8.5 15l3.5-3.500z' />
+  </svg>
+))
+
+// Deezer Icon (equalizer bars)
+export const DeezerIcon = memo(({ className = '', size = 'md' }: SocialIconProps) => (
+  <svg
+    className={`${socialSizeClasses[size]} ${className}`}
+    viewBox='0 0 24 24'
+    fill='currentColor'
+  >
+    <path d='M1.5 16.500H5V20H1.500zM6.250 12.500h3.500V20h-3.500zM11 8h3.500v12H11zM15.750 12.500h3.500V20h-3.500zM20.5 16.500H24V20h-3.500zM20.5 4H24v3.500h-3.500zM20.5 9h3.500v3.500h-3.500zM1.5 11h3.500v3.500H1.500z' />
+  </svg>
+))
+
 // Generic Music Platform Icon (for unknown platforms)
 export const GenericMusicIcon = memo(({ className = '', size = 'md' }: SocialIconProps) => (
   <svg

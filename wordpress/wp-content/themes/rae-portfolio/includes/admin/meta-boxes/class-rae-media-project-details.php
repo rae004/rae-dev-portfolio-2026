@@ -43,6 +43,25 @@ class Rae_Media_Project_Details {
 	private const LINK_TYPES = array( 'audio', 'video' );
 
 	/**
+	 * Host (or parent domain) to provider label, used to derive a platform from a URL.
+	 *
+	 * @var array<string, string>
+	 */
+	private const KNOWN_PLATFORMS = array(
+		'spotify.com'      => 'Spotify',
+		'spotify.link'     => 'Spotify',
+		'apple.com'        => 'Apple Music',
+		'youtube.com'      => 'YouTube',
+		'youtu.be'         => 'YouTube',
+		'soundcloud.com'   => 'SoundCloud',
+		'bandcamp.com'     => 'Bandcamp',
+		'tidal.com'        => 'Tidal',
+		'amazon.com'       => 'Amazon Music',
+		'deezer.com'       => 'Deezer',
+		'deezer.page.link' => 'Deezer',
+	);
+
+	/**
 	 * Suggested platform names for the streaming-link repeater. Free text is
 	 * still allowed; the frontend matches platforms by substring.
 	 *
@@ -106,8 +125,10 @@ class Rae_Media_Project_Details {
 			}
 
 			$platform = isset( $link['platform'] ) ? sanitize_text_field( (string) $link['platform'] ) : '';
-			if ( '' === $platform ) {
-				$platform = self::guess_platform( $url );
+			$guessed  = self::guess_platform( $url );
+			if ( '' === $platform || self::is_known_platform( $guessed ) ) {
+				// A recognised host decides the provider, so a typed name cannot contradict the URL.
+				$platform = $guessed;
 			}
 
 			$type = isset( $link['type'] ) ? strtolower( sanitize_key( (string) $link['type'] ) ) : 'audio';
@@ -126,6 +147,17 @@ class Rae_Media_Project_Details {
 	}
 
 	/**
+	 * Whether a guessed label is one of the known providers (not a bare host).
+	 *
+	 * @param string $label A label returned by guess_platform().
+	 *
+	 * @return bool
+	 */
+	private static function is_known_platform( string $label ): bool {
+		return in_array( $label, array_values( self::KNOWN_PLATFORMS ), true );
+	}
+
+	/**
 	 * Derive a platform label from a URL when the editor leaves it blank.
 	 *
 	 * @param string $url The link URL.
@@ -136,19 +168,7 @@ class Rae_Media_Project_Details {
 		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		$host = preg_replace( '/^(www|open|music|play)\./', '', $host );
 
-		$known = array(
-			'spotify.com'    => 'Spotify',
-			'apple.com'      => 'Apple Music',
-			'youtube.com'    => 'YouTube',
-			'youtu.be'       => 'YouTube',
-			'soundcloud.com' => 'SoundCloud',
-			'bandcamp.com'   => 'Bandcamp',
-			'tidal.com'      => 'Tidal',
-			'amazon.com'     => 'Amazon Music',
-			'deezer.com'     => 'Deezer',
-		);
-
-		foreach ( $known as $domain => $label ) {
+		foreach ( self::KNOWN_PLATFORMS as $domain => $label ) {
 			if ( $host === $domain || str_ends_with( $host, '.' . $domain ) ) {
 				return $label;
 			}
