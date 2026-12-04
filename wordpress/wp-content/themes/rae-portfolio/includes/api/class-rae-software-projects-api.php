@@ -90,19 +90,7 @@ class RAE_Software_Projects_API extends RAE_API_Base {
 	 */
 	public function get_items( WP_REST_Request $request ): WP_Error|WP_REST_Response {
 		try {
-			$per_page = $request->get_param( 'per_page' );
-			$page     = $request->get_param( 'page' );
-			$orderby  = $request->get_param( 'orderby' );
-			$order    = $request->get_param( 'order' );
-
-			$args = array(
-				'post_type'      => 'software-project',
-				'post_status'    => 'publish',
-				'posts_per_page' => $per_page,
-				'paged'          => $page,
-				'orderby'        => $orderby,
-				'order'          => $order,
-			);
+			$args = $this->format_query_args( 'software-project', $this->get_sanitized_params( $request ) );
 
 			$query    = new WP_Query( $args );
 			$projects = array();
