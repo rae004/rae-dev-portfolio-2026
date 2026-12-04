@@ -203,6 +203,9 @@ describe('ContactPage accessibility', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent(/at least 2 characters/i)
     expect(alert).toHaveAttribute('id', 'name-error')
+    // Theme-proof text colour (plain text-error is too faint on light themes).
+    expect(alert).toHaveClass('form-error-text')
+    expect(alert).not.toHaveClass('text-error')
     expect(name).toHaveAttribute('aria-invalid', 'true')
     expect(name).toHaveAttribute('aria-describedby', 'name-error')
   })

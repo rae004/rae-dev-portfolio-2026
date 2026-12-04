@@ -74,3 +74,13 @@
   align-items: center;
   min-height: 1.5rem;
 }
+
+/*
+ * Form error messages. The DaisyUI error colour is a fill colour; as 12px text
+ * it falls below WCAG AA contrast (4.5:1) on several light themes (3.8:1 on
+ * acid). Mix it with the theme's text colour so the message stays red-ish but
+ * gets as dark (or, on dark themes, as light) as the theme needs.
+ */
+.form-error-text {
+  color: color-mix(in oklab, oklch(var(--er)) 55%, oklch(var(--bc)));
+}

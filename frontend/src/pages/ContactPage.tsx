@@ -26,7 +26,7 @@ function FieldInfo({ field }: { field: any }) {
     <>
       {field.state.meta.isTouched && field.state.meta.errors.length ? (
         <div className='label'>
-          <span id={`${field.name}-error`} role='alert' className='label-text-alt text-error'>
+          <span id={`${field.name}-error`} role='alert' className='label-text-alt form-error-text'>
             {field.state.meta.errors[0]}
           </span>
         </div>

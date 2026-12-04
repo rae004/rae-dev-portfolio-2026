@@ -106,6 +106,12 @@ describe('ProjectPagination', () => {
     expect(prev).toHaveClass('h-auto', 'w-full', 'md:max-w-xs')
   })
 
+  it('draws the Previous and Next labels at full strength (no opacity)', () => {
+    setup(makeResume(1, 'A'), makeResume(3, 'B'))
+    expect(screen.getByText('← Previous').className).not.toMatch(/opacity/)
+    expect(screen.getByText('Next →').className).not.toMatch(/opacity/)
+  })
+
   it('uses the media route for media items and decodes titles', () => {
     render(
       <ProjectPagination
