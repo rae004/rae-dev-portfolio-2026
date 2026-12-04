@@ -212,4 +212,58 @@ describe('MediaDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Related Projects' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /previous:/i })).not.toBeInTheDocument()
   })
+
+  it('shows the release date, not the publish date, in the header and related projects', () => {
+    const released = {
+      ...album,
+      date: '2026-09-27 23:44:10',
+      music_release_date: '2006-10-24',
+    } as MediaProject
+    const sibling = makeMediaProject({
+      id: 9,
+      title: { rendered: 'Sibling' },
+      date: '2026-09-27 23:44:10',
+      project_type: 'Music',
+      music_release_date: '2011-03-24',
+    } as Partial<MediaProject>)
+    useMediaProject.mockReturnValue(queryResult({ data: released }))
+    useMediaProjectsWithSeparation.mockReturnValue(allProjects([released, sibling]))
+
+    render(<MediaDetailPage />)
+
+    expect(screen.getByText('October 2006')).toBeInTheDocument()
+    expect(screen.getByText('Mar 2011')).toBeInTheDocument()
+    expect(screen.queryByText(/2026/)).not.toBeInTheDocument()
+  })
+
+  it('orders Previous / Next like the /media list: by release date, newest first', () => {
+    const music = (id: number, title: string, release: string) =>
+      makeMediaProject({
+        id,
+        title: { rendered: title },
+        date: '2026-09-27 23:44:10', // all published the same day
+        project_type: 'Music',
+        music_release_date: release,
+      } as Partial<MediaProject>)
+    const a = music(1, 'Oldest', '2006-10-24')
+    const b = music(2, 'Middle', '2011-03-24')
+    const c = music(3, 'Newest', '2014-06-01')
+    useParams.mockReturnValue({ mediaId: '2' })
+    useMediaProject.mockReturnValue(queryResult({ data: b }))
+    useMediaProjectsWithSeparation.mockReturnValue(allProjects([a, c, b]))
+
+    render(<MediaDetailPage />)
+
+    expect(screen.getByRole('link', { name: /previous.*newest/i })).toHaveAttribute(
+      'href',
+      '/media/3'
+    )
+    expect(screen.getByRole('link', { name: /next.*oldest/i })).toHaveAttribute('href', '/media/1')
+  })
+
+  it('has no Share Project button', () => {
+    render(<MediaDetailPage />)
+
+    expect(screen.queryByRole('button', { name: /share project/i })).not.toBeInTheDocument()
+  })
 })

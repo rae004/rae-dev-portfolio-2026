@@ -10,6 +10,10 @@ import {
   sortAudioPostProjectsByReleaseDate,
   getProjectCounts,
   validateProjectData,
+  getMediaProjectDate,
+  parseCalendarDate,
+  formatMediaProjectDate,
+  sortMediaProjectsForList,
 } from './mediaProjectUtils'
 import type { MediaProject, MusicProject, AudioPostProject } from '../types/wordpress'
 
@@ -264,5 +268,54 @@ describe('validateProjectData', () => {
 
   it('returns no warnings for a complete music project', () => {
     expect(validateProjectData(makeMusic())).toEqual([])
+  })
+})
+
+describe('getMediaProjectDate', () => {
+  it('prefers the release date over the publish date', () => {
+    expect(getMediaProjectDate(makeMusic({ music_release_date: '2006-10-24' }))).toBe('2006-10-24')
+    expect(getMediaProjectDate(makeAudioPost({ audio_release_date: '2010-02-03' }))).toBe(
+      '2010-02-03'
+    )
+  })
+
+  it('falls back to the publish date when there is no release date', () => {
+    expect(getMediaProjectDate(makeMusic({ music_release_date: null }))).toBe('2025-01-01T00:00:00')
+    expect(getMediaProjectDate(makeMedia({ project_type: null }))).toBe('2025-01-01T00:00:00')
+  })
+})
+
+describe('formatMediaProjectDate', () => {
+  it('formats a date-only release date without shifting the day or month', () => {
+    // 1 June must stay June: UTC-midnight parsing would show May in the Americas.
+    const project = makeMusic({ music_release_date: '2014-06-01' })
+    expect(formatMediaProjectDate(project)).toBe('June 2014')
+    expect(formatMediaProjectDate(project, 'short')).toBe('Jun 2014')
+    expect(parseCalendarDate('2006-10-24').getDate()).toBe(24)
+  })
+
+  it('formats the WordPress publish date when that is all there is', () => {
+    const project = makeMedia({ date: '2026-09-27 23:44:10' })
+    expect(formatMediaProjectDate(project)).toBe('September 2026')
+  })
+})
+
+describe('sortMediaProjectsForList', () => {
+  it('orders like /media: music, audio post, uncategorized, each newest release first', () => {
+    const projects: MediaProject[] = [
+      makeMedia({ id: 1, date: '2020-01-01T00:00:00' }),
+      makeAudioPost({ id: 2, audio_release_date: '2012-01-01' }),
+      makeMusic({ id: 3, music_release_date: '2008-10-31' }),
+      makeMusic({ id: 4, music_release_date: '2014-06-01', date: '2000-01-01T00:00:00' }),
+      makeAudioPost({ id: 5, audio_release_date: '2018-01-01' }),
+      makeMedia({ id: 6, date: '2022-01-01T00:00:00' }),
+    ]
+    expect(sortMediaProjectsForList(projects).map(p => p.id)).toEqual([4, 3, 5, 2, 6, 1])
+  })
+
+  it('does not mutate its input', () => {
+    const projects = [makeMusic({ id: 1 }), makeAudioPost({ id: 2 })]
+    sortMediaProjectsForList(projects)
+    expect(projects.map(p => p.id)).toEqual([1, 2])
   })
 })
