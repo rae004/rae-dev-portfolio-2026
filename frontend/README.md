@@ -19,7 +19,30 @@ pnpm format       # prettier --write .
 pnpm format:check # prettier --check .
 pnpm routes:generate  # tsr generate (regenerate routeTree.gen.ts)
 pnpm routes:watch     # tsr watch
+pnpm test:a11y        # axe-core accessibility scan (see below)
+pnpm test:a11y:record # re-record the scan's API fixtures from the dev API
 ```
+
+## Accessibility scan
+
+`pnpm test:a11y` builds the app for the `local` environment, serves it with `vite preview` on port 4319, and runs axe-core (WCAG 2.0/2.1/2.2 A and AA) in headless Chrome on every page type, in every theme from `ThemeSwitcher.tsx` at 1280x900, plus one 375x812 pass. Any violation fails the run (exit 1) with the rule, route, themes, selector, HTML and, for contrast, the colours and ratio. "Incomplete" results are only summarised. CI runs it as the `Accessibility scan (axe)` job and writes the report to the job summary.
+
+- **No network.** Every request is intercepted: WordPress REST calls (`?rest_route=`) are answered from `a11y/fixtures/*.json`, images from generated placeholders, and anything else is aborted and listed. A REST call without a fixture fails the run.
+- **Chrome.** Needs Chrome at `/usr/bin/google-chrome` (GitHub runners have it), or set `CHROME_PATH`. Without a local browser, run Chromium in Docker and let the scan connect to it (the scan itself still runs on the host):
+
+  ```bash
+  docker run -d --rm --name a11y-chrome --network host --user "$(id -u):$(id -g)" \
+    --entrypoint chromium-browser zenika/alpine-chrome:with-puppeteer \
+    --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+    --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 about:blank
+  A11Y_BROWSER_URL=http://127.0.0.1:9222 pnpm test:a11y
+  docker stop a11y-chrome
+  ```
+
+- **Other settings.** `A11Y_PORT` (default 4319, never 5173), `A11Y_SKIP_BUILD=1`, `A11Y_BASE_URL` (scan a server already running), `A11Y_CONCURRENCY`. Results are also written to `a11y/results/axe-results.json` (git-ignored).
+- **Fixtures.** `pnpm test:a11y:record` reads the public dev API, keeps a few items of each kind, swaps every image URL for a local placeholder and adds the hand-written states dev lacks (`a11y/handmade.mjs`: a music project with collaborators and streaming links, audio post projects, social links). Review the diff before committing; fixtures hold only what the public API returns. New page, new API call or new state: add the route in `a11y/scan.mjs` (`buildRoutes`) and any fixture it needs in `a11y/mock-api.mjs`.
+- **Exclusions.** `EXCLUSIONS` in `a11y/scan.mjs` (rule + route + selector + reason) is for a known problem that cannot be fixed in the same change. It is empty; keep it that way.
+- An automated scan finds roughly a third of accessibility problems. It does not replace keyboard and screen-reader checks.
 
 ## Source layout
 

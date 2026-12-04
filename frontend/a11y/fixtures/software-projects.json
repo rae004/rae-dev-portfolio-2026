@@ -1,0 +1,502 @@
+[
+  {
+    "id": 145,
+    "date": "2026-09-27 23:44:10",
+    "date_gmt": "2026-09-27 23:44:10",
+    "guid": {
+      "rendered": "https://example.test/"
+    },
+    "modified": "2026-09-27 23:44:10",
+    "modified_gmt": "2026-09-27 23:44:10",
+    "slug": "docker-wordpress",
+    "status": "publish",
+    "type": "software-project",
+    "link": "https://example.test/",
+    "title": {
+      "rendered": "docker-wordpress"
+    },
+    "content": {
+      "rendered": "<p>Docker Compose Bitnami WordPress quick-start setup.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Docker Compose Bitnami WordPress quick-start setup.",
+      "protected": false
+    },
+    "author": "0",
+    "featured_media": 0,
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "template": "",
+    "format": "standard",
+    "meta": [],
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2024-01-08",
+    "project_demo_link": null,
+    "project_repo_link": "https://github.com/rae004/docker-wordpress",
+    "project_state": "Completed",
+    "tech_categories": ["Tools/Practices"],
+    "related_skills": [
+      {
+        "id": 31,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "docker",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "Docker"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "Docker",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 27,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "php",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "PHP"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "PHP",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 121,
+        "date": "2026-09-27 23:44:09",
+        "date_gmt": "2026-09-27 23:44:09",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:09",
+        "modified_gmt": "2026-09-27 23:44:09",
+        "slug": "wordpress",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "WordPress"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "CMS & E-commerce",
+        "skills_value": "WordPress",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  },
+  {
+    "id": 144,
+    "date": "2026-09-27 23:44:10",
+    "date_gmt": "2026-09-27 23:44:10",
+    "guid": {
+      "rendered": "https://example.test/"
+    },
+    "modified": "2026-09-27 23:44:10",
+    "modified_gmt": "2026-09-27 23:44:10",
+    "slug": "raefetch",
+    "status": "publish",
+    "type": "software-project",
+    "link": "https://example.test/",
+    "title": {
+      "rendered": "raefetch"
+    },
+    "content": {
+      "rendered": "<p>Bash script for displaying Linux system information at terminal startup.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Bash script for displaying Linux system information at terminal startup.",
+      "protected": false
+    },
+    "author": "0",
+    "featured_media": 0,
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "template": "",
+    "format": "standard",
+    "meta": [],
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2021-11-19",
+    "project_demo_link": "https://demo.example.test/",
+    "project_repo_link": "https://github.example.test/demo",
+    "project_state": "Completed",
+    "tech_categories": ["Tools/Practices"],
+    "related_skills": [
+      {
+        "id": 29,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "bash",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "Bash"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "Bash",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 114,
+        "date": "2026-09-27 23:44:09",
+        "date_gmt": "2026-09-27 23:44:09",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:09",
+        "modified_gmt": "2026-09-27 23:44:09",
+        "slug": "linux-macos",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "Linux &#038; macOS"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Tools/Practices",
+        "skills_value": "Linux & macOS",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  },
+  {
+    "id": 143,
+    "date": "2026-09-27 23:44:10",
+    "date_gmt": "2026-09-27 23:44:10",
+    "guid": {
+      "rendered": "https://example.test/"
+    },
+    "modified": "2026-09-27 23:44:10",
+    "modified_gmt": "2026-09-27 23:44:10",
+    "slug": "dumbo-rumps",
+    "status": "publish",
+    "type": "software-project",
+    "link": "https://example.test/",
+    "title": {
+      "rendered": "dumbo-rumps"
+    },
+    "content": {
+      "rendered": "<p>Kruger National Park-inspired website.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Kruger National Park-inspired website.",
+      "protected": false
+    },
+    "author": "0",
+    "featured_media": 0,
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "template": "",
+    "format": "standard",
+    "meta": [],
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2023-02-13",
+    "project_demo_link": null,
+    "project_repo_link": "https://github.com/rae004/dumbo-rumps",
+    "project_state": "Completed",
+    "tech_categories": ["Front-end"],
+    "related_skills": [
+      {
+        "id": 5,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "react",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "React"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Front-end",
+        "skills_value": "React",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 20,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "typescript",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "TypeScript"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "TypeScript",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  },
+  {
+    "id": 142,
+    "date": "2026-09-27 23:44:10",
+    "date_gmt": "2026-09-27 23:44:10",
+    "guid": {
+      "rendered": "https://example.test/"
+    },
+    "modified": "2026-09-27 23:44:10",
+    "modified_gmt": "2026-09-27 23:44:10",
+    "slug": "rae-game-of-life",
+    "status": "publish",
+    "type": "software-project",
+    "link": "https://example.test/",
+    "title": {
+      "rendered": "rae-game-of-life"
+    },
+    "content": {
+      "rendered": "<p>Conway&#8217;s Game of Life implementation in TypeScript.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Conway&#8217;s Game of Life implementation in TypeScript.",
+      "protected": false
+    },
+    "author": "0",
+    "featured_media": 0,
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "template": "",
+    "format": "standard",
+    "meta": [],
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2024-05-05",
+    "project_demo_link": null,
+    "project_repo_link": "https://github.com/rae004/rae-game-of-life",
+    "project_state": "Completed",
+    "tech_categories": ["Front-end"],
+    "related_skills": [
+      {
+        "id": 20,
+        "date": "2026-09-27 23:44:08",
+        "date_gmt": "2026-09-27 23:44:08",
+        "guid": {
+          "rendered": "https://example.test/"
+        },
+        "modified": "2026-09-27 23:44:08",
+        "modified_gmt": "2026-09-27 23:44:08",
+        "slug": "typescript",
+        "status": "publish",
+        "type": "skill",
+        "link": "https://example.test/",
+        "title": {
+          "rendered": "TypeScript"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "featured_media": 0,
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "template": "",
+        "format": "standard",
+        "meta": [],
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "TypeScript",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  }
+]

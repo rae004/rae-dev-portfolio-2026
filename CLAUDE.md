@@ -149,6 +149,9 @@ cd frontend
 pnpm install && pnpm dev
 ```
 
+### Accessibility scan
+- `cd frontend && pnpm test:a11y` runs axe-core on every page type and theme against recorded API fixtures (no live API, no external requests); CI job `Accessibility scan (axe)` fails on any violation. No local Chrome: use the Docker variant in `frontend/README.md` → "Accessibility scan". Re-record fixtures with `pnpm test:a11y:record`.
+
 ### Access Points
 - **React App**: http://localhost:5173
 - **WordPress Admin**: http://localhost:8080/wp-admin (admin/admin123456)

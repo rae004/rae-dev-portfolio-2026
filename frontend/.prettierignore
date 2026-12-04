@@ -4,3 +4,5 @@ node_modules/
 routeTree.gen.ts
 pnpm-lock.yaml
 package-lock.json
+dist-a11y/
+a11y/results/

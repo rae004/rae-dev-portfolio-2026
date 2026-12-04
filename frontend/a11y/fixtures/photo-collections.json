@@ -1,0 +1,104 @@
+[
+  {
+    "id": 408,
+    "slug": "studio-years",
+    "title": {
+      "rendered": "Studio Years"
+    },
+    "order": 1,
+    "photo_count": 12,
+    "cover": {
+      "id": 242,
+      "url": "/__a11y/img/723x960.svg",
+      "width": 723,
+      "height": 960,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/226x300.svg",
+          "width": 226,
+          "height": 300
+        },
+        {
+          "url": "/__a11y/img/362x480.svg",
+          "width": 362,
+          "height": 480
+        },
+        {
+          "url": "/__a11y/img/723x960.svg",
+          "width": 723,
+          "height": 960
+        }
+      ]
+    },
+    "modified": "2026-12-03 18:59:38"
+  },
+  {
+    "id": 479,
+    "slug": "california",
+    "title": {
+      "rendered": "California"
+    },
+    "order": 2,
+    "photo_count": 12,
+    "cover": {
+      "id": 409,
+      "url": "/__a11y/img/604x453.svg",
+      "width": 604,
+      "height": 453,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/300x225.svg",
+          "width": 300,
+          "height": 225
+        },
+        {
+          "url": "/__a11y/img/480x360.svg",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "url": "/__a11y/img/604x453.svg",
+          "width": 604,
+          "height": 453
+        }
+      ]
+    },
+    "modified": "2026-11-30 17:42:36"
+  },
+  {
+    "id": 590,
+    "slug": "trails",
+    "title": {
+      "rendered": "Trails"
+    },
+    "order": 3,
+    "photo_count": 12,
+    "cover": {
+      "id": 524,
+      "url": "/__a11y/img/604x403.svg",
+      "width": 604,
+      "height": 403,
+      "alt": "",
+      "sizes": [
+        {
+          "url": "/__a11y/img/300x200.svg",
+          "width": 300,
+          "height": 200
+        },
+        {
+          "url": "/__a11y/img/480x320.svg",
+          "width": 480,
+          "height": 320
+        },
+        {
+          "url": "/__a11y/img/604x403.svg",
+          "width": 604,
+          "height": 403
+        }
+      ]
+    },
+    "modified": "2026-11-30 17:42:36"
+  }
+]

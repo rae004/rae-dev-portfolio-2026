@@ -231,7 +231,7 @@ const MediaDetailPage: React.FC = () => {
                     <Link
                       to='/media'
                       search={{ projectType: 'Audio_Post_Production' }}
-                      className='btn btn-outline btn-secondary btn-block'
+                      className='btn btn-outline btn-primary btn-block'
                     >
                       <svg
                         className='w-4 h-4 mr-2'
