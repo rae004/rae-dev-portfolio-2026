@@ -184,4 +184,29 @@ describe('MediaProjectMetadata', () => {
       expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
   })
+
+  describe('pill styling', () => {
+    // Free-text values can wrap on a phone, so the pill must grow with them.
+    // Outline pills take their text colour from the theme's brand colour, which
+    // fails contrast on several themes; filled pills pair it with *-content.
+    const expectReadablePill = (text: string) => {
+      const pill = screen.getByText(text)
+      expect(pill).toHaveClass('badge', 'badge-grow')
+      expect(pill).not.toHaveClass('badge-outline')
+    }
+
+    it('lets every music pill grow and keeps them filled', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+      for (const text of ['First Light', 'Opening Track', 'Sam Strings']) expectReadablePill(text)
+      expect(screen.getByText('Sam Strings')).toHaveClass('badge-neutral')
+    })
+
+    it('lets every audio post pill grow and keeps them filled', () => {
+      render(<MediaProjectMetadata project={fullAudioPost} />)
+      for (const text of ['Will Writer', 'Polly Producer', 'Alex Actor', 'Foley House']) {
+        expectReadablePill(text)
+      }
+      expect(screen.getByText('Foley House')).toHaveClass('badge-neutral')
+    })
+  })
 })

@@ -219,7 +219,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Albums</h4>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_album_names.map((album, index) => (
-              <span key={index} className='badge badge-primary badge-outline'>
+              <span key={index} className='badge badge-grow badge-primary'>
                 {album}
               </span>
             ))}
@@ -232,7 +232,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Songs</h4>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_songs_list.map((song, index) => (
-              <span key={index} className='badge badge-secondary badge-outline'>
+              <span key={index} className='badge badge-grow badge-secondary'>
                 {song}
               </span>
             ))}
@@ -246,7 +246,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Collaborators</h4>
           <div className='flex flex-wrap gap-2'>
             {musicProject.music_collaborators.map((collaborator, index) => (
-              <span key={index} className='badge badge-neutral badge-outline'>
+              <span key={index} className='badge badge-grow badge-neutral'>
                 {collaborator}
               </span>
             ))}
@@ -459,7 +459,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Writers</h4>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_writers.map((writer, index) => (
-              <span key={index} className='badge badge-primary badge-outline'>
+              <span key={index} className='badge badge-grow badge-primary'>
                 {writer}
               </span>
             ))}
@@ -472,7 +472,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Producers</h4>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_producers.map((producer, index) => (
-              <span key={index} className='badge badge-secondary badge-outline'>
+              <span key={index} className='badge badge-grow badge-secondary'>
                 {producer}
               </span>
             ))}
@@ -485,7 +485,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Cast</h4>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_actors.map((actor, index) => (
-              <span key={index} className='badge badge-accent badge-outline'>
+              <span key={index} className='badge badge-grow badge-accent'>
                 {actor}
               </span>
             ))}
@@ -498,7 +498,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <h4 className='font-semibold mb-2'>Studios</h4>
           <div className='flex flex-wrap gap-2'>
             {audioProject.audio_studios.map((studio, index) => (
-              <span key={index} className='badge badge-neutral badge-outline'>
+              <span key={index} className='badge badge-grow badge-neutral'>
                 {studio}
               </span>
             ))}
