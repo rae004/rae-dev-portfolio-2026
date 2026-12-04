@@ -14,6 +14,7 @@ import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
 import { formatMediaProjectDate, sortMediaProjectsForList } from '../utils/mediaProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 const MediaDetailPage: React.FC = () => {
   const { mediaId } = useParams({ from: '/media/$mediaId' })
@@ -30,6 +31,7 @@ const MediaDetailPage: React.FC = () => {
   // Get all skills for skills processing
   const { data: allSkills } = useSkills({ per_page: 100 })
   useDocumentTitle(mediaProject ? decodeHtml(mediaProject.title.rendered) : undefined)
+  useNoIndex(!projectLoading && (!!projectError || !mediaProject))
 
   if (projectLoading) {
     return (

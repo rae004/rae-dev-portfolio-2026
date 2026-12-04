@@ -6,6 +6,7 @@ import { formatPhotoCount, photoAltText, pickSize } from '../utils/photoUtils'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import PhotoWall from '../components/photos/PhotoWall'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 // Start fetching the next page this far before the end of the wall reaches
 // the viewport, so it has usually arrived by the time the visitor gets there.
@@ -84,6 +85,7 @@ const PhotoCollectionPage: React.FC = () => {
     }))
   }, [photos, title, total])
   useDocumentTitle(title)
+  useNoIndex(!collectionLoading && (!!collectionError || !collection))
 
   if (collectionLoading) {
     return (
