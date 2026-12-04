@@ -1,7 +1,9 @@
 import {
   useInfiniteQuery,
   useQuery,
+  useQueryClient,
   type InfiniteData,
+  type QueryClient,
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query'
@@ -83,6 +85,40 @@ export const queryKeys = {
   health: ['wordpress-health'] as const,
 }
 
+/**
+ * An item the visitor has already received as part of a list.
+ *
+ * A list and a single-item request return the same object for an item, so a
+ * detail page opened from a list can show it at once instead of a spinner.
+ * The item keeps the age of the list it came from: it is refreshed as soon as
+ * it is older than `staleTime`, exactly as if it had been fetched on its own.
+ */
+function findInCachedLists<T extends { id: number }>(
+  queryClient: QueryClient,
+  listsKey: QueryKey,
+  id: number
+): { item: T; updatedAt: number } | undefined {
+  let newest: { item: T; updatedAt: number } | undefined
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: listsKey })) {
+    const { data, dataUpdatedAt } = query.state
+    if (!Array.isArray(data)) continue
+    const item = (data as T[]).find(entry => entry.id === id)
+    if (item && (!newest || dataUpdatedAt > newest.updatedAt)) {
+      newest = { item, updatedAt: dataUpdatedAt }
+    }
+  }
+  return newest
+}
+
+/** `initialData` options that start a detail query from the cached lists. */
+function useListItemAsInitialData<T extends { id: number }>(listsKey: QueryKey, id: number) {
+  const queryClient = useQueryClient()
+  return {
+    initialData: () => findInCachedLists<T>(queryClient, listsKey, id)?.item,
+    initialDataUpdatedAt: () => findInCachedLists<T>(queryClient, listsKey, id)?.updatedAt,
+  }
+}
+
 // Resume hooks
 export function useResumeItems(
   params?: WordPressQueryParams,
@@ -99,10 +135,12 @@ export function useResumeItem(
   id: number,
   options?: Omit<UseQueryOptions<ResumeItem, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<ResumeItem>(queryKeys.resume.lists(), id)
   return useQuery({
     queryKey: queryKeys.resume.detail(id),
     queryFn: () => wordpressApi.getResumeItem(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }
@@ -123,10 +161,12 @@ export function useSoftwareProject(
   id: number,
   options?: Omit<UseQueryOptions<SoftwareProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<SoftwareProject>(queryKeys.softwareProjects.lists(), id)
   return useQuery({
     queryKey: queryKeys.softwareProjects.detail(id),
     queryFn: () => wordpressApi.getSoftwareProject(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }
@@ -147,10 +187,12 @@ export function useMediaProject(
   id: number,
   options?: Omit<UseQueryOptions<MediaProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<MediaProject>(queryKeys.mediaProjects.lists(), id)
   return useQuery({
     queryKey: queryKeys.mediaProjects.detail(id),
     queryFn: () => wordpressApi.getMediaProject(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }

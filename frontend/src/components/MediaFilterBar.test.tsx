@@ -75,6 +75,39 @@ describe('MediaFilterBar', () => {
     expect(screen.getByRole('button', { name: 'Show filters' })).toBeInTheDocument()
   })
 
+  // Collapsed must mean out of the tab order and the accessibility tree,
+  // not only out of sight. jsdom does not apply `inert`, so the attribute
+  // itself is what is checked here.
+  it('makes the collapsed panel inert, and usable again once opened', () => {
+    renderBar()
+
+    const toggle = screen.getByRole('button', { name: 'Show filters' })
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') as string)
+    expect(panel).not.toBeNull()
+    expect(panel).toContainElement(screen.getByLabelText('Search Projects'))
+    expect(panel).toHaveAttribute('inert')
+    expect(panel).toHaveClass('invisible')
+
+    fireEvent.click(toggle)
+    expect(panel).not.toHaveAttribute('inert')
+    expect(panel).not.toHaveClass('invisible')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide filters' }))
+    expect(panel).toHaveAttribute('inert')
+  })
+
+  it('animates the panel only for visitors who have not asked for less motion', () => {
+    renderBar()
+
+    const toggle = screen.getByRole('button', { name: 'Show filters' })
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') as string)
+    const transitions = Array.from(panel!.classList).filter(name =>
+      /transition|duration/.test(name)
+    )
+    expect(transitions.length).toBeGreaterThan(0)
+    for (const name of transitions) expect(name).toMatch(/^motion-safe:/)
+  })
+
   it('hides the active badge and Clear All when no filters are set', () => {
     renderBar()
 

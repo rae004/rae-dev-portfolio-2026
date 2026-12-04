@@ -220,6 +220,101 @@ describe('detail hooks', () => {
   )
 })
 
+// A detail page opened from a list should show the item at once.
+describe('detail hooks started from a cached list', () => {
+  const cases = [
+    ['useResumeItem', useResumeItem, 'getResumeItem', queryKeys.resume],
+    ['useSoftwareProject', useSoftwareProject, 'getSoftwareProject', queryKeys.softwareProjects],
+    ['useMediaProject', useMediaProject, 'getMediaProject', queryKeys.mediaProjects],
+  ] as const
+
+  const withClient = () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    })
+    const clientWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    return { queryClient, clientWrapper }
+  }
+
+  it.each(cases)(
+    '%s returns the item from a fresh list without loading or fetching',
+    (_name, useHook, method, keys) => {
+      const { queryClient, clientWrapper } = withClient()
+      queryClient.setQueryData(keys.list({ per_page: 20 }), [
+        { id: 7, title: { rendered: 'Seven' } },
+        { id: 42, title: { rendered: 'From the list' } },
+      ])
+
+      const { result } = renderHook(() => useHook(42), { wrapper: clientWrapper })
+
+      expect(result.current.isLoading).toBe(false)
+      expect(result.current.data).toEqual({ id: 42, title: { rendered: 'From the list' } })
+      expect(result.current.fetchStatus).toBe('idle')
+      expect(api[method]).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(cases)(
+    '%s shows the item from an old list at once and refreshes it',
+    async (_name, useHook, method, keys) => {
+      const { queryClient, clientWrapper } = withClient()
+      queryClient.setQueryData(keys.list(undefined), [{ id: 42, title: { rendered: 'Old' } }], {
+        updatedAt: Date.now() - 10 * 60 * 1000,
+      })
+      api[method].mockResolvedValue({ id: 42, title: { rendered: 'New' } } as never)
+
+      const { result } = renderHook(() => useHook(42), { wrapper: clientWrapper })
+
+      expect(result.current.isLoading).toBe(false)
+      expect(result.current.data).toEqual({ id: 42, title: { rendered: 'Old' } })
+      await waitFor(() =>
+        expect(result.current.data).toEqual({ id: 42, title: { rendered: 'New' } })
+      )
+      expect(api[method]).toHaveBeenCalledWith(42)
+    }
+  )
+
+  it.each(cases)(
+    '%s takes the item from the most recent list that has it',
+    (_name, useHook, _method, keys) => {
+      const { queryClient, clientWrapper } = withClient()
+      queryClient.setQueryData(
+        keys.list({ per_page: 2 }),
+        [{ id: 42, title: { rendered: 'Older' } }],
+        {
+          updatedAt: Date.now() - 60 * 1000,
+        }
+      )
+      queryClient.setQueryData(keys.list({ per_page: 100 }), [
+        { id: 42, title: { rendered: 'Newer' } },
+      ])
+
+      const { result } = renderHook(() => useHook(42), { wrapper: clientWrapper })
+
+      expect(result.current.data).toEqual({ id: 42, title: { rendered: 'Newer' } })
+    }
+  )
+
+  it.each(cases)(
+    '%s fetches as before when no cached list has the item',
+    async (_name, useHook, method, keys) => {
+      const { queryClient, clientWrapper } = withClient()
+      queryClient.setQueryData(keys.list({ per_page: 20 }), [{ id: 7 }])
+      // Another item's detail entry is not a list and must be ignored.
+      queryClient.setQueryData(keys.detail(7), { id: 7 })
+      api[method].mockResolvedValue({ id: 42 } as never)
+
+      const { result } = renderHook(() => useHook(42), { wrapper: clientWrapper })
+
+      expect(result.current.isLoading).toBe(true)
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(api[method]).toHaveBeenCalledWith(42)
+    }
+  )
+})
+
 describe('useSocialLinks', () => {
   it('fetches social links with its params', async () => {
     const response = { social_links: [], total: 0, max_allowed: 9, enabled_only: true }
