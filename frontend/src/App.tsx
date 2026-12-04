@@ -19,6 +19,11 @@ const router = createRouter({
   defaultPendingComponent: PagePending,
   defaultPendingMs: 300,
   defaultPendingMinMs: 0,
+  // A new page starts at the top; Back and Forward return to where the
+  // visitor was. Without this the browser keeps the old scroll position
+  // whenever the next page is tall enough, which it is now that a detail
+  // page renders at once.
+  scrollRestoration: true,
   // Unknown URLs render inside the root layout, under the nav bar.
   defaultNotFoundComponent: NotFoundPage,
 })
