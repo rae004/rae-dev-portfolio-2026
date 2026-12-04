@@ -1,50 +1,9 @@
 [
   {
-    "id": 122,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "magento",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Magento"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "CMS & E-commerce",
-    "skills_value": "Magento",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
     "id": 121,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "wordpress",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "WordPress"
     },
@@ -56,9 +15,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "CMS & E-commerce",
     "skills_value": "WordPress",
@@ -66,51 +22,10 @@
     "skills_info_url": null
   },
   {
-    "id": 120,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "producing",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Producing"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Audio",
-    "skills_value": "Producing",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
     "id": 119,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "digital-editing",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Digital Editing"
     },
@@ -122,9 +37,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Audio",
     "skills_value": "Digital Editing",
@@ -134,16 +46,8 @@
   {
     "id": 118,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "recording",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Recording"
     },
@@ -155,9 +59,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Audio",
     "skills_value": "Recording",
@@ -165,51 +66,10 @@
     "skills_info_url": null
   },
   {
-    "id": 117,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "mixing",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Mixing"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Audio",
-    "skills_value": "Mixing",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
     "id": 116,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "audio-engineering",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Audio Engineering"
     },
@@ -221,9 +81,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Audio",
     "skills_value": "Audio Engineering",
@@ -233,16 +90,8 @@
   {
     "id": 115,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "pro-tools",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Pro Tools"
     },
@@ -254,9 +103,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Audio",
     "skills_value": "Pro Tools",
@@ -266,16 +112,8 @@
   {
     "id": 114,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "linux-macos",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Linux &#038; macOS"
     },
@@ -287,9 +125,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Tools/Practices",
     "skills_value": "Linux & macOS",
@@ -297,51 +132,10 @@
     "skills_info_url": null
   },
   {
-    "id": 33,
-    "date": "2026-09-27 23:44:08",
-    "date_gmt": "2026-09-27 23:44:08",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:08",
-    "modified_gmt": "2026-09-27 23:44:08",
-    "slug": "mysql",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "MySQL"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Data Storage & Transfer",
-    "skills_value": "MySQL",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
     "id": 31,
     "date": "2026-09-27 23:44:08",
-    "date_gmt": "2026-09-27 23:44:08",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:08",
-    "modified_gmt": "2026-09-27 23:44:08",
     "slug": "docker",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Docker"
     },
@@ -353,9 +147,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Back-end",
     "skills_value": "Docker",
@@ -365,16 +156,8 @@
   {
     "id": 29,
     "date": "2026-09-27 23:44:08",
-    "date_gmt": "2026-09-27 23:44:08",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:08",
-    "modified_gmt": "2026-09-27 23:44:08",
     "slug": "bash",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Bash"
     },
@@ -386,9 +169,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Back-end",
     "skills_value": "Bash",
@@ -398,16 +178,8 @@
   {
     "id": 27,
     "date": "2026-09-27 23:44:08",
-    "date_gmt": "2026-09-27 23:44:08",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:08",
-    "modified_gmt": "2026-09-27 23:44:08",
     "slug": "php",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "PHP"
     },
@@ -419,9 +191,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "Back-end",
     "skills_value": "PHP",
@@ -431,16 +200,8 @@
   {
     "id": 123,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "shopify",
-    "status": "publish",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Shopify"
     },
@@ -452,9 +213,6 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "skills_type": "CMS & E-commerce",
     "skills_value": "Shopify",
@@ -462,20 +220,12 @@
     "skills_info_url": null
   },
   {
-    "id": 113,
+    "id": 122,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "swagger",
-    "status": "publish",
+    "slug": "magento",
     "type": "skill",
-    "link": "https://example.test/",
     "title": {
-      "rendered": "Swagger"
+      "rendered": "Magento"
     },
     "content": {
       "rendered": "",
@@ -485,342 +235,9 @@
       "rendered": "",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "Swagger",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 112,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "vscode",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "VS Code"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "VS Code",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 111,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "jetbrains",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "JetBrains"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "JetBrains",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 110,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "bitbucket",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Bitbucket"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "Bitbucket",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 109,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "github",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "GitHub"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "GitHub",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 108,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "git",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Git"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "Git",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 107,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "boto3",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Boto3"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "Boto3",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 106,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "devops",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "DevOps"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "DevOps",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 105,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "ci-cd",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "CI/CD"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "CI/CD",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 104,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "iac",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "IaC"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "Tools/Practices",
-    "skills_value": "IaC",
-    "skills_weight": 0,
-    "skills_info_url": null
-  },
-  {
-    "id": 103,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "aws-security-hub",
-    "status": "publish",
-    "type": "skill",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "AWS Security Hub"
-    },
-    "content": {
-      "rendered": "",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "skills_type": "AWS Services",
-    "skills_value": "AWS Security Hub",
+    "skills_type": "CMS & E-commerce",
+    "skills_value": "Magento",
     "skills_weight": 0,
     "skills_info_url": null
   }

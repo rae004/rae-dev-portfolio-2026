@@ -1,562 +1,9 @@
 [
   {
-    "id": 169,
-    "date": "2026-09-27 23:44:10",
-    "date_gmt": "2026-09-27 23:44:10",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-10-03 20:34:53",
-    "modified_gmt": "2026-10-03 20:34:53",
-    "slug": "bummer-summer-flashlights",
-    "status": "publish",
-    "type": "media-project",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Bummer Summer"
-    },
-    "content": {
-      "rendered": "<p><strong>Role:</strong> Engineer</p>\n<p>Album <em>Bummer Summer</em> by Flashlights.</p>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Role: Engineer Album Bummer Summer by Flashlights.",
-      "protected": false
-    },
-    "featured_media": 175,
-    "template": "",
-    "meta": [],
-    "featured_image_url": "/__a11y/img/640x360.svg",
-    "project_type": "Music",
-    "gallery": [],
-    "music_artist_name": "Flashlights",
-    "music_genre": "Rock, Pop",
-    "music_record_label": "Hard Rock Recods",
-    "music_release_date": "2014-06-01",
-    "music_album_title": "Bummer Summer",
-    "music_role": "Engineer",
-    "music_credits": [],
-    "music_equipment_used": [],
-    "music_studios": [],
-    "music_collaborators": ["Terry Caudill, Weslet Wolfe, Howie"],
-    "music_online_links": [
-      {
-        "platform": "YouTube",
-        "url": "https://www.youtube.com/watch?v=KOhTYu64Xvo",
-        "type": "video"
-      }
-    ],
-    "related_skills": [
-      {
-        "id": 116,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "audio-engineering",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Audio Engineering"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Audio Engineering",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 119,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "digital-editing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Digital Editing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Digital Editing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 115,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "pro-tools",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Pro Tools"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Pro Tools",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 118,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "recording",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Recording"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Recording",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
-    "id": 166,
-    "date": "2026-09-27 23:44:10",
-    "date_gmt": "2026-09-27 23:44:10",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-10-03 21:45:15",
-    "modified_gmt": "2026-10-03 21:45:15",
-    "slug": "my-name-is-tamar-tamar-davis",
-    "status": "publish",
-    "type": "media-project",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "My Name is Támar"
-    },
-    "content": {
-      "rendered": "<p><strong>Role:</strong> Engineer</p>\n<p>Album <em>My Name is Támar</em> by Tamar Davis.</p>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Role: Engineer Album My Name is Támar by Tamar Davis.",
-      "protected": false
-    },
-    "featured_media": 253,
-    "template": "",
-    "meta": [],
-    "featured_image_url": "/__a11y/img/640x360.svg",
-    "project_type": "Music",
-    "gallery": [],
-    "music_artist_name": "Támar Davis",
-    "music_genre": "Contemporary R&B / Funk & Soul",
-    "music_record_label": "Syren Music Group",
-    "music_release_date": "2011-03-24",
-    "music_album_title": "My Name is T&aacute;mar",
-    "music_role": "Producer, Musician, Composer",
-    "music_credits": [],
-    "music_equipment_used": [],
-    "music_studios": [],
-    "music_collaborators": [],
-    "music_online_links": [
-      {
-        "platform": "Apple Music",
-        "url": "https://music.apple.com/us/album/my-name-is-tamar/427708092",
-        "type": "audio"
-      },
-      {
-        "platform": "Spotify",
-        "url": "https://open.spotify.com/album/6D3JCKLbEv9j63wwaQOF0y",
-        "type": "audio"
-      }
-    ],
-    "related_skills": [
-      {
-        "id": 116,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "audio-engineering",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Audio Engineering"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Audio Engineering",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 120,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "producing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Producing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Producing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
-    "id": 165,
-    "date": "2026-09-27 23:44:10",
-    "date_gmt": "2026-09-27 23:44:10",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-10-03 21:38:44",
-    "modified_gmt": "2026-10-03 21:38:44",
-    "slug": "the-last-thorn-of-summer-la-tool-and-die",
-    "status": "publish",
-    "type": "media-project",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "The Last Thorn of Summer"
-    },
-    "content": {
-      "rendered": "<p><strong>Role:</strong> Producer, Engineer</p>\n<p>Album <em>The Last Thorn of Summer</em> by L.A. Tool And Die. Mellow indie rock mixing 1980s pop influences, classical piano/organ accents, simplistic rhythms, and female vocal harmonies (such as on the track “Well-A-Day”).</p>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Role: Producer, Engineer Album The Last Thorn of Summer by L.A. Tool And Die. Mellow indie rock mixing 1980s pop influences, classical piano/organ accents, simplistic rhythms, and female vocal harmonies (such as on the track “Well-A-Day”).",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "project_type": "Music",
-    "gallery": [],
-    "music_artist_name": "L.A. Tool And Die",
-    "music_genre": "Indie Rock",
-    "music_record_label": "AAJ Records",
-    "music_release_date": "2008-10-31",
-    "music_album_title": "The Last Thorn of Summer",
-    "music_role": "Producer, Engineer",
-    "music_credits": [],
-    "music_equipment_used": [],
-    "music_studios": [],
-    "music_collaborators": [],
-    "music_online_links": [],
-    "related_skills": [
-      {
-        "id": 116,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "audio-engineering",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Audio Engineering"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Audio Engineering",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 119,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "digital-editing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Digital Editing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Digital Editing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 117,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "mixing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Mixing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Mixing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 115,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "pro-tools",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Pro Tools"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Pro Tools",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 120,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "producing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Producing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Producing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 118,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "recording",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Recording"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Recording",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
     "id": 156,
     "date": "2026-09-27 23:44:10",
-    "date_gmt": "2026-09-27 23:44:10",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-10-03 22:01:05",
-    "modified_gmt": "2026-10-03 22:01:05",
     "slug": "traveling-light-volatile-baby",
-    "status": "publish",
     "type": "media-project",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Traveling Light"
     },
@@ -568,9 +15,6 @@
       "rendered": "Role: Engineer, Digital Editing Album Traveling Light by Volatile Baby, released in 2006. A mix of traditional female vocal group styling with a sound reminiscent of The Carter Family, The Roches, and Gram Parsons. In the words of veteran producer Don Dixon, &#8220;Volatile Baby sounds like The Carter Family &amp; The Roches decided to team [&hellip;]",
       "protected": false
     },
-    "featured_media": 256,
-    "template": "",
-    "meta": [],
     "featured_image_url": "/__a11y/img/640x360.svg",
     "project_type": "Music",
     "gallery": [
@@ -602,7 +46,9 @@
     "music_credits": [],
     "music_equipment_used": [],
     "music_studios": [],
-    "music_collaborators": ["Carlene Carter, Jim Brock, Don Dixon, and Wayne Jernigan."],
+    "music_collaborators": [
+      "Carlene Carter, Jim Brock, Don Dixon, and Wayne Jernigan."
+    ],
     "music_online_links": [
       {
         "platform": "Spotify",
@@ -619,16 +65,8 @@
       {
         "id": 116,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "audio-engineering",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Audio Engineering"
         },
@@ -640,9 +78,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Audio Engineering",
@@ -652,16 +87,8 @@
       {
         "id": 119,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "digital-editing",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Digital Editing"
         },
@@ -673,9 +100,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Digital Editing",
@@ -685,16 +109,8 @@
       {
         "id": 115,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "pro-tools",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Pro Tools"
         },
@@ -706,9 +122,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Pro Tools",
@@ -718,16 +131,8 @@
       {
         "id": 118,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "recording",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Recording"
         },
@@ -739,89 +144,9 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Recording",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
-    "id": 155,
-    "date": "2026-09-27 23:44:10",
-    "date_gmt": "2026-09-27 23:44:10",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:10",
-    "modified_gmt": "2026-09-27 23:44:10",
-    "slug": "grand-finale-encourage-yourself",
-    "status": "publish",
-    "type": "media-project",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Grand Finale: Encourage Yourself"
-    },
-    "content": {
-      "rendered": "<p><strong>Role:</strong> Assistant</p>\n<p>Album <em>Grand Finale: Encourage Yourself</em> by Donald Lawrence / Tri-City Singers, released in 2007.</p>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Role: Assistant Album Grand Finale: Encourage Yourself by Donald Lawrence / Tri-City Singers, released in 2007.",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "project_type": "Music",
-    "gallery": [],
-    "music_artist_name": "Donald Lawrence / Tri-City Singers",
-    "music_genre": null,
-    "music_record_label": null,
-    "music_release_date": "2007-01-01",
-    "music_album_title": "Grand Finale: Encourage Yourself",
-    "music_role": "Assistant",
-    "music_credits": [],
-    "music_equipment_used": [],
-    "music_studios": [],
-    "music_collaborators": [],
-    "music_online_links": [],
-    "related_skills": [
-      {
-        "id": 116,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "audio-engineering",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Audio Engineering"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Audio Engineering",
         "skills_weight": 0,
         "skills_info_url": null
       }
@@ -878,8 +203,14 @@
     ],
     "project_type": "Music",
     "music_artist_name": "The Sample Band",
-    "music_album_names": ["Sample Album"],
-    "music_songs_list": ["Opening Track", "Second Song", "Closing Track"],
+    "music_album_names": [
+      "Sample Album"
+    ],
+    "music_songs_list": [
+      "Opening Track",
+      "Second Song",
+      "Closing Track"
+    ],
     "music_release_date": "2019-05-17",
     "music_artist_website": "https://band.example.test/",
     "music_online_links": [
@@ -904,7 +235,11 @@
     "music_duration": "42:10",
     "music_studio": "Sample Sound Studios",
     "music_producer": "Alex Producer",
-    "music_collaborators": ["Jamie Drums", "Sam Bass", "Riley Keys"]
+    "music_collaborators": [
+      "Jamie Drums",
+      "Sam Bass",
+      "Riley Keys"
+    ]
   },
   {
     "id": 9002,
@@ -958,10 +293,21 @@
     "project_type": "Audio_Post_Production",
     "audio_project_name": "Sample Feature Film",
     "audio_director": "Casey Director",
-    "audio_writers": ["Morgan Writer", "Taylor Scribe"],
-    "audio_producers": ["Jordan Producer"],
-    "audio_actors": ["Avery Actor", "Quinn Player"],
-    "audio_studios": ["Sample Post Studios", "Example Sound Works"],
+    "audio_writers": [
+      "Morgan Writer",
+      "Taylor Scribe"
+    ],
+    "audio_producers": [
+      "Jordan Producer"
+    ],
+    "audio_actors": [
+      "Avery Actor",
+      "Quinn Player"
+    ],
+    "audio_studios": [
+      "Sample Post Studios",
+      "Example Sound Works"
+    ],
     "audio_genre": "Drama",
     "audio_release_date": "2021-09-10",
     "audio_project_type": "Feature Film",
@@ -1005,7 +351,9 @@
     "project_type": "Audio_Post_Production",
     "audio_project_name": "Sample Short",
     "audio_director": "Casey Director",
-    "audio_studios": ["Sample Post Studios"],
+    "audio_studios": [
+      "Sample Post Studios"
+    ],
     "audio_genre": "Comedy",
     "audio_release_date": "2022-02-01"
   }

@@ -2,16 +2,8 @@
   {
     "id": 133,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "full-sail-university-recording-arts-technology",
-    "status": "publish",
     "type": "resume",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Full Sail University — A.S. Recording Arts Technology"
     },
@@ -23,9 +15,6 @@
       "rendered": "Associate of Science: Recording Arts Technology, completed December 2002. Winter Park, FL.",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "employment_dates": {
       "start_date": null,
@@ -39,16 +28,8 @@
       {
         "id": 116,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "audio-engineering",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Audio Engineering"
         },
@@ -60,9 +41,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Audio Engineering",
@@ -72,16 +50,8 @@
       {
         "id": 118,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "recording",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Recording"
         },
@@ -93,9 +63,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Recording",
@@ -107,16 +74,8 @@
   {
     "id": 132,
     "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
     "slug": "reflection-sound-studios-studio-manager",
-    "status": "publish",
     "type": "resume",
-    "link": "https://example.test/",
     "title": {
       "rendered": "Reflection Sound Studios — Studio Manager"
     },
@@ -128,9 +87,6 @@
       "rendered": "Welcomed customers and asked open-ended questions to understand individual needs. Trained new employees and sustained high staff morale through ongoing coaching and team-building activities. Guided studio equipment repairs and services to maintain high-quality work. Assigned tasks to staff, establishing priorities and goals.",
       "protected": false
     },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
     "featured_image_url": null,
     "employment_dates": {
       "start_date": "January 2003",
@@ -144,16 +100,8 @@
       {
         "id": 116,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "audio-engineering",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Audio Engineering"
         },
@@ -165,9 +113,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Audio Engineering",
@@ -177,16 +122,8 @@
       {
         "id": 115,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "pro-tools",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Pro Tools"
         },
@@ -198,9 +135,6 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Pro Tools",
@@ -210,16 +144,8 @@
       {
         "id": 118,
         "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
         "slug": "recording",
-        "status": "publish",
         "type": "skill",
-        "link": "https://example.test/",
         "title": {
           "rendered": "Recording"
         },
@@ -231,519 +157,9 @@
           "rendered": "",
           "protected": false
         },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
         "featured_image_url": null,
         "skills_type": "Audio",
         "skills_value": "Recording",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
-    "id": 131,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "audio-work-freelance-recording-mixing-engineer",
-    "status": "publish",
-    "type": "resume",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Audio Work — Freelance Recording &amp; Mixing Engineer"
-    },
-    "content": {
-      "rendered": "<ul>\n<li>Recorded, edited, and mixed instrumental and vocal tracks.</li>\n<li>Managed setup and tear-down of sound and music equipment before and after performances to promote efficient workflow.</li>\n<li>Collaborated with producers and performers to determine and achieve the desired sound for productions and provide studio system oversight for recordings.</li>\n<li>Prepared for recording sessions by selecting and setting up microphones and sound equipment.</li>\n<li>Clients include A&amp;M, Warner Bros., HBO, and Def Jam.</li>\n</ul>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Recorded, edited, and mixed instrumental and vocal tracks. Managed setup and tear-down of sound and music equipment before and after performances to promote efficient workflow. Collaborated with producers and performers to determine and achieve the desired sound for productions and provide studio system oversight for recordings. Prepared for recording sessions by selecting and setting up [&hellip;]",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "employment_dates": {
-      "start_date": "July 2007",
-      "end_date": "March 2013",
-      "currently_employed": false,
-      "start_date_raw": "2007-07-01",
-      "end_date_raw": "2013-03-31",
-      "formatted_range": "July 2007 - March 2013"
-    },
-    "related_skills": [
-      {
-        "id": 116,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "audio-engineering",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Audio Engineering"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Audio Engineering",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 119,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "digital-editing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Digital Editing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Digital Editing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 117,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "mixing",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Mixing"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Mixing",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 115,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "pro-tools",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Pro Tools"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Pro Tools",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 118,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "recording",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Recording"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Audio",
-        "skills_value": "Recording",
-        "skills_weight": 0,
-        "skills_info_url": null
-      }
-    ]
-  },
-  {
-    "id": 130,
-    "date": "2026-09-27 23:44:09",
-    "date_gmt": "2026-09-27 23:44:09",
-    "guid": {
-      "rendered": "https://example.test/"
-    },
-    "modified": "2026-09-27 23:44:09",
-    "modified_gmt": "2026-09-27 23:44:09",
-    "slug": "lead-by-sales-php-developer",
-    "status": "publish",
-    "type": "resume",
-    "link": "https://example.test/",
-    "title": {
-      "rendered": "Lead by Sales — PHP Developer"
-    },
-    "content": {
-      "rendered": "<ul>\n<li>Developed web-based PHP, JavaScript, HTML, and CSS applications for deployment on the Magento platform.</li>\n<li>Maintained and customized WordPress plugins and themes using Bash and PHP.</li>\n</ul>\n",
-      "protected": false
-    },
-    "excerpt": {
-      "rendered": "Developed web-based PHP, JavaScript, HTML, and CSS applications for deployment on the Magento platform. Maintained and customized WordPress plugins and themes using Bash and PHP.",
-      "protected": false
-    },
-    "featured_media": 0,
-    "template": "",
-    "meta": [],
-    "featured_image_url": null,
-    "employment_dates": {
-      "start_date": "October 2015",
-      "end_date": "March 2017",
-      "currently_employed": false,
-      "start_date_raw": "2015-10-01",
-      "end_date_raw": "2017-02-28",
-      "formatted_range": "October 2015 - March 2017"
-    },
-    "related_skills": [
-      {
-        "id": 29,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "bash",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Bash"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Back-end",
-        "skills_value": "Bash",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 9,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "css",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "CSS"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Front-end",
-        "skills_value": "CSS",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 8,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "html",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "HTML"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Front-end",
-        "skills_value": "HTML",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 21,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "javascript",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "JavaScript"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Back-end",
-        "skills_value": "JavaScript",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 122,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "magento",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "Magento"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "CMS & E-commerce",
-        "skills_value": "Magento",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 33,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "mysql",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "MySQL"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Data Storage & Transfer",
-        "skills_value": "MySQL",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 27,
-        "date": "2026-09-27 23:44:08",
-        "date_gmt": "2026-09-27 23:44:08",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:08",
-        "modified_gmt": "2026-09-27 23:44:08",
-        "slug": "php",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "PHP"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "Back-end",
-        "skills_value": "PHP",
-        "skills_weight": 0,
-        "skills_info_url": null
-      },
-      {
-        "id": 121,
-        "date": "2026-09-27 23:44:09",
-        "date_gmt": "2026-09-27 23:44:09",
-        "guid": {
-          "rendered": "https://example.test/"
-        },
-        "modified": "2026-09-27 23:44:09",
-        "modified_gmt": "2026-09-27 23:44:09",
-        "slug": "wordpress",
-        "status": "publish",
-        "type": "skill",
-        "link": "https://example.test/",
-        "title": {
-          "rendered": "WordPress"
-        },
-        "content": {
-          "rendered": "",
-          "protected": false
-        },
-        "excerpt": {
-          "rendered": "",
-          "protected": false
-        },
-        "featured_media": 0,
-        "template": "",
-        "meta": [],
-        "featured_image_url": null,
-        "skills_type": "CMS & E-commerce",
-        "skills_value": "WordPress",
         "skills_weight": 0,
         "skills_info_url": null
       }

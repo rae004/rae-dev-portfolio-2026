@@ -18,7 +18,22 @@ import { placeholderUrl } from './placeholder.mjs'
 const API = process.env.A11Y_RECORD_API ?? 'https://api-dev.rae-dev.com'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const MEDIA_HOST = /^https?:\/\/media(-dev)?\.rae-dev\.com\//
-const MAX_PHOTOS = 12
+const MAX_PHOTOS = 4
+const MAX_SKILLS = 5
+// WordPress fields the app never reads; dropped to keep the fixtures small.
+const UNUSED = new Set([
+  '_links',
+  'class_list',
+  'guid',
+  'date_gmt',
+  'modified',
+  'modified_gmt',
+  'template',
+  'meta',
+  'featured_media',
+  'status',
+  'link',
+])
 
 // curl saves each response to a scratch file and this script reads it back, so
 // nothing from the network is written to the repository without being parsed
@@ -43,7 +58,7 @@ const get = async (route, query = '') => {
 }
 
 // Replaces media URLs with local placeholders, sized from the object they sit
-// in (photos carry width/height), and drops the HAL link blocks nobody reads.
+// in (photos carry width/height), and drops the fields the app never reads.
 const clean = value => {
   if (Array.isArray(value)) return value.map(clean)
   if (typeof value === 'string') {
@@ -54,7 +69,7 @@ const clean = value => {
   if (value && typeof value === 'object') {
     const out = {}
     for (const [key, inner] of Object.entries(value)) {
-      if (key === '_links' || key === 'class_list') continue
+      if (UNUSED.has(key)) continue
       if (
         key === 'url' &&
         typeof inner === 'string' &&
@@ -89,9 +104,12 @@ const [resumeAll, softwareAll, mediaAll, skillsAll, collectionsAll] = await Prom
   get('/photo-collections'),
 ])
 
-const resume = clean(resumeAll.slice(0, 4))
-const software = clean(softwareAll.slice(0, 4))
-const music = clean(pick(mediaAll, [169, 166, 165, 156, 155]))
+// A few related skills per item are enough to show every pill layout.
+const trim = item =>
+  item.related_skills ? { ...item, related_skills: item.related_skills.slice(0, MAX_SKILLS) } : item
+const resume = clean(resumeAll.slice(0, 2)).map(trim)
+const software = clean(softwareAll.slice(0, 2)).map(trim)
+const music = clean(pick(mediaAll, [156])).map(trim)
 
 const software2 = software.map((project, index) => ({
   ...project,
@@ -107,7 +125,7 @@ const used = new Set(
 const cleanSkills = clean(skillsAll)
 const skills = cleanSkills
   .filter(skill => used.has(skill.id))
-  .concat(cleanSkills.filter(skill => !used.has(skill.id)).slice(0, 12))
+  .concat(cleanSkills.filter(skill => !used.has(skill.id)).slice(0, 2))
 
 await write('resume', resume)
 await write('software-projects', software2)
@@ -127,7 +145,7 @@ await write('posts', [])
 // first page of photos, as the collection page asks for it.
 const collections = []
 const bySlug = {}
-for (const summary of collectionsAll.slice(0, 3)) {
+for (const summary of collectionsAll.slice(0, 2)) {
   const [full] = await get('/photo-collections', `&slug=${summary.slug}&include_photos=40`)
   const photos = clean(full.first_page.photos).slice(0, MAX_PHOTOS)
   const page = {
