@@ -171,6 +171,10 @@ jobs:
       - name: Image metadata stripper
         run: php wordpress/scripts/test-strip-image-metadata.php
 
+      # An image whose metadata cannot be removed is refused, not published.
+      - name: Upload privacy (fails closed)
+        run: php wordpress/scripts/test-upload-privacy.php
+
       # Content-Length on REST responses, which CloudFront needs to compress them.
       - name: REST Content-Length
         run: php wordpress/scripts/test-rest-content-length.php

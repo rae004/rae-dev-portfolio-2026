@@ -29,7 +29,8 @@ Filter by milestone at https://github.com/rae004/rae-dev-portfolio-2026/mileston
   response body (`total`, `total_pages`) as well as the usual `X-WP-*` headers.
 - **Upload privacy:** every uploaded JPEG, WebP and PNG has its EXIF, XMP and IPTC
   removed losslessly, keeping orientation and the colour profile. HEIC, HEIF and TIFF
-  uploads are refused.
+  uploads are refused, and so is any image whose metadata cannot be removed (the
+  upload fails with a message and the file is deleted).
 - **Frontend:** `/photos` (cover tiles) and `/photos/$collectionSlug` (the wall), using a
   lightbox extracted from the media project gallery.
 
