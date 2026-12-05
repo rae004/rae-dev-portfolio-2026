@@ -1,4 +1,6 @@
 import { createHash } from 'crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import { Template, Match } from 'aws-cdk-lib/assertions';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
@@ -645,6 +647,11 @@ describe('RaePortfolioStack (dev with cert)', () => {
       .filter(p => JSON.stringify(p.Properties[attachedTo] ?? []).includes(logicalIdPart))
       .flatMap(p => p.Properties.PolicyDocument.Statement as Statement[]);
 
+  const configDocument = () =>
+    Object.values(template.findResources('AWS::SSM::Document')).find(
+      d => d.Properties.Name === 'rae-portfolio-configure-instance-dev',
+    )!;
+
   test('theme deploy: artifacts bucket is private, TLS-only and expires old builds', () => {
     template.hasResourceProperties('AWS::S3::Bucket', {
       BucketName: Match.objectLike({
@@ -686,16 +693,27 @@ describe('RaePortfolioStack (dev with cert)', () => {
     });
   });
 
-  test('theme deploy: instance role can only read theme tarballs', () => {
+  test('theme deploy: instance role can only read theme tarballs and its own origin-verify secret', () => {
     const statements = statementsFor('Roles', 'WordPressSsmInstanceRole');
-    expect(statements).toHaveLength(1);
+    expect(statements).toHaveLength(2);
 
-    const [stmt] = statements;
+    const stmt = statements.find(s => actionsOf(s).includes('s3:GetObject'))!;
     expect(actionsOf(stmt)).toEqual(['s3:GetObject']);
     const resource = JSON.stringify(stmt.Resource);
     expect(resource).toContain('ThemeArtifactsBucket');
     expect(resource).toContain('/theme/*');
     expect(stmt.Resource).not.toBe('*');
+  });
+
+  test('instance config: instance role can read exactly this environment\'s origin-verify parameter', () => {
+    const statements = statementsFor('Roles', 'WordPressSsmInstanceRole');
+    const read = statements.filter(s => actionsOf(s).includes('ssm:GetParameter'));
+    expect(read).toHaveLength(1);
+    expect(actionsOf(read[0])).toEqual(['ssm:GetParameter']);
+    expect(read[0].Effect).toBe('Allow');
+    expect(read[0].Resource).toBe(
+      'arn:aws:ssm:us-east-1:233416806179:parameter/rae-portfolio/dev/origin-verify-secret',
+    );
   });
 
   test('theme deploy: no SSM activation is created in the template (its code is a secret)', () => {
@@ -704,9 +722,9 @@ describe('RaePortfolioStack (dev with cert)', () => {
 
   test('theme deploy: document keeps a stable name and validates every parameter', () => {
     const documents = template.findResources('AWS::SSM::Document');
-    expect(Object.keys(documents)).toHaveLength(1);
+    expect(Object.keys(documents)).toHaveLength(2);
 
-    const props = Object.values(documents)[0].Properties;
+    const props = Object.values(documents).find(d => d.Properties.Name === 'rae-portfolio-deploy-theme-dev')!.Properties;
     expect(props.Name).toBe('rae-portfolio-deploy-theme-dev');
     expect(props.DocumentType).toBe('Command');
     // A script change publishes a new version instead of replacing the document.
@@ -747,7 +765,9 @@ describe('RaePortfolioStack (dev with cert)', () => {
   });
 
   test('theme deploy: document embeds the deploy script and pulls only from the artifacts bucket', () => {
-    const props = Object.values(template.findResources('AWS::SSM::Document'))[0].Properties;
+    const props = Object.values(template.findResources('AWS::SSM::Document')).find(
+      d => d.Properties.Name === 'rae-portfolio-deploy-theme-dev',
+    )!.Properties;
     const step = props.Content.mainSteps[0];
     expect(step.action).toBe('aws:runShellScript');
 
@@ -774,7 +794,7 @@ describe('RaePortfolioStack (dev with cert)', () => {
     const sendCommand = statementsFor('Roles', 'GithubDeployRole').filter(s =>
       actionsOf(s).includes('ssm:SendCommand'),
     );
-    expect(sendCommand).toHaveLength(2);
+    expect(sendCommand).toHaveLength(3);
 
     const onDocument = sendCommand.find(s => s.Sid === 'RunThemeDeployDocument')!;
     const onInstances = sendCommand.find(s => s.Sid === 'OnThisEnvironmentsInstances')!;
@@ -808,9 +828,93 @@ describe('RaePortfolioStack (dev with cert)', () => {
       'ssm:ListCommandInvocations',
       'ssm:SendCommand',
       'ssm:SendCommand',
+      'ssm:SendCommand',
     ]);
     expect(actions.filter(a => a.startsWith('iam:'))).toEqual([]);
     expect(actions).not.toContain('ssm:*');
+  });
+
+  test('instance config: document keeps a stable name and validates every parameter', () => {
+    const props = configDocument().Properties;
+    expect(props.Name).toBe('rae-portfolio-configure-instance-dev');
+    expect(props.DocumentType).toBe('Command');
+    expect(props.UpdateMethod).toBe('NewVersion');
+    expect(props.TargetType).toBe('/AWS::SSM::ManagedInstance');
+    expect(props.Content.schemaVersion).toBe('2.2');
+
+    const step = props.Content.mainSteps[0];
+    expect(step.action).toBe('aws:runShellScript');
+    expect(step.inputs.timeoutSeconds).toBe('900');
+
+    const parameters = props.Content.parameters as Record<
+      string,
+      { allowedPattern?: string; allowedValues?: string[]; default?: string }
+    >;
+    expect(Object.keys(parameters).sort()).toEqual(['Commit', 'ExpectedSha256', 'Force']);
+    expect(parameters.ExpectedSha256.allowedPattern).toBe('^[0-9a-f]{64}$');
+    expect(parameters.ExpectedSha256.default).toBeUndefined();
+    expect(parameters.Commit.allowedPattern).toBe('^[0-9a-f]{7,40}$');
+    expect(parameters.Force.allowedValues).toEqual(['true', 'false']);
+    expect(parameters.Force.default).toBe('false');
+
+    const hostile = ['x"; rm -rf / #', '$(id)', '`id`', 'a b', "a'b", 'a\nb', '../etc/passwd'];
+    for (const name of ['ExpectedSha256', 'Commit']) {
+      const pattern = new RegExp(parameters[name].allowedPattern!);
+      for (const value of hostile) {
+        expect({ name, value, accepted: pattern.test(value) }).toEqual({ name, value, accepted: false });
+      }
+    }
+  });
+
+  test('instance config: document embeds the script and bakes in its SHA-256', () => {
+    const scriptPath = path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'configure-instance-remote.sh');
+    const script = fs.readFileSync(scriptPath);
+    const sha = createHash('sha256').update(script).digest('hex');
+
+    const commands = (configDocument().Properties.Content.mainSteps[0].inputs.runCommand as string[]);
+    expect(commands).toContain(`EMBEDDED_SHA256="${sha}"`);
+    // The embedded lines rebuild the file byte for byte.
+    const start = commands.findIndex(c => c.includes("<<'RAE_CONFIGURE_INSTANCE_SCRIPT_EOF'"));
+    const end = commands.indexOf('RAE_CONFIGURE_INSTANCE_SCRIPT_EOF');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const rebuilt = `${commands.slice(start + 1, end).join('\n')}\n`;
+    expect(rebuilt).toBe(script.toString('utf8'));
+
+    const text = commands.join('\n');
+    expect(text).toContain('exit 3');
+    expect(text).toContain('RAE_ENV="dev"');
+    expect(text).toContain('AWS_REGION="us-east-1"');
+    // The secret never appears in the document.
+    expect(text).not.toMatch(/ORIGIN_VERIFY_SECRET=["']?[0-9a-f]{32}/);
+    expect(text.match(/aws s3 cp/g)).toBeNull();
+  });
+
+  test('instance config: GitHub role may send exactly the theme and config documents', () => {
+    const sendCommand = statementsFor('Roles', 'GithubDeployRole').filter(s =>
+      actionsOf(s).includes('ssm:SendCommand'),
+    );
+    const onConfig = sendCommand.find(s => s.Sid === 'RunInstanceConfigDocument')!;
+    expect(actionsOf(onConfig)).toEqual(['ssm:SendCommand']);
+    expect(onConfig.Resource).toBe(
+      'arn:aws:ssm:us-east-1:233416806179:document/rae-portfolio-configure-instance-dev',
+    );
+
+    const documentResources = sendCommand
+      .map(s => s.Resource)
+      .filter(r => typeof r === 'string' && r.includes(':document/'))
+      .sort();
+    expect(documentResources).toEqual([
+      'arn:aws:ssm:us-east-1:233416806179:document/rae-portfolio-configure-instance-dev',
+      'arn:aws:ssm:us-east-1:233416806179:document/rae-portfolio-deploy-theme-dev',
+    ]);
+    for (const r of documentResources) {
+      expect(r).not.toContain('*');
+    }
+  });
+
+  test('instance config: output names the document', () => {
+    expect(template.findOutputs('*')).toHaveProperty('InstanceConfigDocumentName');
   });
 
   test('theme deploy: outputs name the bucket, document and instance role', () => {
