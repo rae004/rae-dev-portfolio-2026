@@ -39,6 +39,13 @@
 #      and license.txt refused, and no version or host name in error pages
 #      and the Server header. Like step 5, this is NOT in the CDK user-data
 #      script.
+#   7. Installs the lean /health-check.php: it answers {"status":"ok"} (or 503
+#      {"status":"error"} when WordPress is missing) without loading
+#      WordPress, with no CORS header and no address or URL details. The CDK
+#      user-data still writes the old verbose file on a first boot and must
+#      NOT be edited to change that (a user-data change replaces the
+#      instance), so this step is what installs the lean one. The instance-
+#      setup Lambda only reads `status`.
 
 set -euo pipefail
 
@@ -280,16 +287,63 @@ if [ "$listing" != 403 ] || [ "$xmlrpc" != 403 ] || [ "$rest" != 200 ]; then
   echo "ERROR: the hardening rules are on but did not give the expected answers." >&2
   exit 1
 fi
+
+# 7. Lean health check, written atomically (temp file in the same folder, then
+#    rename) with the owner and mode the CDK user-data gives the old file. No
+#    WordPress load, no CORS header, no server address or URL details.
+HEALTH="$WP_ROOT/health-check.php"
+HEALTH_TMP="$(mktemp "$WP_ROOT/.health-check.XXXXXX")"
+cat > "$HEALTH_TMP" <<'PHP'
+<?php
+header('Content-Type: application/json');
+header('Cache-Control: no-store');
+if (is_file(__DIR__ . '/wp-load.php')) {
+    http_response_code(200);
+    echo '{"status":"ok"}';
+} else {
+    http_response_code(503);
+    echo '{"status":"error"}';
+}
+PHP
+php -l "$HEALTH_TMP" >/dev/null
+chown admin:www-data "$HEALTH_TMP"
+chmod 644 "$HEALTH_TMP"
+mv -f "$HEALTH_TMP" "$HEALTH"
+health_body=$(curl -s --max-time 20 -w '\n%{http_code}' http://127.0.0.1/health-check.php || true)
+health_code="${health_body##*$'\n'}"
+health_body="${health_body%$'\n'*}"
+echo "health check: http://127.0.0.1/health-check.php -> $health_code $health_body"
+if [ "$health_code" != 200 ] || [ "$health_body" != '{"status":"ok"}' ]; then
+  echo "ERROR: the lean health check did not answer 200 {\"status\":\"ok\"}." >&2
+  exit 1
+fi
 REMOTE
 } | ssh -i "$key" "$host" 'sudo bash -s'
 
-# Seen from outside: a request straight to the instance must be refused,
-# while the health check stays reachable.
+# Seen from outside: the health check must answer straight from the instance
+# (the setup Lambda probes it there) and say nothing but its status.
+ip="${host#*@}"
+health_response="$(curl -s --max-time 20 -D - -w '\n%{http_code}' "http://${ip}/health-check.php" || true)"
+health="${health_response##*$'\n'}"
+echo "→ Direct to the instance: /health-check.php -> $health (want 200)"
+if [[ "$health" != "200" ]]; then
+	echo "Error: the health check does not answer 200 directly." >&2
+	exit 1
+fi
+if [[ "$health_response" == *server_ip* || "$health_response" == *wordpress_home* ]]; then
+	echo "Error: the health check still returns server or WordPress details." >&2
+	exit 1
+fi
+if grep -qi '^access-control-allow-origin:' <<<"$health_response"; then
+	echo "Error: the health check still sends a CORS header." >&2
+	exit 1
+fi
+
+# The origin lock, when there is one: a request straight to the instance for
+# anything else must be refused.
 if [[ -n "$origin_secret" ]]; then
-	ip="${host#*@}"
 	direct="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://${ip}/?rest_route=/" || true)"
-	health="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://${ip}/health-check.php" || true)"
-	echo "→ Direct to the instance: / -> $direct (want 403), /health-check.php -> $health (want 200)"
+	echo "→ Direct to the instance: / -> $direct (want 403)"
 	if [[ "$direct" != "403" ]]; then
 		echo "Error: the instance still answers direct requests." >&2
 		exit 1

@@ -188,6 +188,22 @@ export class RaePortfolioStack extends cdk.Stack {
     // shebang here is cosmetic and the script would otherwise run under dash
     // (which is exactly how the first prod deploy died: `set -o pipefail` is
     // illegal in dash → exit 2 at 0.6 s, silently, before any configuration).
+    // DO NOT EDIT the text of this script (or the user-data built from it)
+    // casually. CloudFormation REPLACES an AWS::Lightsail::Instance when its
+    // UserData changes, which destroys the live WordPress server. A test
+    // (`user-data guard`) pins a SHA-256 of the synthesized user-data per
+    // environment so such a change cannot slip through a review.
+    //
+    // In particular the /health-check.php written near the end of this script
+    // is the OLD, verbose version (it loads WordPress and reports the server
+    // address and URLs). It is only ever written on a first boot. The lean
+    // version (`{"status":"ok"}`, no WordPress load, no CORS header) is
+    // installed on running instances by wordpress/scripts/configure-instance.sh
+    // (step 7), which overwrites this file. A brand-new instance therefore
+    // needs that script run once after it boots, like the origin lock does.
+    // If the user-data really must change, plan the replacement deliberately
+    // (new instance, static IP re-attach, data migration) and update the
+    // pinned hashes in test/infrastructure.test.ts.
     const wordpressSetupScript = `#!/bin/bash
 set -euo pipefail
 # cloud-init's PATH lacks /usr/local/bin, where the Lightsail image installs wp-cli.
@@ -853,15 +869,18 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       });
     }
 
-    // IAM user for the WP Offload Media plugin. Scoped to s3:* on this bucket
-    // only. Access key must be created out-of-band after deploy with:
+    // IAM user for the WP Offload Media plugin. Scoped to object read/write/delete
+    // on this bucket only. Access key must be created out-of-band after deploy with:
     //   aws iam create-access-key --user-name rae-portfolio-media-uploader-${envName}
     const mediaUploaderUser = new iam.User(this, 'MediaUploaderUser', {
       userName: `rae-portfolio-media-uploader-${envName}`,
     });
 
     mediaUploaderUser.addToPolicy(new iam.PolicyStatement({
-      actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject', 's3:PutObjectAcl'],
+      // No s3:PutObjectAcl: the bucket has ACLs disabled (BucketOwnerEnforced),
+      // so an ACL call could only ever fail. See the note below on how the
+      // plugin avoids sending ACLs.
+      actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'],
       resources: [mediaBucket.arnForObjects('*')],
     }));
 

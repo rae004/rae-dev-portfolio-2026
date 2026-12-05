@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import * as cdk from 'aws-cdk-lib';
 import { Template, Match } from 'aws-cdk-lib/assertions';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
@@ -607,6 +608,28 @@ describe('RaePortfolioStack (dev with cert)', () => {
     }
   });
 
+  test('media library: uploader gets exactly the intended actions and no ACL permission', () => {
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter(p =>
+      JSON.stringify(p.Properties.Users ?? []).includes('MediaUploaderUser'),
+    );
+    const statements = policies.flatMap(
+      p => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[] }>,
+    );
+    const actions = statements.flatMap(s => (Array.isArray(s.Action) ? s.Action : [s.Action])).sort();
+    expect(actions).toEqual(
+      [
+        's3:DeleteObject',
+        's3:GetBucketLocation',
+        's3:GetBucketOwnershipControls',
+        's3:GetBucketPublicAccessBlock',
+        's3:GetObject',
+        's3:ListBucket',
+        's3:PutObject',
+      ].sort(),
+    );
+    expect(actions).not.toContain('s3:PutObjectAcl');
+  });
+
   // ---------- WordPress theme deploys ----------
 
   type Statement = {
@@ -1034,6 +1057,39 @@ describe('RaePortfolioStack (prod)', () => {
       },
     });
     template.hasResourceProperties('AWS::IAM::Role', { RoleName: 'rae-portfolio-wp-ssm-prod' });
+  });
+});
+
+// A change to the Lightsail instance's UserData makes CloudFormation REPLACE
+// the instance, destroying the live WordPress server and its data. The text
+// comes from `wordpressSetupScript` in lib/rae-portfolio-stack.ts and embeds
+// per-environment values, so each stack has its own hash. If this test
+// fails you changed the user-data. Only go on if a replacement is intended
+// and planned (new instance, static IP, data migration); then update the
+// hash. To change what a RUNNING instance does (for example the health
+// check), edit wordpress/scripts/configure-instance.sh instead.
+describe('Lightsail instance user-data guard', () => {
+  const pinned: Record<string, string> = {
+    dev: 'c4d32fe6a6d856f08080a867cfc4b14f02bdc027a954bfaa3c469e409e511138',
+    prod: 'e55e3df9c979c293c15ddb59ed03b5b14e52bdecf9343dab7830716418f77e75',
+  };
+  test.each(['dev', 'prod'])('%s user-data is unchanged (a change replaces the instance)', envName => {
+    const app = new cdk.App();
+    const template = Template.fromStack(
+      new RaePortfolioStack(app, `Guard${envName}`, {
+        env: { account: '233416806179', region: 'us-east-1' },
+        envName,
+        domainName: 'rae-dev.com',
+        certificateArn:
+          'arn:aws:acm:us-east-1:233416806179:certificate/00000000-0000-0000-0000-000000000000',
+      }),
+    );
+    const instances = Object.values(template.findResources('AWS::Lightsail::Instance')) as Array<{
+      Properties: { UserData: string };
+    }>;
+    expect(instances).toHaveLength(1);
+    const hash = createHash('sha256').update(instances[0].Properties.UserData).digest('hex');
+    expect(hash).toBe(pinned[envName]);
   });
 });
 
