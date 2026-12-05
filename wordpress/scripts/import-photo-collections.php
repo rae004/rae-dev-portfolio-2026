@@ -353,7 +353,7 @@ foreach ( $rae_import_data['collections'] as $rae_collection ) {
 	foreach ( $rae_new as $rae_n => $rae_relative ) {
 		$rae_id = rae_import_photo( rae_import_resolve( $rae_import_dir, $rae_relative ), $rae_relative );
 		if ( is_wp_error( $rae_id ) ) {
-			WP_CLI::error( sprintf( '%s: could not import %s: %s. Run again to continue from here.', $rae_slug, $rae_relative, $rae_id->get_error_message() ) );
+			WP_CLI::error( sprintf( '%s: could not import %s: %s. Fix or remove that photo, then run again to continue from here.', $rae_slug, $rae_relative, $rae_id->get_error_message() ) );
 		}
 		$rae_import_known[ $rae_relative ] = $rae_id;
 		++$rae_import_added;

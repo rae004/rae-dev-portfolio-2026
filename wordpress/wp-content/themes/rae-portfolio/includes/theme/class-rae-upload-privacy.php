@@ -17,7 +17,7 @@
  */
 
 // Prevent direct access
-if ( ! defined( 'ABSPATH' ) ) {
+if ( ! defined( 'ABSPATH' ) && ! defined( 'RAE_UPLOAD_PRIVACY_STANDALONE' ) ) {
 	exit;
 }
 
@@ -82,32 +82,67 @@ class RAE_Upload_Privacy {
 	/**
 	 * Strip metadata from a freshly uploaded image.
 	 *
-	 * If a file cannot be parsed it is left as it is and the failure is
-	 * logged: a photo that will not parse is more likely damaged than
-	 * carrying location data, and refusing it would block the upload.
+	 * Fails closed: if the metadata cannot be removed (the file is
+	 * unreadable or empty, its structure cannot be parsed, or the cleaned
+	 * copy cannot be written) the upload is refused and the file deleted,
+	 * so a photo is never published with its location data still in it.
+	 *
+	 * WordPress hands the returned array straight back to its caller, and
+	 * every caller (media_handle_upload(), media_handle_sideload() and the
+	 * REST attachments controller) treats an 'error' key as a failed upload.
 	 *
 	 * @param array{file: string, url: string, type: string} $upload The stored upload.
 	 *
-	 * @return array{file: string, url: string, type: string}
+	 * @return array{file: string, url: string, type: string}|array{error: string}
 	 */
 	public function strip_uploaded_image( array $upload ): array {
 		if ( empty( $upload['file'] ) || empty( $upload['type'] ) ) {
 			return $upload;
 		}
 
-		$result = RAE_Image_Metadata_Stripper::strip_file( $upload['file'], $upload['type'] );
+		$result  = RAE_Image_Metadata_Stripper::strip_file( $upload['file'], $upload['type'] );
+		$outcome = self::outcome_for( $result, $upload );
 
-		if ( 'failed' === $result ) {
+		if ( isset( $outcome['error'] ) ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- operational warning worth keeping in the server log.
 			error_log(
 				sprintf(
-					'RAE upload privacy: could not strip metadata from %s (%s); file left unchanged.',
+					'RAE upload privacy: could not strip metadata from %s (%s); upload refused.',
 					wp_basename( $upload['file'] ),
 					$upload['type']
 				)
 			);
 		}
 
-		return $upload;
+		return $outcome;
+	}
+
+	/**
+	 * Decide what to hand back to WordPress for a strip result.
+	 *
+	 * Pure apart from deleting the refused file, so it can be tested
+	 * without WordPress. On 'failed' only the path WordPress passed in is
+	 * deleted, and only if it is a regular file; the returned array holds
+	 * nothing but the error, so no stale file or URL can be used.
+	 *
+	 * @param string                                         $result The result of RAE_Image_Metadata_Stripper::strip_file().
+	 * @param array{file: string, url: string, type: string} $upload The stored upload.
+	 *
+	 * @return array{file: string, url: string, type: string}|array{error: string}
+	 */
+	public static function outcome_for( string $result, array $upload ): array {
+		if ( 'failed' !== $result ) {
+			return $upload;
+		}
+
+		if ( is_file( $upload['file'] ) && ! is_link( $upload['file'] ) ) {
+			wp_delete_file( $upload['file'] );
+		}
+
+		// phpcs:disable Generic.Files.LineLength.MaxExceeded -- the message must stay one string literal for translation.
+		$message = __( 'This image could not be cleaned of its metadata (such as location data), so it was not uploaded. Try re-saving or exporting it as a JPEG, PNG or WebP and upload it again.', 'rae-portfolio' );
+		// phpcs:enable Generic.Files.LineLength.MaxExceeded
+
+		return array( 'error' => $message );
 	}
 }
