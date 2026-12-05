@@ -8,6 +8,7 @@ import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as lightsail from 'aws-cdk-lib/aws-lightsail';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as iam from 'aws-cdk-lib/aws-iam';
@@ -43,7 +44,7 @@ export const DEFAULT_WORDPRESS_BLUEPRINT = 'wordpress_ls_1_0';
 
 // Request header CloudFront adds on every request to the WordPress origin.
 // Apache on the instance refuses requests that lack the matching value
-// (wordpress/scripts/configure-instance.sh), so the origin cannot be reached
+// (wordpress/scripts/configure-instance-remote.sh), so the origin cannot be reached
 // around CloudFront. The value lives in SSM Parameter Store, never in the repo.
 export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
 export const originVerifyParameterName = (envName: string): string =>
@@ -980,8 +981,10 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     });
 
     // Role the registered instance assumes through its SSM agent. It can talk
-    // to Systems Manager and read theme tarballs for this environment, and
-    // nothing else.
+    // to Systems Manager, read theme tarballs for this environment, and read
+    // this environment's origin-verify secret (the instance configuration
+    // script fetches it itself so it never travels as a command parameter).
+    // Nothing else.
     const themeDeployInstanceRole = new iam.Role(this, 'WordPressSsmInstanceRole', {
       roleName: `rae-portfolio-wp-ssm-${envName}`,
       description: `Assumed by the ${envName} WordPress instance's SSM agent (hybrid activation)`,
@@ -995,6 +998,14 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
       actions: ['s3:GetObject'],
       resources: [themeArtifactsBucket.arnForObjects(`${themeArtifactPrefix}*`)],
+    }));
+
+    themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ReadOwnOriginVerifySecret',
+      actions: ['ssm:GetParameter'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:parameter${originVerifyParameterName(envName)}`,
+      ],
     }));
 
     // The deploy script is embedded in the document rather than shipped in
@@ -1108,6 +1119,110 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       resources: ['*'],
     }));
 
+    // ---------- Server settings (SSM Run Command) ----------
+    //
+    // Same pattern for wordpress/scripts/configure-instance-remote.sh (Apache
+    // and OS settings, the origin lock, hardening). The script is embedded in
+    // the document, so a change to it takes a `cdk deploy` to publish. CI
+    // passes the SHA-256 of the script at the git ref it wants applied; the
+    // document refuses to run if it holds a different version, so a run can
+    // never silently apply an older script than the one asked for. A run on
+    // an instance that already records this script's SHA does nothing.
+    const configureInstanceScript = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'configure-instance-remote.sh'),
+      'utf8',
+    );
+    const configureHeredocMarker = 'RAE_CONFIGURE_INSTANCE_SCRIPT_EOF';
+    if (configureInstanceScript.includes(configureHeredocMarker) || configureInstanceScript.includes('{{')) {
+      throw new Error('configure-instance-remote.sh must not contain the heredoc marker or "{{" (SSM parameter syntax)');
+    }
+    // The document rebuilds the file from its lines plus one final newline,
+    // so the file must end with exactly that for the hash below to hold.
+    const configureInstanceLines = configureInstanceScript.replace(/\n$/, '').split('\n');
+    if (`${configureInstanceLines.join('\n')}\n` !== configureInstanceScript) {
+      throw new Error('configure-instance-remote.sh must end with exactly one newline and use LF line endings');
+    }
+    // SHA-256 of the exact bytes the document writes out and the workflow
+    // computes with sha256sum.
+    const configureInstanceSha256 = crypto
+      .createHash('sha256')
+      .update(configureInstanceScript, 'utf8')
+      .digest('hex');
+    const instanceConfigStateFile = '/var/lib/rae-portfolio/instance-config';
+
+    const instanceConfigDocument = new ssm.CfnDocument(this, 'InstanceConfigDocument', {
+      name: `rae-portfolio-configure-instance-${envName}`,
+      documentType: 'Command',
+      documentFormat: 'JSON',
+      updateMethod: 'NewVersion',
+      targetType: '/AWS::SSM::ManagedInstance',
+      content: {
+        schemaVersion: '2.2',
+        description: `Apply the Apache and OS settings of configure-instance-remote.sh to the ${envName} WordPress instance. Does nothing if this script version is already applied.`,
+        parameters: {
+          ExpectedSha256: {
+            type: 'String',
+            description: 'SHA-256 of configure-instance-remote.sh at the git ref being applied. The run fails if this document holds a different version.',
+            allowedPattern: '^[0-9a-f]{64}$',
+          },
+          Commit: {
+            type: 'String',
+            description: 'Git commit the script comes from, recorded on the instance.',
+            default: '0000000',
+            allowedPattern: '^[0-9a-f]{7,40}$',
+          },
+          Force: {
+            type: 'String',
+            description: 'Apply even if this script version is already recorded on the instance.',
+            default: 'false',
+            allowedValues: ['true', 'false'],
+          },
+        },
+        mainSteps: [
+          {
+            action: 'aws:runShellScript',
+            name: 'configureInstance',
+            inputs: {
+              timeoutSeconds: '900',
+              runCommand: [
+                'set -eu',
+                `EMBEDDED_SHA256="${configureInstanceSha256}"`,
+                `STATE_FILE="${instanceConfigStateFile}"`,
+                'WORK="$(mktemp -d)"',
+                'trap \'rm -rf "$WORK"\' EXIT',
+                `cat > "$WORK/configure-instance-remote.sh" <<'${configureHeredocMarker}'`,
+                ...configureInstanceLines,
+                configureHeredocMarker,
+                'if [ "{{ ExpectedSha256 }}" != "$EMBEDDED_SHA256" ]; then',
+                '  echo "This document holds configure-instance-remote.sh $EMBEDDED_SHA256, but the requested ref has {{ ExpectedSha256 }}."',
+                '  echo "The document is updated by cdk deploy; deploy the stack, then run this again."',
+                '  exit 3',
+                'fi',
+                'WRITTEN_SHA256="$(sha256sum "$WORK/configure-instance-remote.sh" | cut -d " " -f 1)"',
+                'if [ "$WRITTEN_SHA256" != "$EMBEDDED_SHA256" ]; then',
+                '  echo "The script written on the instance has SHA-256 $WRITTEN_SHA256, not the $EMBEDDED_SHA256 this document was built with. Not running it."',
+                '  exit 4',
+                'fi',
+                'if [ "{{ Force }}" != "true" ] && [ -f "$STATE_FILE" ] && grep -qx "sha256=$EMBEDDED_SHA256" "$STATE_FILE"; then',
+                '  echo "configure-instance-remote.sh $EMBEDDED_SHA256 is already applied ($(grep -x \'commit=.*\' "$STATE_FILE" || true), $(grep -x \'applied_at=.*\' "$STATE_FILE" || true)); nothing to do."',
+                '  exit 0',
+                'fi',
+                `RAE_ENV="${envName}" RAE_CONFIG_SHA256="$EMBEDDED_SHA256" RAE_CONFIG_COMMIT="{{ Commit }}" AWS_REGION="${this.region}" bash "$WORK/configure-instance-remote.sh"`,
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'RunInstanceConfigDocument',
+      actions: ['ssm:SendCommand'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:document/${instanceConfigDocument.name}`,
+      ],
+    }));
+
     // ---------- Contact form: SSM param + Lambda + HTTP API ----------
 
     // The reCAPTCHA secret + threshold live in WordPress admin (single source
@@ -1216,6 +1331,11 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     new cdk.CfnOutput(this, 'ThemeDeployDocumentName', {
       value: themeDeployDocument.name!,
       description: 'SSM document that installs a theme build — set as THEME_DEPLOY_DOCUMENT on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'InstanceConfigDocumentName', {
+      value: instanceConfigDocument.name!,
+      description: 'SSM document that applies the server settings — set as INSTANCE_CONFIG_DOCUMENT on the GitHub Environment',
     });
 
     new cdk.CfnOutput(this, 'WordPressSsmInstanceRoleName', {

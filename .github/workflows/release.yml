@@ -7,6 +7,14 @@ name: Release
 #     → deploy the tag to prod  (pauses for the `prod` Environment's
 #                                required reviewer)
 #
+# The WordPress instance settings (wordpress/scripts/configure-instance-remote.sh)
+# follow the same path through configure-instance.yml. The script is embedded
+# in an SSM document by CDK, so a changed script only reaches an instance
+# after `cdk deploy` of that environment's stack; until then the job fails
+# with a message saying so. An instance already on the current script does
+# nothing, so this runs on every release. Prod waits for the `prod`
+# Environment's required reviewer like the other prod jobs.
+#
 # Both the frontend and the WordPress theme follow that path. A theme deploy
 # is a no-op when the theme has not changed since the build already on the
 # instance. The prod theme deploy stays off until the repository variable
@@ -85,4 +93,28 @@ jobs:
       environment: prod
       ref: ${{ needs.release.outputs.tag }}
       version: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  configure-instance-dev:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/configure-instance.yml
+    with:
+      environment: dev
+      ref: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  configure-instance-prod:
+    needs: [release, configure-instance-dev]
+    if: needs.release.outputs.tag != ''
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/configure-instance.yml
+    with:
+      environment: prod
+      ref: ${{ needs.release.outputs.tag }}
     secrets: inherit

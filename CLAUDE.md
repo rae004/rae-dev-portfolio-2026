@@ -184,8 +184,9 @@ curl -I https://dev.rae-dev.com
 - **SSH (22)** is open only to the addresses in `SSH_ALLOWED_CIDRS` in `infrastructure/.env`. If it is unset, the next `cdk deploy` **closes SSH**. A changed IP is fixed by updating the variable and deploying; no SSH needed.
 - **HTTP (80)** is open at the firewall, but Apache refuses requests without the `X-Origin-Verify` secret CloudFront adds (SSM parameter `/rae-portfolio/<env>/origin-verify-secret`). Exempt: requests from the instance itself and `/health-check.php`.
 - **443** is closed on purpose.
-- The Apache rule is installed by `wordpress/scripts/configure-instance.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → `configure-instance.sh`.
-- The same script also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
+- The Apache rule is installed by `wordpress/scripts/configure-instance-remote.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → apply the configuration.
+- **Applied from CI through SSM** (`.github/workflows/configure-instance.yml`, run on every release: dev, then prod after approval; or by hand). CDK embeds the script in the document `rae-portfolio-configure-instance-<env>`, so **a script change needs `cdk deploy` before the job can apply it** (until then it fails with an out-of-date message). The instance reads the origin-verify secret itself; it records `/var/lib/rae-portfolio/instance-config` (sha256, commit, time). Per environment: GitHub Environment variable `INSTANCE_CONFIG_DOCUMENT`. `configure-instance.sh` is now the SSH break-glass wrapper (also does the checks from outside). Details: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Server settings through SSM".
+- The same script (`configure-instance-remote.sh`) also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
 - Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
 
 ### App routes and the 404 status (frontend distribution)
