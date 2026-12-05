@@ -251,11 +251,10 @@ define( 'WP_CONTENT_URL', 'https://api-dev.rae-dev.com/wp-content' );
 # Check health endpoint
 curl -s "https://api-dev.rae-dev.com/health-check.php" | jq .
 
-# Should show:
-# "https_configured": true
-# "urls_correctly_configured": true
-# "wordpress_home": "https://api-dev.rae-dev.com"
-# "wordpress_siteurl": "https://api-dev.rae-dev.com"
+# Should show only {"status":"ok"}. It says nothing about the URLs: check
+# those from the instance with
+#   sudo -u admin wp --path=/var/www/html option get home
+#   sudo -u admin wp --path=/var/www/html option get siteurl
 ```
 
 **Solution**: Deploy corrected wp-config.php file (see Manual Steps above)
@@ -501,6 +500,14 @@ Still allowed without the secret: requests from the instance itself (the theme
 deploy smoke test, WP-CLI) and `/health-check.php` (the instance-setup Lambda
 calls it by IP).
 
+`/health-check.php` is a minimal probe: it does not load WordPress, sends no
+CORS header and answers only `{"status":"ok"}` (or 503 `{"status":"error"}`
+when WordPress is missing), with `Cache-Control: no-store`. The CDK user-data
+still writes the older, verbose version on a first boot and **must not be
+edited** to change that: a user-data change makes CloudFormation replace the
+instance (a test pins its hash). `configure-instance.sh` installs the lean
+file, so a new instance needs that script run once.
+
 **First rollout for an environment** (dev first, then prod):
 
 ```bash
@@ -516,8 +523,9 @@ pnpm cdk deploy RaePortfolioDev
 DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
 ```
 
-Step 3 ends by requesting the instance directly: `/` must return 403 and
-`/health-check.php` 200.
+Step 3 ends by requesting the instance directly: `/health-check.php` must
+return 200 with no `server_ip`, `wordpress_home` or CORS header, and (when the
+origin lock is on) `/` must return 403.
 
 **If your IP address changes:** update `SSH_ALLOWED_CIDRS` and deploy. You do
 not need SSH to do that. Lightsail's browser-based SSH does not work with this
@@ -668,7 +676,11 @@ The bucket has ACLs disabled (`BucketOwnerEnforced`) and public access
 blocked. The plugin must therefore upload **without** ACLs: it works that
 out by calling `GetBucketPublicAccessBlock` / `GetBucketOwnershipControls`
 (the uploader IAM policy grants both), and the setting is also pinned
-explicitly (`use-bucket-acls: false`) so it can't regress. The symptom when
+explicitly (`use-bucket-acls: false`) so it can't regress. For the same
+reason the uploader's policy has no `s3:PutObjectAcl`: object access is
+`PutObject`, `GetObject` and `DeleteObject`, plus `ListBucket`,
+`GetBucketLocation`, `GetBucketPublicAccessBlock` and
+`GetBucketOwnershipControls` on the bucket. The symptom when
 this is wrong is every upload silently staying local, with
 `AccessControlListNotSupported` in the plugin's error.
 
@@ -738,7 +750,7 @@ sudo tar -czf wordpress_files_$(date +%Y%m%d).tar.gz /opt/bitnami/wordpress/
 ✅ **WordPress Accessible**: `https://api-dev.rae-dev.com/wp-admin/` loads without errors  
 ✅ **HTTPS Enforced**: All assets (CSS, JS, images) load over HTTPS  
 ✅ **No Mixed Content**: Browser console shows no mixed content warnings  
-✅ **Health Check Passes**: `https://api-dev.rae-dev.com/health-check.php` returns `https_configured: true`  
+✅ **Health Check Passes**: `https://api-dev.rae-dev.com/health-check.php` returns `{"status":"ok"}`  
 ✅ **DNS Resolution**: `api-dev.rae-dev.com` resolves to CloudFront distribution  
 ✅ **SSL Certificate**: Valid ACM certificate attached with A+ rating  
 ✅ **Static IP Attached**: WordPress instance has consistent IP address  
@@ -767,7 +779,7 @@ echo "3. Testing WordPress response..."
 curl -I "https://api-dev.rae-dev.com/" | head -3
 
 echo "4. Testing health endpoint..."
-curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.https_configured, .urls_correctly_configured'
+curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.status'
 ```
 
 ---

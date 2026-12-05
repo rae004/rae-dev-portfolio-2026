@@ -50,10 +50,11 @@ sudo systemctl status apache2 mariadb
 
 ### Mixed Content Warnings Fix
 ```bash
-# 1. Test health check
-curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.https_configured, .urls_correctly_configured'
+# 1. Test health check (only reports {"status":"ok"}; it no longer shows URLs)
+curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.status'
 
-# 2. If false, add the CloudFront HTTPS block to the instance's own
+# 2. Check home/siteurl on the instance (wp option get home), and if they are
+#    not the https API host, add the CloudFront HTTPS block to the instance's own
 #    /var/www/wp-config.php (AWS_DEPLOYMENT_GUIDE.md -> "Key wp-config.php
 #    Requirements"). Edit in place; never replace the whole file, it holds
 #    that server's database credentials and auth keys.
