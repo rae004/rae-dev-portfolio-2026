@@ -202,6 +202,10 @@ curl -I https://dev.rae-dev.com
 - **CORS for this path is set by CloudFront** (`rae-portfolio-api-cors-policy-<env>`, overrides WordPress). A browser origin that is not in the list gets no CORS header, so a local preview must run on `localhost:5173`.
 - **Edits take up to 3 minutes to show** for a new visitor (about 8 at worst for a browser that already has the data). To show one at once, invalidate `/*` on the WordPress distribution; see `documentation/AWS_DEPLOYMENT_GUIDE.md` → "REST API behaviour". Design and results: `documentation/api_caching_plan.md`.
 
+### Infrastructure diff on pull requests
+- `.github/workflows/infra-diff.yml` writes a `cdk diff` of both stacks to the job summary for PRs touching `infrastructure/**` (and the two embedded scripts). Read-only role `rae-portfolio-github-infra-diff` (dev stack output `GithubInfraDiffRoleArn`) may only `cloudformation:GetTemplate`; never add `DescribeStacks` (it resolves the origin-verify secret). The job that runs PR code has no AWS credentials.
+- Needs one-time GitHub setup (Environment `infra-diff` with variable `AWS_DIFF_ROLE_ARN`, repository variables for the CDK config, repository secret `SSH_ALLOWED_CIDRS`); until then it only prints a notice. Parsing and scrubbing live in `infrastructure/scripts/infra-diff-report.mjs` (tests run in the CDK tests job). Details: `documentation/AWS_DEPLOYMENT_GUIDE.md` -> "Infrastructure diff on pull requests".
+
 ### WordPress Management
 ```bash
 # WP-CLI commands

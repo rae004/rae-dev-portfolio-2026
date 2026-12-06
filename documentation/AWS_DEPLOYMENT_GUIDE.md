@@ -770,6 +770,30 @@ Things to know:
 - Design, results and history: `documentation/api_caching_plan.md`.
 - Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
 
+### Infrastructure diff on pull requests
+
+`.github/workflows/infra-diff.yml` shows what a pull request would change in AWS. For a PR that touches `infrastructure/**`, `wordpress/scripts/deploy-theme.sh` or `wordpress/scripts/configure-instance-remote.sh` (both are embedded in the stack), it runs `cdk diff` for `RaePortfolioDev` and `RaePortfolioProd` and writes the result to the **job summary** of the run (no PR comment, which would need write access). Drafts, Dependabot and fork PRs are skipped. It deploys nothing. Part 1 of issue #341.
+
+**Security properties**
+
+- The repository is public, so logs and summaries are public. A PR runs its own copy of the workflow and its own code, so the AWS role it can use is read-only: `rae-portfolio-github-infra-diff` may call `cloudformation:GetTemplate` on the two stacks and nothing else. It deliberately has no `DescribeStacks`, which would return the resolved origin-verify secret (an SSM-backed stack parameter).
+- Two jobs. `fetch-templates` holds the role (GitHub Environment `infra-diff`) and runs no PR code. `diff` installs dependencies and runs the PR's CDK code, with no AWS credentials, no Environment and no `id-token` permission; `cdk diff --template` compares with the downloaded file and makes no AWS call.
+- `SSH_ALLOWED_CIDRS` (a home address) is a repository secret. Every address is masked in the logs. The deployed templates contain it too and artifacts of a public repository can be downloaded by anyone, so `fetch-templates` swaps the addresses for tokens before uploading, and refuses to upload a template that still holds an address the secret does not list. A last check refuses to write a summary that contains an address.
+- Remaining exposure: a branch in this repository (write access) runs its code in a job that has `SSH_ALLOWED_CIDRS`, so it could leak it by writing code to do so. Fork PRs get no secrets and no token.
+
+**One-time setup** (after `cdk deploy` of the dev stack, which creates the role and the output `GithubInfraDiffRoleArn`):
+
+1. Create the GitHub Environment `infra-diff`: no secrets, no protection rules, no branch restriction.
+2. On that Environment set the variable `AWS_DIFF_ROLE_ARN` to the stack output `GithubInfraDiffRoleArn`.
+3. Set these **repository** variables: `CDK_DEFAULT_ACCOUNT`, `CDK_DEFAULT_REGION`, `DEV_DOMAIN`, `PROD_DOMAIN`, `DEV_CERTIFICATE_ARN`, `PROD_CERTIFICATE_ARN`, and `PROD_MANAGE_APEX_DNS` only if it is `false` in your local `infrastructure/.env`.
+4. Set the **repository secret** `SSH_ALLOWED_CIDRS`. Use the same values as the local `infrastructure/.env`.
+
+Until `AWS_DIFF_ROLE_ARN` is set the jobs print a notice and nothing else runs. A missing value later fails the job with a message naming it: without `SSH_ALLOWED_CIDRS` the diff would propose closing SSH, and without a domain or certificate it would propose destroying DNS records and CloudFront aliases.
+
+**Reading the summary.** Each stack has a verdict ("no differences" or "N resources change") and the full `cdk diff` in a collapsed block. If any line removes or replaces a resource (`[-]` resource lines, "requires replacement", "may be replaced", "destroy"), a warning on top lists them: this change deletes or replaces resources. CI will refuse to deploy it; it must be reviewed and run by hand. A failed run means `cdk diff` itself failed (for example a synthesis error); the error is in the log.
+
+**Limits.** It compares templates. It cannot show drift made by hand in AWS, and without a change set it cannot predict every replacement, so a "no replacement" summary is not a promise. Lambda asset hashes depend on the build output directory, so run it from `infrastructure/` as the workflow does. To run the same comparison by hand, use `cdk diff <Stack> --template <file> --method template` with a template from `aws cloudformation get-template --template-stage Original`.
+
 ### Media offload (WP Offload Media → S3 → CloudFront)
 
 Uploads are copied to `rae-portfolio-media-<env>-<account>` and served from

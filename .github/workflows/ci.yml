@@ -291,3 +291,8 @@ jobs:
       - name: Run jest tests
         working-directory: ./infrastructure
         run: pnpm test
+
+      # The parsing and scrubbing behind the infra-diff workflow's job summary.
+      - name: Run the infra-diff script tests
+        working-directory: ./infrastructure
+        run: node --test scripts/infra-diff-report.test.mjs

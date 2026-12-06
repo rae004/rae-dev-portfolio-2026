@@ -46,6 +46,10 @@ export const DEFAULT_WORDPRESS_BLUEPRINT = 'wordpress_ls_1_0';
 // Apache on the instance refuses requests that lack the matching value
 // (wordpress/scripts/configure-instance-remote.sh), so the origin cannot be reached
 // around CloudFront. The value lives in SSM Parameter Store, never in the repo.
+// Id of the prod stack in bin/infrastructure.ts. The dev stack's diff role may
+// read this stack's template; a test checks the two stay in step.
+export const PROD_STACK_NAME = 'RaePortfolioProd';
+
 export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
 export const originVerifyParameterName = (envName: string): string =>
   `/rae-portfolio/${envName}/origin-verify-secret`;
@@ -952,6 +956,48 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         `arn:aws:cloudfront::${this.account}:distribution/${frontendDistribution.distributionId}`,
       ],
     }));
+
+    // Read-only role for `cdk diff` on pull requests (.github/workflows/
+    // infra-diff.yml). Like the OIDC provider it exists once per account, so
+    // only the dev stack creates it; it reads BOTH stacks' templates.
+    //
+    // A PR job runs the PR's own workflow file and code, so this role must be
+    // harmless even if the PR is hostile. It therefore gets exactly
+    // `cloudformation:GetTemplate`, which returns the deployed template and
+    // nothing resolved. It must NOT get `DescribeStacks`: for a stack with an
+    // `AWS::SSM::Parameter::Value<String>` parameter (the origin-verify
+    // secret) DescribeStacks returns the resolved value, and the workflow
+    // logs and summaries of this public repository are public.
+    //
+    // Trust is the `infra-diff` GitHub Environment, which holds no secrets.
+    if (envName === 'dev') {
+      const githubInfraDiffRole = new iam.Role(this, 'GithubInfraDiffRole', {
+        roleName: 'rae-portfolio-github-infra-diff',
+        description: 'Assumed by GitHub Actions pull request jobs to read the deployed templates for cdk diff',
+        assumedBy: new iam.FederatedPrincipal(
+          githubOidcProvider.openIdConnectProviderArn,
+          {
+            StringEquals: {
+              'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+              'token.actions.githubusercontent.com:sub': 'repo:rae004/rae-dev-portfolio-2026:environment:infra-diff',
+            },
+          },
+          'sts:AssumeRoleWithWebIdentity',
+        ),
+        maxSessionDuration: cdk.Duration.hours(1),
+      });
+      githubInfraDiffRole.addToPolicy(new iam.PolicyStatement({
+        actions: ['cloudformation:GetTemplate'],
+        resources: [this.stackName, PROD_STACK_NAME].map(
+          name => `arn:aws:cloudformation:${this.region}:${this.account}:stack/${name}/*`,
+        ),
+      }));
+
+      new cdk.CfnOutput(this, 'GithubInfraDiffRoleArn', {
+        value: githubInfraDiffRole.roleArn,
+        description: 'IAM role ARN for the pull request cdk diff job (GitHub Environment infra-diff, variable AWS_DIFF_ROLE_ARN)',
+      });
+    }
 
     // ---------- WordPress theme deploys (SSM Run Command) ----------
     //
