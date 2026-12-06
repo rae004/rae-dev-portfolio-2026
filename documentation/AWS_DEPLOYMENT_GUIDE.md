@@ -484,6 +484,97 @@ This runs the same script as the automated path, with the same lint, smoke
 test and rollback. Do not `rsync --delete` into the theme directory: once an
 instance has had one scripted deploy the theme path is a symlink.
 
+### Server settings through SSM
+
+The Apache and OS settings of the WordPress instances (permalinks and worker
+tuning, unattended upgrades, uploads permissions, the origin lock, Apache
+hardening, the lean health check) are applied from GitHub Actions through SSM
+Run Command, the same way as the theme. No SSH key is involved.
+
+**What runs where**
+
+| Piece | Where | Role |
+|---|---|---|
+| `wordpress/scripts/configure-instance-remote.sh` | Runs on the instance, as root | The configuration itself. Its header lists the steps. |
+| SSM document `rae-portfolio-configure-instance-<env>` | AWS (CDK) | Embeds that script, so nothing a pull request controls runs as root. Skips a script version already applied. |
+| `.github/workflows/configure-instance.yml` | GitHub Actions | Sends the document with the script's SHA-256 and the commit, waits, prints the log, fails unless the run succeeded. |
+| `wordpress/scripts/configure-instance.sh` | A developer machine | Break-glass wrapper that sends the same script over SSH. |
+
+The instance reads the origin-verify secret itself
+(`/rae-portfolio/<env>/origin-verify-secret`, through `ssm:GetParameter` on
+the instance role, for that one parameter only), so the secret is never a
+command parameter, a workflow value or a log line.
+
+**Changing the script**
+
+1. Merge the change. Nothing happens on the instances yet: the script is
+   embedded in the document, so the live document still holds the old version.
+2. `cdk deploy` the dev stack and then the prod stack. That publishes a new
+   version of the document (the document name stays the same).
+3. The release job applies it: `configure-instance.yml` runs on dev, then on
+   prod after the `prod` Environment's reviewer approves. Or run **Configure
+   Instance** by hand from the Actions tab.
+
+Until step 2 is done, a run fails with "The document is updated by cdk deploy;
+deploy the stack, then run this again". That is the document refusing to apply
+a script older than the one the job asked for. Deploy the stack and re-run the
+job.
+
+An instance that already records this script's SHA-256 does nothing ("already
+applied"), so the release job is cheap when the script did not change. Tick
+*force* on a manual run to apply it again anyway.
+
+There is no pull-request trigger: a PR cannot change what the document runs,
+so a PR run would only test the script that is already live.
+
+**Setting up an environment**
+
+1. Deploy the environment's stack (creates the document and the IAM
+   permissions).
+2. The instance must be registered with SSM
+   (`wordpress/scripts/register-ssm.sh <env>`, see WordPress Theme Deploys).
+   An instance registered before this feature needs `register-ssm.sh --force`
+   only if its role was changed; the role `rae-portfolio-wp-ssm-<env>` gets
+   the new permission through the stack, with no re-registration.
+3. Set the GitHub Environment variable `INSTANCE_CONFIG_DOCUMENT` to the stack
+   output `InstanceConfigDocumentName`. Without it the workflow skips the
+   environment with a notice.
+
+**See what an instance runs**
+
+```bash
+ssh admin@<instance-ip> 'sudo cat /var/lib/rae-portfolio/instance-config'
+```
+
+Three lines: `sha256=` (of `configure-instance-remote.sh`), `commit=` and
+`applied_at=` (UTC). It is written only after every step passed. Compare the
+SHA with `sha256sum wordpress/scripts/configure-instance-remote.sh` at any
+commit. The workflow summary shows the same values for each run.
+
+**What the CI path does not check**
+
+The script checks everything it can from the instance: Apache config tests,
+the origin lock through CloudFront and locally (with automatic rollback), the
+hardening answers and the health check. It does not make the checks from
+outside that the SSH wrapper makes (a request straight to the instance's
+address: health check 200, `/` 403). After a first rollout, or a change to the
+firewall or the origin lock, run those by hand
+(`curl -i http://<instance-ip>/health-check.php`).
+
+A CloudFront invalidation, when a change needs one (for example cached
+directory listings after the hardening rules), stays a manual step.
+
+**Break-glass over SSH**
+
+When SSM is unavailable, or for an instance that is not registered:
+
+```bash
+DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
+```
+
+It sends the same script (with the secret read locally and the commit
+recorded) and then makes the checks from outside.
+
 ### Instance firewall and origin lock
 
 Each WordPress instance should only be reachable through CloudFront, plus SSH
@@ -493,7 +584,7 @@ PR #311). Three things enforce that:
 | Port | Rule | Where it is set |
 |------|------|-----------------|
 | 22 | Open only to the addresses in `SSH_ALLOWED_CIDRS` (`infrastructure/.env`, comma-separated IPv4 addresses or CIDRs). Unset means **SSH is closed** on the next deploy. | CDK (`networking.ports`) |
-| 80 | Open at the firewall, because CloudFront reaches the origin over HTTP and Lightsail firewalls cannot use AWS prefix lists. Apache refuses any request without the `X-Origin-Verify` secret that CloudFront adds. | CDK (origin header) + `configure-instance.sh` (Apache rule) |
+| 80 | Open at the firewall, because CloudFront reaches the origin over HTTP and Lightsail firewalls cannot use AWS prefix lists. Apache refuses any request without the `X-Origin-Verify` secret that CloudFront adds. | CDK (origin header) + `configure-instance-remote.sh` (Apache rule) |
 | 443 | Closed. CloudFront never uses it; Apache's self-signed default vhost would otherwise serve the site around CloudFront. | CDK |
 
 Still allowed without the secret: requests from the instance itself (the theme
@@ -505,8 +596,9 @@ CORS header and answers only `{"status":"ok"}` (or 503 `{"status":"error"}`
 when WordPress is missing), with `Cache-Control: no-store`. The CDK user-data
 still writes the older, verbose version on a first boot and **must not be
 edited** to change that: a user-data change makes CloudFormation replace the
-instance (a test pins its hash). `configure-instance.sh` installs the lean
-file, so a new instance needs that script run once.
+instance (a test pins its hash). `configure-instance-remote.sh` installs the
+lean file, so a new instance needs the configuration applied once (see
+Server settings through SSM).
 
 **First rollout for an environment** (dev first, then prod):
 
@@ -519,11 +611,13 @@ cd infrastructure && pnpm cdk diff RaePortfolioDev    # the instance must show a
 pnpm cdk deploy RaePortfolioDev
 
 # 3. Make Apache enforce it. Rolls itself back if the site stops answering
-#    through CloudFront.
+#    through CloudFront. Run the "Configure Instance" workflow for the
+#    environment (see Server settings through SSM), or over SSH:
 DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
 ```
 
-Step 3 ends by requesting the instance directly: `/health-check.php` must
+The SSH wrapper ends by requesting the instance directly (the workflow does
+not; check it by hand): `/health-check.php` must
 return 200 with no `server_ip`, `wordpress_home` or CORS header, and (when the
 origin lock is on) `/` must return 403.
 
@@ -539,8 +633,9 @@ value while Apache expects the old one. To avoid that, disable the rule first
 **Turning the rule off in an emergency:** on the instance,
 `sudo a2disconf rae-origin-verify && sudo systemctl restart apache2`.
 
-**A new instance** does not get the Apache rule from user-data; run
-`configure-instance.sh` once after it boots.
+**A new instance** does not get the Apache rule from user-data; apply the
+configuration once after it boots (the Configure Instance workflow, or
+`configure-instance.sh`).
 
 **Where each piece lives**
 
@@ -550,7 +645,7 @@ value while Apache expects the old one. To avoid that, disable the rule first
 | Allowed SSH addresses | `SSH_ALLOWED_CIDRS` in `infrastructure/.env` (not committed) |
 | The secret | SSM Parameter Store, `/rae-portfolio/<env>/origin-verify-secret` |
 | The Apache rule on the instance | `/etc/apache2/conf-available/rae-origin-verify.conf` (root-only) |
-| Scripts | `wordpress/scripts/origin-secret.sh`, `wordpress/scripts/configure-instance.sh` (step 5) |
+| Scripts | `wordpress/scripts/origin-secret.sh`, `wordpress/scripts/configure-instance-remote.sh` (step 5) |
 
 **Symptoms this causes, and what they mean**
 
@@ -560,12 +655,12 @@ value while Apache expects the old one. To avoid that, disable the rule first
   or the variable was missing at the last deploy). Update it and deploy.
 - **Every page returns 403 through CloudFront**: CloudFront and Apache hold
   different secrets, usually a rotation done halfway. Finish the rotation
-  (deploy, then `configure-instance.sh`) or turn the rule off as above.
+  (deploy, then apply the configuration) or turn the rule off as above.
 - **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
 ### Apache hardening
 
-`configure-instance.sh` (step 6) writes
+`configure-instance-remote.sh` (step 6) writes
 `/etc/apache2/conf-available/zz-rae-hardening.conf` on the instance:
 
 | Rule | Why |
@@ -576,7 +671,7 @@ value while Apache expects the old one. To avoid that, disable the rule first
 
 The script checks the result from the instance and stops with an error if a
 listing or `xmlrpc.php` still answers. Like the origin lock, this is not in
-user-data: **a new instance needs `configure-instance.sh` run once**. The file
+user-data: **a new instance needs the configuration applied once**. The file
 name starts with `zz-` so it loads after Debian's `security.conf`.
 
 `/wp-content/*` is cached by CloudFront, so after the first run on an
