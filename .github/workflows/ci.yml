@@ -26,6 +26,16 @@ jobs:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
 
+  # deploy-frontend.yml repeats the dist/ digest helper in its build and deploy
+  # jobs (the deploy job has no checkout). They must stay identical.
+  workflow-consistency:
+    name: Workflow consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the two tree-digest blocks match
+        run: .github/scripts/check-digest-blocks.sh
+
   frontend-lint:
     name: Frontend lint + build
     runs-on: ubuntu-latest

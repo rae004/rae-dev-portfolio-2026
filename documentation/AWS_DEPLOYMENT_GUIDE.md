@@ -332,10 +332,23 @@ The SPA auto-deploys to S3 + CloudFront whenever a release tag is cut on
 2. `release.yml` calls the shared release workflow in `rae004/.github`, which
    tags that commit `vX.Y.Z` when its type calls for a release (`feat` →
    minor, `fix`/`perf` → patch, anything else → none). There is no release PR.
-3. The `deploy-frontend-dev` job runs (under the `dev` GitHub Environment), assuming
-   the `github-deploy-dev` IAM role via OIDC, syncing `frontend/dist/` to
-   `rae-portfolio-dev-233416806179`, invalidating CloudFront, and running a
-   `curl` smoke test against `https://dev.rae-dev.com`.
+3. `deploy-frontend-dev` calls `deploy-frontend.yml`, which runs two jobs:
+   - **Build** (no GitHub Environment, no AWS credentials, no `id-token`):
+     installs dependencies, builds with the script chosen from the environment
+     name (`dev` runs `build:dev`, `prod` runs `build:prod`; the
+     `BUILD_TARGET` Environment variable is no longer read), checks the output,
+     and uploads one short-lived artifact holding `dist/` and `build-info.txt`
+     (version, git SHA, and a SHA-256 digest over every file in `dist/`).
+   - **Deploy** (under the `dev` GitHub Environment): runs no project code (no
+     checkout, no install). It downloads the artifact, recomputes the digest
+     and stops on a mismatch, assumes the `github-deploy-dev` IAM role via
+     OIDC, syncs `dist/` to `rae-portfolio-dev-233416806179`, invalidates
+     CloudFront, and runs a `curl` smoke test against `https://dev.rae-dev.com`.
+     Before the sync it refuses to continue unless `index.html` and a
+     non-empty `assets/` exist, because `--delete` would otherwise empty the
+     bucket.
+   For `prod`, the build runs straight away and only the deploy job waits for
+   the reviewer's approval.
 
 The sync sets how long each file may be cached:
 

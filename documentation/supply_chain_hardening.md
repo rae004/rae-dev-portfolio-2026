@@ -262,10 +262,32 @@ none and simply cannot deploy). Guardrails:
   path — PR, tag, or manual dispatch — can reach prod without a human
   approving that specific run.
 
-`deploy-frontend.yml` reads bucket / distribution / site URL / build target
-from Environment **variables** rather than hard-coding them, so the same
-reusable workflow serves both environments and the environment name is the
-single thing that selects credentials and targets.
+`deploy-frontend.yml` reads bucket / distribution / site URL from Environment
+**variables** rather than hard-coding them, so the same reusable workflow
+serves both environments and the environment name is the single thing that
+selects credentials and targets. The build script is chosen from the
+environment name through an allow-list (`BUILD_TARGET` is no longer read).
+
+**Property: no credentials in jobs that run dependency code.** The workflow has
+two jobs. `build` runs `pnpm install` and the build with `contents: read`
+only: no GitHub Environment, no secrets, no `id-token`. `deploy` has the
+Environment and the OIDC role but no checkout, no pnpm/node and no install; it
+downloads the built `dist/`, recomputes a SHA-256 tree digest and compares it
+with the one the build job reported, refuses to sync unless `index.html` and a
+non-empty `assets/` exist, and then syncs. A compromised dependency or build
+script can therefore no longer reach AWS credentials. It does not stop a PR
+from editing the workflow file itself; that is Environment protection rules
+(issue #341). The digest helper is repeated in both jobs (the deploy job has no
+checkout) and `.github/scripts/check-digest-blocks.sh`, run by `ci.yml`, fails
+if the copies drift.
+
+Newly pinned Actions for the artifact hand-over (Dependabot's `github-actions`
+entry covers them like the rest):
+
+| Action | Version | Commit | Released |
+|---|---|---|---|
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | 2026-10-07 |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | 2026-10-07 |
 
 ### Phase 3 — Lambda packaging follow-up
 

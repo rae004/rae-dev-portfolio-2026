@@ -89,7 +89,11 @@ Gaps:
   keeps pointing at dev's media library, which is where the files live).
 - ✅ `deploy-frontend.yml` parameterized by environment: reusable workflow
   takes `environment` (`dev` | `prod`) and reads bucket / distribution /
-  site URL / build target from that Environment's variables.
+  site URL from that Environment's variables. Since the build/deploy split
+  (#341) it has a credential-free `build` job and a `deploy` job that runs no
+  project code; the build script comes from the environment name (dev ->
+  `build:dev`, prod -> `build:prod`), so `BUILD_TARGET` is no longer read.
+  Prod now builds before approval; only the deploy job waits.
 - ✅ `release-please.yml`: on tag → deploy to `dev`, then `prod` (the
   Environment's required-reviewer rule is the gate).
 - ✅ New `preview.yml`: RC build + deploy to dev on qualifying PRs, with the
