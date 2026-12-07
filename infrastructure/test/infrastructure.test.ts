@@ -1435,19 +1435,66 @@ describe('GitHub infra-deploy roles', () => {
   test('the deploy workflows never run for a pull request', () => {
     const entry = workflow('infra-deploy.yml');
     const stack = workflow('infra-deploy-stack.yml');
-    for (const text of [entry, stack]) {
+    const release = workflow('release.yml');
+    for (const text of [entry, stack, release]) {
       expect(text).not.toMatch(/pull_request/);
     }
-    expect(entry).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]$/m);
+    // The manual workflow has no push trigger: the release is the one flow.
+    expect(entry).toMatch(/^on:\n {2}workflow_dispatch:\n\n?permissions:/m);
     expect(stack).toMatch(/^on:\n {2}workflow_call:$/m);
+    expect(release).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]$/m);
     expect(entry.match(/if: github\.ref == 'refs\/heads\/main'/g)).toHaveLength(2);
   });
 
-  test('the workflow deploys the stacks and Environments the roles are made for', () => {
-    const entry = workflow('infra-deploy.yml');
-    expect(entry).toMatch(/environment: infra-dev\n {6}stack: RaePortfolioDev\n/);
-    expect(entry).toMatch(new RegExp(`environment: infra-prod\\n {6}stack: ${PROD_STACK_NAME}\\n`));
-    expect(entry).toMatch(/ {2}prod:\n {4}name: Prod\n {4}needs: dev\n/);
+  test.each(['infra-deploy.yml', 'release.yml'])(
+    '%s deploys the stacks and Environments the roles are made for',
+    name => {
+      const text = workflow(name);
+      expect(text).toMatch(/environment: infra-dev\n {6}stack: RaePortfolioDev\n/);
+      expect(text).toMatch(new RegExp(`environment: infra-prod\\n {6}stack: ${PROD_STACK_NAME}\\n`));
+      expect(text.match(/uses: \.\/\.github\/workflows\/infra-deploy-stack\.yml/g)).toHaveLength(2);
+    },
+  );
+
+  test('in a release, infrastructure goes first in each environment and its absence never passes silently', () => {
+    const release = workflow('release.yml');
+    const job = (name: string) => {
+      const start = release.indexOf(`\n  ${name}:\n`);
+      expect(start).toBeGreaterThan(-1);
+      const rest = release.slice(start + 1);
+      const next = rest.slice(1).search(/\n {2}[a-z-]+:\n/);
+      return next === -1 ? rest : rest.slice(0, next + 1);
+    };
+    const devOk =
+      "(needs.infra-dev.result == 'success' || (needs.infra-dev.result == 'skipped' && needs.infra-plan.outputs.dev != 'true'))";
+    const prodOk =
+      "(needs.infra-prod.result == 'success' || (needs.infra-prod.result == 'skipped' && needs.infra-plan.outputs.prod != 'true'))";
+    for (const name of ['deploy-frontend-dev', 'deploy-theme-dev', 'configure-instance-dev']) {
+      const text = job(name);
+      expect(text).toContain('needs: [release, infra-plan, infra-dev]');
+      expect(text).toContain("needs.infra-plan.result == 'success'");
+      expect(text).toContain(devOk);
+    }
+    for (const name of ['deploy-frontend-prod', 'deploy-theme-prod', 'configure-instance-prod']) {
+      const text = job(name);
+      const dev = name.replace('-prod', '-dev');
+      expect(text).toContain(`needs: [release, infra-plan, ${dev}, infra-prod]`);
+      expect(text).toContain("needs.infra-plan.result == 'success'");
+      expect(text).toContain(`needs.${dev}.result == 'success'`);
+      expect(text).toContain(prodOk);
+    }
+    const prod = job('infra-prod');
+    expect(prod).toContain("needs.infra-plan.outputs.prod == 'true'");
+    expect(prod).toContain(devOk);
+    for (const dev of ['deploy-frontend-dev', 'deploy-theme-dev', 'configure-instance-dev']) {
+      expect(prod).toContain(`needs.${dev}.result == 'success'`);
+    }
+    expect(job('infra-dev')).toContain("needs.infra-plan.outputs.dev == 'true'");
+    // The plan job holds only the read-only role.
+    const plan = job('infra-plan');
+    expect(plan).toContain('environment: infra-diff');
+    expect(plan).toContain('role-to-assume: ${{ vars.AWS_DIFF_ROLE_ARN }}');
+    expect(plan).not.toMatch(/cdk deploy|execute-change-set/);
   });
 
   test('synthesis happens before the AWS role is taken, and nothing is executed before the check', () => {
