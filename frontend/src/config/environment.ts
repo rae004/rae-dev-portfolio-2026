@@ -88,7 +88,7 @@ const ENVIRONMENT_CONFIGS: Record<
     // GA4 web data stream for https://rae-dev.com. In that stream's Enhanced
     // measurement settings, "Page changes based on browser history events" is
     // off: the app sends each page view itself (src/utils/analytics.ts).
-    analytics: { measurementId: 'G-VWCXBP9MM8' },
+    analytics: { measurementId: 'G-LY8DLY31Y5' },
   },
 }
 
