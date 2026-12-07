@@ -38,7 +38,23 @@ allowBuilds:
 # picomatch@2 ^2.3.2 — patches GHSA-3v7f-55p6-f55p. Scoped to 2.x; only
 #   the 2.x line is present in this tree.
 #   Patched in 2.3.2+ (published 2026-03-23).
+#
+# The entries below clear Dependabot alerts on dev-only transitives of Jest
+# (issue #380). None is in a deployed Lambda; `pnpm audit --prod` is clean.
+#
+# cross-spawn@7 7.1.1 — alerts #163, #168, #169. Exact pin, published
+#   2026-11-28.
+# glob@10 / glob@13 ^14.0.6 — alerts #160 and #170 (every glob up to 14.0.5).
+#   Major jumps under test-exclude and Jest, which pin lower; the Jest suite
+#   and `cdk synth` pass with 14.x.
+# minimatch@9 / minimatch@10 ^11.0.10 — alert #164 (fixed in 11.0.8) and the
+#   later advisory on 11.0.6 to 11.0.9. Same major jump as glob, same checks.
 overrides:
   'minimatch@3': '^3.1.3'
   'minimatch@5': '^5.1.8'
   'picomatch@2': '^2.3.2'
+  'cross-spawn@7': '7.1.1'
+  'glob@10': '^14.0.6'
+  'glob@13': '^14.0.6'
+  'minimatch@9': '^11.0.10'
+  'minimatch@10': '^11.0.10'
