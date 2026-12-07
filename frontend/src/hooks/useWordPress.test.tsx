@@ -41,7 +41,9 @@ import { wordpressApi, WordPressAPIError } from '../services/wordpress'
 import {
   queryKeys,
   useResumeItems,
+  useResumeItemPages,
   useResumeItem,
+  RESUME_PER_PAGE,
   useSoftwareProjects,
   useSoftwareProject,
   useMediaProjects,
@@ -313,6 +315,96 @@ describe('detail hooks started from a cached list', () => {
       expect(api[method]).toHaveBeenCalledWith(42)
     }
   )
+
+  it('useResumeItem returns an entry from the pages of the Resume page without fetching', () => {
+    const { queryClient, clientWrapper } = withClient()
+    queryClient.setQueryData(queryKeys.resume.pages(RESUME_PER_PAGE), {
+      pages: [[{ id: 7 }], [{ id: 42, title: { rendered: 'From page two' } }]],
+      pageParams: [1, 2],
+    })
+
+    const { result } = renderHook(() => useResumeItem(42), { wrapper: clientWrapper })
+
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.data).toEqual({ id: 42, title: { rendered: 'From page two' } })
+    expect(api.getResumeItem).not.toHaveBeenCalled()
+  })
+})
+
+describe('useResumeItemPages', () => {
+  const entries = (firstId: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: firstId + index }))
+
+  it('keeps its pages under the resume lists key', () => {
+    expect(queryKeys.resume.pages(10)).toEqual(['resume', 'list', 'pages', 10])
+  })
+
+  it('asks for the first ten entries in job-date order', async () => {
+    api.getResumeItems.mockResolvedValue(entries(1, 3) as never)
+
+    const { result } = renderHook(() => useResumeItemPages(), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(RESUME_PER_PAGE).toBe(10)
+    expect(api.getResumeItems).toHaveBeenCalledWith({
+      status: 'publish',
+      orderby: 'job_date',
+      page: 1,
+      per_page: 10,
+    })
+  })
+
+  it('has no next page when the page came back short', async () => {
+    api.getResumeItems.mockResolvedValue(entries(1, 3) as never)
+
+    const { result } = renderHook(() => useResumeItemPages(), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(result.current.hasNextPage).toBe(false)
+  })
+
+  it('fetches the next page after a full one and stops at a short one', async () => {
+    api.getResumeItems
+      .mockResolvedValueOnce(entries(1, 2) as never)
+      .mockResolvedValueOnce(entries(3, 1) as never)
+
+    const { result } = renderHook(() => useResumeItemPages(2), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    // Read `data` and `hasNextPage` up front, as the page does while
+    // rendering: TanStack Query only re-renders for fields that have been read.
+    expect(result.current.data?.pages).toHaveLength(1)
+    expect(result.current.hasNextPage).toBe(true)
+
+    await act(async () => {
+      await result.current.fetchNextPage()
+    })
+
+    expect(api.getResumeItems).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, per_page: 2 })
+    )
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2))
+    expect(result.current.data?.pages.flat().map(entry => entry.id)).toEqual([1, 2, 3])
+    expect(result.current.hasNextPage).toBe(false)
+  })
+
+  it('ends on an empty page when the count is an exact multiple of the page size', async () => {
+    api.getResumeItems
+      .mockResolvedValueOnce(entries(1, 2) as never)
+      .mockResolvedValueOnce([] as never)
+
+    const { result } = renderHook(() => useResumeItemPages(2), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.pages).toHaveLength(1)
+    expect(result.current.hasNextPage).toBe(true)
+
+    await act(async () => {
+      await result.current.fetchNextPage()
+    })
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2))
+    expect(result.current.data?.pages.flat()).toHaveLength(2)
+    expect(result.current.hasNextPage).toBe(false)
+  })
 })
 
 describe('useSocialLinks', () => {

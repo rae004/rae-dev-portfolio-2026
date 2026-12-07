@@ -213,6 +213,10 @@ jobs:
       - name: List parameters
         run: php wordpress/scripts/test-api-params.php
 
+      # Job-date order of the resume list.
+      - name: Resume order
+        run: php wordpress/scripts/test-resume-order.php
+
   # The script that installs a theme build on the WordPress instance, and
   # rolls it back. Runs real deploys against a throwaway directory.
   theme-deploy-script:

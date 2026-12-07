@@ -38,6 +38,8 @@ export const queryKeys = {
     all: ['resume'] as const,
     lists: () => [...queryKeys.resume.all, 'list'] as const,
     list: (params?: WordPressQueryParams) => [...queryKeys.resume.lists(), params] as const,
+    // Under lists(), so a detail page can start from an entry loaded here.
+    pages: (perPage: number) => [...queryKeys.resume.lists(), 'pages', perPage] as const,
     details: () => [...queryKeys.resume.all, 'detail'] as const,
     detail: (id: number) => [...queryKeys.resume.details(), id] as const,
   },
@@ -93,6 +95,17 @@ export const queryKeys = {
  * The item keeps the age of the list it came from: it is refreshed as soon as
  * it is older than `staleTime`, exactly as if it had been fetched on its own.
  */
+/**
+ * The items a cached list query holds: a plain list, or the pages loaded so
+ * far of a list that is fetched a page at a time.
+ */
+function cachedListItems<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[]
+  const pages = (data as { pages?: unknown } | undefined)?.pages
+  if (!Array.isArray(pages)) return []
+  return pages.flatMap(page => (Array.isArray(page) ? (page as T[]) : []))
+}
+
 function findInCachedLists<T extends { id: number }>(
   queryClient: QueryClient,
   listsKey: QueryKey,
@@ -101,8 +114,7 @@ function findInCachedLists<T extends { id: number }>(
   let newest: { item: T; updatedAt: number } | undefined
   for (const query of queryClient.getQueryCache().findAll({ queryKey: listsKey })) {
     const { data, dataUpdatedAt } = query.state
-    if (!Array.isArray(data)) continue
-    const item = (data as T[]).find(entry => entry.id === id)
+    const item = cachedListItems<T>(data).find(entry => entry.id === id)
     if (item && (!newest || dataUpdatedAt > newest.updatedAt)) {
       newest = { item, updatedAt: dataUpdatedAt }
     }
@@ -128,6 +140,36 @@ export function useResumeItems(
     queryKey: queryKeys.resume.list(params),
     queryFn: () => wordpressApi.getResumeItems(params),
     ...options,
+  })
+}
+
+/** Resume entries per request on the Resume page. */
+export const RESUME_PER_PAGE = 10
+
+// The resume in job-date order (current role first), loaded a page at a time.
+// `data.pages` holds the pages fetched so far; call `fetchNextPage()` while
+// `hasNextPage` is true. The API returns a bare list with no total, so a full
+// page means there may be more: when the count is an exact multiple of the
+// page size, the last request comes back empty.
+export function useResumeItemPages(perPage: number = RESUME_PER_PAGE) {
+  return useInfiniteQuery<
+    ResumeItem[],
+    WordPressAPIError,
+    InfiniteData<ResumeItem[]>,
+    QueryKey,
+    number
+  >({
+    queryKey: queryKeys.resume.pages(perPage),
+    queryFn: ({ pageParam }) =>
+      wordpressApi.getResumeItems({
+        status: 'publish',
+        orderby: 'job_date',
+        page: pageParam,
+        per_page: perPage,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length >= perPage ? allPages.length + 1 : undefined,
   })
 }
 

@@ -1,21 +1,55 @@
-import React from 'react'
-import { useResumeItems, useSkills } from '../hooks/useWordPress'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useResumeItemPages, useSkills } from '../hooks/useWordPress'
 import { groupSkillsByCategory, sortSkillsInCategories } from '../utils/skillMatching'
-import { sortResumeItems } from '../utils/resumeSorting'
 import SkillsGroup from '../components/SkillsGroup'
 import ResumeItemCard from '../components/ResumeItemCard'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
+// How far below the viewport the next entries start loading.
+const LOAD_AHEAD = '800px'
+
 const ResumePage: React.FC = () => {
+  // Ten entries at a time, already in job-date order (current role first).
   const {
-    data: resumeItems,
+    data: resumePages,
     isLoading,
-    error,
-  } = useResumeItems({
-    status: 'publish',
-    orderby: 'date',
-    order: 'desc',
-  })
+    error: resumeError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useResumeItemPages()
+
+  const resumeItems = useMemo(() => resumePages?.pages.flat(), [resumePages])
+
+  // Nothing could be loaded at all. A later page failing leaves the entries
+  // already shown in place and is reported below them.
+  const error = resumeError && !resumeItems?.length ? resumeError : null
+  const laterPageFailed = !!resumeError && !error
+
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage()
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+
+  // Load the next entries as the end of the list approaches the viewport. The
+  // button below does the same job for keyboards and for browsers without
+  // IntersectionObserver.
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          loadMore()
+        }
+      },
+      { rootMargin: `0px 0px ${LOAD_AHEAD} 0px` }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [sentinel, loadMore])
 
   const {
     data: skills = [],
@@ -87,7 +121,7 @@ const ResumePage: React.FC = () => {
 
             {experienceLoading ? null : resumeItems && resumeItems.length > 0 ? (
               <div className='space-y-8'>
-                {resumeItems.sort(sortResumeItems).map(item => (
+                {resumeItems.map(item => (
                   <ResumeItemCard
                     key={item.id}
                     resumeItem={item}
@@ -97,6 +131,30 @@ const ResumePage: React.FC = () => {
                     maxSkillsPreview={4}
                   />
                 ))}
+
+                {hasNextPage && !laterPageFailed && (
+                  <div className='flex flex-col items-center gap-3'>
+                    <div ref={setSentinel} aria-hidden='true' />
+                    <button
+                      type='button'
+                      className='btn btn-outline'
+                      onClick={loadMore}
+                      disabled={isFetchingNextPage}
+                    >
+                      {isFetchingNextPage ? 'Loading earlier roles...' : 'Load earlier roles'}
+                    </button>
+                  </div>
+                )}
+
+                {/* A later page failed after earlier ones loaded: keep the list, offer a retry. */}
+                {laterPageFailed && (
+                  <div role='alert' className='alert alert-warning'>
+                    <span>Earlier roles could not be loaded.</span>
+                    <button type='button' className='btn btn-sm' onClick={() => fetchNextPage()}>
+                      Try again
+                    </button>
+                  </div>
+                )}
               </div>
             ) : resumeItems && resumeItems.length === 0 ? (
               <div className='text-center py-8'>
