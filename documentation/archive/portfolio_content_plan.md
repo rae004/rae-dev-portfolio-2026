@@ -30,7 +30,6 @@ Composed from LinkedIn summary + resume PDF, refreshed for Jan 2026 role split.
 
 **Geo:** St. Petersburg, FL · Remote
 **Pronouns/handle:** rae-dev / rae004
-**Email:** rae004dev@gmail.com (resume) / rae004@gmail.com (personal)
 **LinkedIn:** linkedin.com/in/rae-dev
 
 ## Resume Items (Custom Post Type: `resume`)
