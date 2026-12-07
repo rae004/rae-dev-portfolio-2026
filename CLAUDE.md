@@ -172,6 +172,9 @@ curl -I https://api-dev.rae-dev.com/wp-admin/
 curl -I https://dev.rae-dev.com
 ```
 
+### Frontend Deploys (build/deploy split)
+- `.github/workflows/deploy-frontend.yml` has two jobs: `build` (installs and builds; no Environment, no AWS credentials) and `deploy` (Environment + OIDC role; no checkout, no install; verifies a SHA-256 tree digest of the downloaded `dist/`, then syncs). The build script comes from the environment name (dev -> `build:dev`, prod -> `build:prod`); the `BUILD_TARGET` variable is no longer read. Prod builds before approval and only the deploy job waits.
+
 ### WordPress Theme Deploys
 - **Automated through SSM Run Command** (`.github/workflows/deploy-theme.yml`): a PR touching the theme deploys to dev; a release deploys to dev then prod. No SSH from CI.
 - The instance runs `wordpress/scripts/deploy-theme.sh` (lint → symlink swap → Apache reload → REST smoke test → rollback on failure). The script is embedded in the SSM document by CDK, so **changing it needs a `cdk deploy`**.

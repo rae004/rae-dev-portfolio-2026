@@ -12,8 +12,10 @@ name: Preview (release candidate → dev)
 #
 # Security (documentation/supply_chain_hardening.md): this uses
 # `pull_request`, never `pull_request_target`. The job runs the PR's own
-# code with a read-only token. Same-repo PRs may use the `dev` Environment's
-# OIDC role; PRs from forks receive no secrets and simply cannot deploy.
+# code with a read-only token. For the frontend, the PR's install and build run
+# in a job with no Environment and no AWS credentials; only the following
+# deploy job (which runs no PR code) uses the `dev` Environment's OIDC role.
+# PRs from forks receive no secrets and simply cannot deploy.
 #
 # A theme change runs the PR's PHP on the dev WordPress instance. The deploy
 # itself is a fixed script held in an SSM document, not code from the PR, and

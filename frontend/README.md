@@ -4,6 +4,8 @@ React 19 + TypeScript + Vite 7 SPA. TanStack Router/Query/Form, Tailwind 3, Dais
 
 The repo-level `README.md` covers architecture, deployment, and constraints. This file documents the frontend package only.
 
+Deploys build this package in a CI job that has no AWS credentials; a second job, which runs none of this code, uploads the built `dist/` (see `.github/workflows/deploy-frontend.yml`).
+
 ## Scripts
 
 ```bash
