@@ -51,4 +51,3 @@ new RaePortfolioStack(app, 'RaePortfolioProd', {
   sshAllowedCidrs,
   manageApexDns: process.env.PROD_MANAGE_APEX_DNS !== 'false',
 });
-// Touched to exercise the infrastructure diff workflow (first real run).
