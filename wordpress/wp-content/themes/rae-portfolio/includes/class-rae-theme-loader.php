@@ -59,6 +59,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'theme/class-rae-rest-content-length.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-user-privacy.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-public-surface.php' );
+		$this->load_file( $includes_path . 'theme/class-rae-cache-purge.php' );
 
 		// Load utilities
 		$this->load_file( $includes_path . 'utilities/class-rae-date-formatter.php' );
@@ -142,6 +143,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_Public_Surface' ) ) {
 			new RAE_Public_Surface();
+		}
+
+		if ( class_exists( 'RAE_Cache_Purge' ) ) {
+			new RAE_Cache_Purge();
 		}
 
 		// Post types
