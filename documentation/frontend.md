@@ -50,7 +50,8 @@ A new page must also be added to two lists, and tests fail if it is missing:
 - `src/hooks/useWordPress.ts` wraps each call in a TanStack Query hook. Pages
   use the hooks, never the service.
 - `src/lib/queryClient.ts`: data counts as fresh for 5 minutes and is kept for
-  10. A failed call is retried 3 times, except a 404.
+  10. A failed call is retried 3 times, except a 404. Every cache between the
+  page and WordPress is in [`caching.md`](caching.md).
 - The API host is fixed at build time (`src/config/apiOrigins.ts`):
 
   | Build | API host |

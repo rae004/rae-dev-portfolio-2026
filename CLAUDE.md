@@ -83,6 +83,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ├── Dockerfile.wordpress  # Custom WordPress container ✅
 └── documentation/        # Project documentation ✅
     ├── frontend.md, wordpress.md, infrastructure.md   # What is built, one file per part
+    ├── caching.md                                     # Every cache layer, its lifetime, what clears it
     ├── release_flow.md, AWS_DEPLOYMENT_GUIDE.md       # How it ships; procedures
     └── archive/                                       # Plans for features that shipped (history only)
 ```

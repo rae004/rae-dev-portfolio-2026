@@ -5,7 +5,8 @@ on 2026-12-07. If this file and the code disagree, the code is right and this
 file needs fixing.
 
 Procedures (setting up a server, rotating a secret, a deploy by hand) are in
-[`AWS_DEPLOYMENT_GUIDE.md`](AWS_DEPLOYMENT_GUIDE.md). How a change reaches AWS
+[`AWS_DEPLOYMENT_GUIDE.md`](AWS_DEPLOYMENT_GUIDE.md). What each distribution
+caches and for how long is in [`caching.md`](caching.md). How a change reaches AWS
 is in [`release_flow.md`](release_flow.md).
 
 ## What it is

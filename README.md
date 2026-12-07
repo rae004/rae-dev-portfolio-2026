@@ -36,6 +36,7 @@ Portfolio site for Robert Engel, live at https://rae-dev.com. A WordPress backen
 | [`documentation/frontend.md`](documentation/frontend.md) | What pages exist, how data loads, themes, feature switches |
 | [`documentation/wordpress.md`](documentation/wordpress.md) | What content types and endpoints exist, what the theme does |
 | [`documentation/infrastructure.md`](documentation/infrastructure.md) | What runs in AWS, how a request travels, who may do what |
+| [`documentation/caching.md`](documentation/caching.md) | What is cached where, for how long, and how long a change takes to show |
 | [`documentation/release_flow.md`](documentation/release_flow.md) | What happens between a pull request and prod |
 | [`documentation/AWS_DEPLOYMENT_GUIDE.md`](documentation/AWS_DEPLOYMENT_GUIDE.md) | How to set up a server, deploy by hand, fix a problem |
 
