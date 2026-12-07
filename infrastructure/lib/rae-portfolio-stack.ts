@@ -904,6 +904,25 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       resources: [mediaBucket.bucketArn],
     }));
 
+    // IAM user for the theme's purge on save (RAE_Cache_Purge, issue #408):
+    // when content is saved in WordPress, the theme asks CloudFront to drop
+    // the cached REST API responses. This user may invalidate this
+    // environment's WordPress distribution and nothing else. WordPress has no
+    // AWS identity of its own on Lightsail, so, like the media uploader, it
+    // uses an access key created out-of-band after deploy with:
+    //   aws iam create-access-key --user-name rae-portfolio-cache-purger-${envName}
+    // The key and the distribution ID go in wp-config.php on the instance.
+    const cachePurgerUser = new iam.User(this, 'CachePurgerUser', {
+      userName: `rae-portfolio-cache-purger-${envName}`,
+    });
+
+    cachePurgerUser.addToPolicy(new iam.PolicyStatement({
+      actions: ['cloudfront:CreateInvalidation'],
+      resources: [
+        `arn:aws:cloudfront::${this.account}:distribution/${wordpressDistribution.distributionId}`,
+      ],
+    }));
+
     // GitHub Actions OIDC trust + per-environment deploy role.
     //
     // Trust is scoped to a specific GitHub Environment (`environment:<envName>`)
@@ -1424,6 +1443,11 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     new cdk.CfnOutput(this, 'MediaUploaderUserName', {
       value: mediaUploaderUser.userName,
       description: 'IAM user for the WP Offload Media plugin. Create an access key after deploy with: aws iam create-access-key --user-name <this value>',
+    });
+
+    new cdk.CfnOutput(this, 'CachePurgerUserName', {
+      value: cachePurgerUser.userName,
+      description: 'IAM user for the theme purge on save. Create an access key after deploy with: aws iam create-access-key --user-name <this value>',
     });
 
     new cdk.CfnOutput(this, 'ThemeArtifactsBucketName', {

@@ -573,6 +573,42 @@ describe('RaePortfolioStack (dev with cert)', () => {
     });
   });
 
+  test('purge on save: a dedicated IAM user that can only invalidate the WordPress distribution', () => {
+    template.hasResourceProperties('AWS::IAM::User', {
+      UserName: 'rae-portfolio-cache-purger-dev',
+    });
+
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter(p =>
+      JSON.stringify(p.Properties.Users ?? []).includes('CachePurgerUser'),
+    );
+    expect(policies).toHaveLength(1);
+    const statements = policies[0].Properties.PolicyDocument.Statement as Array<{
+      Action: string | string[];
+      Effect: string;
+      Resource: unknown;
+    }>;
+    // One statement, one action, one distribution: nothing wider.
+    expect(statements).toHaveLength(1);
+    expect(statements[0].Effect).toBe('Allow');
+    expect(statements[0].Action).toBe('cloudfront:CreateInvalidation');
+    const resource = JSON.stringify(statements[0].Resource);
+    expect(resource).toContain('WordPressDistribution');
+    expect(resource).toContain(':distribution/');
+    expect(resource).not.toContain('FrontendDistribution');
+    expect(resource).not.toContain('MediaDistribution');
+    expect(statements[0].Resource).not.toBe('*');
+  });
+
+  test('purge on save: the purge user is separate from the media uploader', () => {
+    const policies = Object.values(template.findResources('AWS::IAM::Policy'));
+    const uploader = policies.filter(p => JSON.stringify(p.Properties.Users ?? []).includes('MediaUploaderUser'));
+    for (const policy of uploader) {
+      expect(JSON.stringify(policy.Properties.PolicyDocument)).not.toContain('cloudfront:');
+      expect(JSON.stringify(policy.Properties.Users)).not.toContain('CachePurgerUser');
+    }
+    template.hasOutput('CachePurgerUserName', {});
+  });
+
   test('media library: dedicated IAM user for the WP Offload plugin, with no inline access key', () => {
     template.hasResourceProperties('AWS::IAM::User', {
       UserName: 'rae-portfolio-media-uploader-dev',

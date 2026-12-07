@@ -756,8 +756,8 @@ Things to know:
   ```
 - A browser origin missing from the CORS list gets no `Access-Control-Allow-Origin`. The list is `corsAllowedOrigins` in `infrastructure/lib/rae-portfolio-stack.ts`; it includes `http://localhost:5173` and no other local port.
 - WordPress's own front end at `/?p=...` goes through this behaviour too, so a logged-in editor's post preview there shows the anonymous view. The site is headless and does not use it.
-- **An edit in wp-admin is not instant on the site.** A new visitor sees it within 3 minutes. A browser that already loaded the data keeps it for up to 5 more minutes (the frontend's own freshness window), so the worst case is about 8 minutes. wp-admin itself is never cached.
-- To make an edit show at the edge straight away, invalidate the WordPress distribution (its id is the `WordPressDistributionId` stack output):
+- **An edit in wp-admin shows for a new visitor in about 20 seconds once purge on save is set up** (next section); without it, within 3 minutes. Either way, a browser that already loaded the data keeps it for up to 5 more minutes (the frontend's own freshness window). wp-admin itself is never cached.
+- To clear the cache by hand (purge on save not set up, or a change made outside a normal save, such as a WP-CLI script that writes meta fields), invalidate the WordPress distribution (its id is the `WordPressDistributionId` stack output):
   ```bash
   aws cloudfront create-invalidation --distribution-id <WordPressDistributionId> --paths '/*'
   ```
@@ -769,6 +769,30 @@ Things to know:
 - Only anonymous GET and HEAD responses are cached. The reCAPTCHA verify POST always reaches WordPress.
 - Design, results and history: `documentation/api_caching_plan.md`.
 - Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
+
+### Purge on save (edits show in seconds)
+
+When published content is saved in WordPress, the theme (`RAE_Cache_Purge`, `includes/theme/class-rae-cache-purge.php`) asks CloudFront to invalidate `/*` on that environment's WordPress distribution, once per request, with AWS's PHP library (`aws/aws-sdk-php`, installed by Composer and shipped in the theme tarball). Design: issue #408.
+
+- **What counts:** publishing, updating, unpublishing, trashing or deleting a resume item, skill, software project, media project, photo collection or blog post, and saving the Social Links or reCAPTCHA settings. Drafts, autosaves and revisions do not.
+- **Who is allowed:** the IAM user `rae-portfolio-cache-purger-<env>` (stack output `CachePurgerUserName`). It may only create invalidations on that environment's WordPress distribution.
+- **If it is not set up, or the call fails:** nothing breaks; the edit shows when the 3-minute cache time runs out. A failed call is one line in the PHP error log starting `RAE cache purge failed:`.
+
+Setup, once per environment, after the stack has been deployed (and again on a new instance for step 2):
+
+1. Create the key. The secret is shown once:
+   ```bash
+   aws iam create-access-key --user-name rae-portfolio-cache-purger-<env>
+   ```
+2. Add three lines to `wp-config.php` on the instance (the file that holds `AS3CF_SETTINGS`), above the "stop editing" line:
+   ```php
+   define( 'RAE_CACHE_PURGE_KEY_ID', '<AccessKeyId>' );
+   define( 'RAE_CACHE_PURGE_SECRET', '<SecretAccessKey>' );
+   define( 'RAE_CACHE_PURGE_DISTRIBUTION_ID', '<WordPressDistributionId stack output>' );
+   ```
+3. Check: edit a skill in wp-admin, then request the API with the `x-cache` check above. It should be a miss within about 20 seconds and show the edit.
+
+To replace the key: create a second one, update `wp-config.php`, then delete the old one with `aws iam delete-access-key`.
 
 ### Infrastructure diff on pull requests
 

@@ -2,11 +2,25 @@ name: Deploy Theme
 
 # Reusable workflow that installs the rae-portfolio WordPress theme on ONE
 # environment's instance through AWS Systems Manager Run Command. No SSH and
-# no long-lived keys: the job assumes the environment's OIDC deploy role,
-# uploads a tarball of the theme to S3, and asks SSM to run one fixed
+# no long-lived keys: the deploy job assumes the environment's OIDC deploy
+# role, uploads a tarball of the theme to S3, and asks SSM to run one fixed
 # document on the instance. That document pulls the tarball and runs
 # wordpress/scripts/deploy-theme.sh, which lints the PHP, swaps the theme in,
 # smoke tests the REST API and rolls back if the site stops answering.
+#
+# Two jobs, like the frontend deploy, so that no job both runs dependency
+# code and can get AWS credentials:
+#
+#   package       builds the tarball: the committed theme files plus its
+#                 Composer runtime packages (vendor/), installed from
+#                 composer.lock. Installing runs package code (the AWS
+#                 library's own script that removes the services the theme
+#                 does not use), so this job has no GitHub Environment, no
+#                 secrets and no `id-token` permission.
+#   deploy-theme  has the Environment and the OIDC role, and runs no
+#                 dependency code: no checkout, no Composer. It downloads the
+#                 tarball, re-checks its SHA-256, uploads it and sends the
+#                 command.
 #
 # Environment-specific values come from the GitHub Environment named by
 # `environment`:
@@ -90,46 +104,41 @@ env:
   THEME_PATH: wordpress/wp-content/themes/rae-portfolio
 
 jobs:
-  deploy-theme:
-    name: Deploy theme to ${{ inputs.environment }}
+  package:
+    name: Package theme for ${{ inputs.environment }}
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    # One theme deploy per environment at a time. Not cancel-in-progress: the
-    # command keeps running on the instance whether or not this job watches.
-    concurrency: deploy-theme-${{ inputs.environment }}
+    # No `environment:` (no Environment secrets, no approval wait) and no
+    # `id-token`: this job runs Composer package code.
     permissions:
-      id-token: write   # required for OIDC token exchange
       contents: read
     outputs:
-      result: ${{ steps.config.outputs.enabled == 'true' && 'deployed' || 'skipped' }}
+      artifact_name: ${{ steps.names.outputs.artifact_name }}
+      version: ${{ steps.version.outputs.version }}
+      build_id: ${{ steps.package.outputs.build_id }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      key: ${{ steps.package.outputs.key }}
     steps:
-      - name: Check the environment is set up for theme deploys
-        id: config
+      - name: Name the artifact
+        id: names
         env:
-          BUCKET: ${{ vars.THEME_ARTIFACTS_BUCKET }}
-          DOCUMENT: ${{ vars.THEME_DEPLOY_DOCUMENT }}
           ENVIRONMENT: ${{ inputs.environment }}
-        run: |
-          if [ -z "$BUCKET" ] || [ -z "$DOCUMENT" ]; then
-            echo "::notice::Theme deploy skipped: the '$ENVIRONMENT' environment has no THEME_ARTIFACTS_BUCKET / THEME_DEPLOY_DOCUMENT variables. See documentation/AWS_DEPLOYMENT_GUIDE.md -> WordPress Theme Deploys."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: echo "artifact_name=theme-${ENVIRONMENT}-${RUN_ID}-${RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
       # Supply chain hardening — all third-party Actions are pinned by SHA.
       # See documentation/supply_chain_hardening.md.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.config.outputs.enabled == 'true'
         with:
           ref: ${{ inputs.ref }}
+          # Package code runs in this job; leave no token in .git/config.
+          persist-credentials: false
 
       # Same rule as the frontend: the version lives in git tags. A release
       # passes its tag; a preview or manual deploy falls back to the latest
       # release tag, so an RC reads e.g. 0.16.0-rc.142.a1b2c3d.
       - name: Resolve version
         id: version
-        if: steps.config.outputs.enabled == 'true'
         env:
           VERSION_INPUT: ${{ inputs.version }}
           VERSION_SUFFIX: ${{ inputs.version_suffix }}
@@ -152,19 +161,39 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # `git archive` packages exactly what is committed under the theme
-      # directory: no vendor/, no local files. The tree hash identifies the
-      # theme source, so an unchanged theme is recognised on the instance and
-      # skipped whatever the version string says.
+      # The PHP version the instances run (Debian 12), so Composer's platform
+      # check and the packages match the servers.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          tools: composer:v2
+          coverage: none
+
+      # The tarball is exactly what is committed under the theme directory
+      # (`git archive`: no local files) plus vendor/ with the runtime packages
+      # from composer.lock (`--no-dev`: no PHPCS). The tree hash identifies
+      # the theme source, composer.lock included, so an unchanged theme is
+      # recognised on the instance and skipped whatever the version string
+      # says.
       - name: Package the theme
         id: package
-        if: steps.config.outputs.enabled == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           build_id=$(git rev-parse "HEAD:$THEME_PATH")
-          git archive --format=tar "HEAD:$THEME_PATH" | gzip -n > theme.tar.gz
+          stage="$RUNNER_TEMP/theme"
+          mkdir -p "$stage"
+          git archive --format=tar "HEAD:$THEME_PATH" | tar -xf - -C "$stage"
+          composer install --working-dir="$stage" \
+            --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          test -s "$stage/vendor/autoload.php"
+          test -s "$stage/style.css"
+          # Entries in a fixed order, with no owner or time of this runner.
+          (cd "$stage" && find . -mindepth 1 -maxdepth 1 -printf '%P\0' | LC_ALL=C sort -z |
+            tar --null --files-from=- --sort=name --owner=0 --group=0 --numeric-owner \
+              --mtime='2020-01-01 00:00:00Z' -cf -) | gzip -n > theme.tar.gz
           sha256=$(sha256sum theme.tar.gz | cut -d ' ' -f 1)
           key="theme/${VERSION}-${build_id:0:12}.tar.gz"
           {
@@ -172,7 +201,65 @@ jobs:
             echo "sha256=$sha256"
             echo "key=$key"
           } >> "$GITHUB_OUTPUT"
-          echo "Packaged $VERSION (build ${build_id:0:12}, $(stat -c %s theme.tar.gz) bytes)"
+          echo "Packaged $VERSION (build ${build_id:0:12}, $(stat -c %s theme.tar.gz) bytes, $(tar -tzf theme.tar.gz | wc -l) entries)"
+
+      - name: Upload the tarball as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.names.outputs.artifact_name }}
+          path: theme.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy-theme:
+    name: Deploy theme to ${{ inputs.environment }}
+    needs: package
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # One theme deploy per environment at a time. Not cancel-in-progress: the
+    # command keeps running on the instance whether or not this job watches.
+    concurrency: deploy-theme-${{ inputs.environment }}
+    permissions:
+      id-token: write   # required for OIDC token exchange
+      contents: read
+    outputs:
+      result: ${{ steps.config.outputs.enabled == 'true' && 'deployed' || 'skipped' }}
+    # This job can get AWS credentials, so it runs no dependency code: no
+    # checkout, no Composer. Only the tarball built above.
+    steps:
+      - name: Check the environment is set up for theme deploys
+        id: config
+        env:
+          BUCKET: ${{ vars.THEME_ARTIFACTS_BUCKET }}
+          DOCUMENT: ${{ vars.THEME_DEPLOY_DOCUMENT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$BUCKET" ] || [ -z "$DOCUMENT" ]; then
+            echo "::notice::Theme deploy skipped: the '$ENVIRONMENT' environment has no THEME_ARTIFACTS_BUCKET / THEME_DEPLOY_DOCUMENT variables. See documentation/AWS_DEPLOYMENT_GUIDE.md -> WordPress Theme Deploys."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the tarball
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.package.outputs.artifact_name }}
+
+      - name: Verify the tarball
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          actual=$(sha256sum theme.tar.gz | cut -d ' ' -f 1)
+          echo "expected: $EXPECTED_SHA256"
+          echo "actual:   $actual"
+          if [ -z "$EXPECTED_SHA256" ] || [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "Checksum mismatch: refusing to deploy." >&2
+            exit 1
+          fi
 
       - name: Configure AWS credentials via OIDC
         if: steps.config.outputs.enabled == 'true'
@@ -185,7 +272,7 @@ jobs:
         if: steps.config.outputs.enabled == 'true'
         env:
           BUCKET: ${{ vars.THEME_ARTIFACTS_BUCKET }}
-          KEY: ${{ steps.package.outputs.key }}
+          KEY: ${{ needs.package.outputs.key }}
         run: aws s3 cp theme.tar.gz "s3://$BUCKET/$KEY" --only-show-errors
 
       - name: Run the deploy on the instance
@@ -194,10 +281,10 @@ jobs:
         env:
           DOCUMENT: ${{ vars.THEME_DEPLOY_DOCUMENT }}
           ENVIRONMENT: ${{ inputs.environment }}
-          KEY: ${{ steps.package.outputs.key }}
-          SHA256: ${{ steps.package.outputs.sha256 }}
-          VERSION: ${{ steps.version.outputs.version }}
-          BUILD_ID: ${{ steps.package.outputs.build_id }}
+          KEY: ${{ needs.package.outputs.key }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+          VERSION: ${{ needs.package.outputs.version }}
+          BUILD_ID: ${{ needs.package.outputs.build_id }}
           FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
