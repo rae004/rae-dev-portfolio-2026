@@ -70,6 +70,11 @@ allowBuilds:
 #   sourceMappingURL comment, fixed 7.29.6). Via eslint-plugin-react-hooks,
 #   so lint tooling only. Dependabot cannot raise it: it tries 8.x, which
 #   the parent does not allow. Exact pin; 7.29.13 was published 2026-11-04.
+#
+# cross-spawn@7 7.1.1 — alerts #161, #165, #166. Via eslint. Exact pin,
+#   published 2026-11-28 (issue #380).
+# minimatch@11 11.0.10 — alert #167 (low). Via typescript-eslint. Exact pin,
+#   published 2026-11-30 (issue #380).
 overrides:
   seroval: '1.6.12'
   'source-map-js': '^1.2.2'
@@ -84,3 +89,5 @@ overrides:
   '@humanfs/node': '^0.16.8'
   'postcss-selector-parser@6': '^6.1.5'
   '@babel/core@7': '7.29.13'
+  'cross-spawn@7': '7.1.1'
+  'minimatch@11': '11.0.10'
