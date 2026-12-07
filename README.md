@@ -86,4 +86,4 @@ pass before a PR can merge.
 
 ## License
 
-Private portfolio project — all rights reserved.
+MIT. See [`LICENSE`](LICENSE).
