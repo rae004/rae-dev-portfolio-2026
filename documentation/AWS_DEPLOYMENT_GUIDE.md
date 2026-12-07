@@ -794,6 +794,46 @@ Until `AWS_DIFF_ROLE_ARN` is set the jobs print a notice and nothing else runs. 
 
 **Limits.** It compares templates. It cannot show drift made by hand in AWS, and without a change set it cannot predict every replacement, so a "no replacement" summary is not a promise. Lambda asset hashes depend on the build output directory, so run it from `infrastructure/` as the workflow does. To run the same comparison by hand, use `cdk diff <Stack> --template <file> --method template` with a template from `aws cloudformation get-template --template-stage Original`.
 
+### Infrastructure deploys from main
+
+`.github/workflows/infra-deploy.yml` runs `cdk deploy` when a change to `infrastructure/**`, `wordpress/scripts/deploy-theme.sh` or `wordpress/scripts/configure-instance-remote.sh` lands on main. It can also be started by hand (Actions → Infrastructure deploy → Run workflow, on main).
+
+- **Dev** deploys automatically. **Prod** runs after dev succeeds and waits for the required reviewer of the `infra-prod` Environment.
+- Each stack: install and synthesize without AWS credentials, take the role, let CDK prepare a change set, read it, execute it. The job summary lists every change.
+- **A change set that removes a resource, replaces one, or may replace one is never executed.** The job fails, the change set is deleted and the summary names the resources. Run that deploy by hand (below). Two exceptions that never block: the `CDKMetadata` bookkeeping resource, and a *possible* replacement of an `AWS::Lambda::Permission` (stateless, reported whenever its function changes).
+- An up-to-date stack is a no-op ("No changes").
+- A run refuses to deploy if main has newer infrastructure than its own commit, so approving an old run cannot put old infrastructure back. Approve the newest run.
+- Configuration is the same repository variables and `SSH_ALLOWED_CIDRS` secret the diff workflow uses. A missing value fails the job; it never deploys with a default.
+
+**Security properties**
+
+- The roles `rae-portfolio-github-infra-deploy-dev` and `-prod` may assume the CDK bootstrap deploy and file-publishing roles and manage change sets on their own stack. The bootstrap deploy role can change anything in the account, so the protection is who can obtain the roles: they trust only the GitHub Environments `infra-dev` and `infra-prod`, which must be limited to the `main` branch. A pull request that copies the workflow is then refused by GitHub before it gets a token.
+- The workflow has no `pull_request` trigger (a test enforces it).
+- Only resource names, types and actions are read from a change set. The full answer contains the resolved origin-verify secret and is never requested in a form that is printed.
+
+**One-time setup** (after `cdk deploy` of the dev stack, which creates both roles and the outputs `GithubInfraDeployDevRoleArn` and `GithubInfraDeployProdRoleArn`). Do the protection steps before setting the variables:
+
+1. Create the Environments `infra-dev` and `infra-prod`. On both: Deployment branches → Selected branches → `main` only.
+2. On `infra-prod` add yourself as required reviewer.
+3. On each Environment set the variable `AWS_INFRA_DEPLOY_ROLE_ARN` to the matching stack output.
+
+Until the variable is set the job prints a notice and deploys nothing.
+
+**Changed home address.** Update the `SSH_ALLOWED_CIDRS` repository secret (and the local `.env`), then start the workflow by hand.
+
+**Running a blocked deploy by hand.** From `infrastructure/`, with the local `.env` checked:
+
+```bash
+pnpm cdk deploy RaePortfolioDev --no-execute --change-set-name manual-1 --require-approval never
+aws cloudformation describe-change-set --region us-east-1 --stack-name RaePortfolioDev --change-set-name manual-1 \
+  --query 'Changes[].ResourceChange.[Action,LogicalResourceId,ResourceType,Replacement]' --output table
+# after reviewing every Remove / Replacement line:
+aws cloudformation execute-change-set --region us-east-1 --stack-name RaePortfolioDev --change-set-name manual-1
+aws cloudformation wait stack-update-complete --region us-east-1 --stack-name RaePortfolioDev
+```
+
+**Limits.** A release that changes one of the two embedded scripts starts its theme or server-settings job at the same time as this deploy; if that job reports a stale SSM document, re-run it once this workflow has finished. Prod infrastructure is not deployed until the run is approved, so approve it before approving the release in that case.
+
 ### Media offload (WP Offload Media → S3 → CloudFront)
 
 Uploads are copied to `rae-portfolio-media-<env>-<account>` and served from

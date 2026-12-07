@@ -1349,3 +1349,114 @@ describe('GitHub infra-diff role', () => {
     expect(diffJob).not.toMatch(/id-token|environment:|configure-aws-credentials/);
   });
 });
+
+// The roles `cdk deploy` from main assumes (.github/workflows/
+// infra-deploy.yml). They are powerful, so what they trust and where the
+// workflow can run are pinned here.
+describe('GitHub infra-deploy roles', () => {
+  const props = {
+    env: { account: '233416806179', region: 'us-east-1' },
+    domainName: 'rae-dev.com',
+    certificateArn:
+      'arn:aws:acm:us-east-1:233416806179:certificate/00000000-0000-0000-0000-000000000000',
+  };
+  const synth = (envName: string, id: string) =>
+    Template.fromStack(new RaePortfolioStack(new cdk.App(), id, { ...props, envName }));
+  type Role = { Properties: { RoleName?: string; AssumeRolePolicyDocument: { Statement: unknown[] } } };
+  const roleNamed = (template: Template, name: string) =>
+    Object.entries(template.findResources('AWS::IAM::Role')).filter(
+      ([, role]) => (role as Role).Properties.RoleName === name,
+    ) as Array<[string, Role]>;
+  const statementsOf = (template: Template, roleId: string) =>
+    (Object.values(template.findResources('AWS::IAM::Policy')).filter(policy =>
+      JSON.stringify((policy as { Properties: { Roles?: unknown } }).Properties.Roles ?? []).includes(`"${roleId}"`),
+    ) as Array<{ Properties: { PolicyDocument: { Statement: unknown[] } } }>).flatMap(
+      policy => policy.Properties.PolicyDocument.Statement,
+    );
+
+  test.each([
+    ['dev', 'RaePortfolioDev'],
+    ['prod', PROD_STACK_NAME],
+  ])('the %s role trusts only its own main-only Environment and reaches only its own stack', (target, stackName) => {
+    const template = synth('dev', 'RaePortfolioDev');
+    const roles = roleNamed(template, `rae-portfolio-github-infra-deploy-${target}`);
+    expect(roles).toHaveLength(1);
+    const [[roleId, role]] = roles;
+    expect(role.Properties.AssumeRolePolicyDocument.Statement).toEqual([
+      {
+        Action: 'sts:AssumeRoleWithWebIdentity',
+        Effect: 'Allow',
+        Condition: {
+          StringEquals: {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+            'token.actions.githubusercontent.com:sub': `repo:rae004/rae-dev-portfolio-2026:environment:infra-${target}`,
+          },
+        },
+        Principal: { Federated: expect.anything() },
+      },
+    ]);
+    expect(statementsOf(template, roleId)).toEqual([
+      {
+        Action: 'sts:AssumeRole',
+        Effect: 'Allow',
+        Resource: [
+          'arn:aws:iam::233416806179:role/cdk-hnb659fds-deploy-role-233416806179-us-east-1',
+          'arn:aws:iam::233416806179:role/cdk-hnb659fds-file-publishing-role-233416806179-us-east-1',
+        ],
+      },
+      {
+        Action: [
+          'cloudformation:DescribeChangeSet',
+          'cloudformation:ExecuteChangeSet',
+          'cloudformation:DeleteChangeSet',
+          'cloudformation:DescribeStacks',
+          'cloudformation:DescribeStackEvents',
+        ],
+        Effect: 'Allow',
+        Resource: `arn:aws:cloudformation:us-east-1:233416806179:stack/${stackName}/*`,
+      },
+    ]);
+  });
+
+  test('both live in the dev stack only, with their outputs', () => {
+    const dev = synth('dev', 'RaePortfolioDev').toJSON();
+    expect(dev.Outputs).toHaveProperty('GithubInfraDeployDevRoleArn');
+    expect(dev.Outputs).toHaveProperty('GithubInfraDeployProdRoleArn');
+    expect(JSON.stringify(synth('prod', PROD_STACK_NAME).toJSON())).not.toContain('GithubInfraDeploy');
+  });
+
+  const workflow = (name: string) =>
+    fs
+      .readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', name), 'utf8')
+      .split('\n')
+      .filter(line => !line.trim().startsWith('#'))
+      .join('\n');
+
+  test('the deploy workflows never run for a pull request', () => {
+    const entry = workflow('infra-deploy.yml');
+    const stack = workflow('infra-deploy-stack.yml');
+    for (const text of [entry, stack]) {
+      expect(text).not.toMatch(/pull_request/);
+    }
+    expect(entry).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]$/m);
+    expect(stack).toMatch(/^on:\n {2}workflow_call:$/m);
+    expect(entry.match(/if: github\.ref == 'refs\/heads\/main'/g)).toHaveLength(2);
+  });
+
+  test('the workflow deploys the stacks and Environments the roles are made for', () => {
+    const entry = workflow('infra-deploy.yml');
+    expect(entry).toMatch(/environment: infra-dev\n {6}stack: RaePortfolioDev\n/);
+    expect(entry).toMatch(new RegExp(`environment: infra-prod\\n {6}stack: ${PROD_STACK_NAME}\\n`));
+    expect(entry).toMatch(/ {2}prod:\n {4}name: Prod\n {4}needs: dev\n/);
+  });
+
+  test('synthesis happens before the AWS role is taken, and nothing is executed before the check', () => {
+    const stack = workflow('infra-deploy-stack.yml');
+    const order = ['pnpm install --frozen-lockfile', 'cdk synth', 'configure-aws-credentials', '--method prepare-change-set', 'infra-deploy-check.mjs', 'execute-change-set'].map(
+      marker => stack.indexOf(marker),
+    );
+    expect(order.every(index => index > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(stack).not.toMatch(/--no-version-reporting/);
+  });
+});

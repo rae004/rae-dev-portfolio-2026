@@ -997,6 +997,63 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         value: githubInfraDiffRole.roleArn,
         description: 'IAM role ARN for the pull request cdk diff job (GitHub Environment infra-diff, variable AWS_DIFF_ROLE_ARN)',
       });
+
+      // Roles for `cdk deploy` from main (.github/workflows/infra-deploy.yml),
+      // one per target stack. Like the role above they exist once per
+      // account, so the dev stack creates both.
+      //
+      // Each may assume the CDK bootstrap deploy and file-publishing roles
+      // (which is how `cdk deploy` works) and inspect and execute change sets
+      // on its own stack. The bootstrap deploy role can deploy any stack in
+      // the account, so these roles are powerful: what protects them is the
+      // trust. `infra-dev` and `infra-prod` are GitHub Environments limited
+      // to the main branch, so a pull request cannot use them, and
+      // `infra-prod` has a required reviewer.
+      const bootstrapRoleArns = ['deploy', 'file-publishing'].map(
+        kind => `arn:aws:iam::${this.account}:role/cdk-hnb659fds-${kind}-role-${this.account}-${this.region}`,
+      );
+      const infraDeployTargets: Array<[string, string, string]> = [
+        ['dev', 'Dev', this.stackName],
+        ['prod', 'Prod', PROD_STACK_NAME],
+      ];
+      for (const [target, idPart, targetStackName] of infraDeployTargets) {
+        const infraDeployRole = new iam.Role(this, `GithubInfraDeploy${idPart}Role`, {
+          roleName: `rae-portfolio-github-infra-deploy-${target}`,
+          description: `Assumed by GitHub Actions on main to run cdk deploy for ${targetStackName}`,
+          assumedBy: new iam.FederatedPrincipal(
+            githubOidcProvider.openIdConnectProviderArn,
+            {
+              StringEquals: {
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                'token.actions.githubusercontent.com:sub': `repo:rae004/rae-dev-portfolio-2026:environment:infra-${target}`,
+              },
+            },
+            'sts:AssumeRoleWithWebIdentity',
+          ),
+          maxSessionDuration: cdk.Duration.hours(2),
+        });
+        infraDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: ['sts:AssumeRole'],
+          resources: bootstrapRoleArns,
+        }));
+        infraDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: [
+            'cloudformation:DescribeChangeSet',
+            'cloudformation:ExecuteChangeSet',
+            'cloudformation:DeleteChangeSet',
+            'cloudformation:DescribeStacks',
+            'cloudformation:DescribeStackEvents',
+          ],
+          resources: [
+            `arn:aws:cloudformation:${this.region}:${this.account}:stack/${targetStackName}/*`,
+          ],
+        }));
+
+        new cdk.CfnOutput(this, `GithubInfraDeploy${idPart}RoleArn`, {
+          value: infraDeployRole.roleArn,
+          description: `IAM role ARN for cdk deploy of ${targetStackName} from CI (GitHub Environment infra-${target}, variable AWS_INFRA_DEPLOY_ROLE_ARN)`,
+        });
+      }
     }
 
     // ---------- WordPress theme deploys (SSM Run Command) ----------

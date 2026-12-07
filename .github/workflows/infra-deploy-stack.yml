@@ -1,0 +1,200 @@
+name: Infrastructure deploy (one stack)
+
+# Called by infra-deploy.yml once per stack. Order matters:
+#
+#   1. install and synthesize with NO AWS credentials, so dependency install
+#      scripts and the CDK app never see the role;
+#   2. take the role and let CDK publish assets and PREPARE a change set;
+#   3. read the change set (resource names and actions only, never property
+#      values or parameters, which include the origin-verify secret);
+#   4. execute it unless it removes or replaces a resource.
+#
+# Logs and summaries of this public repository are public. The SSH addresses
+# are masked; nothing else printed here is sensitive.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment holding AWS_INFRA_DEPLOY_ROLE_ARN (infra-dev or infra-prod)
+        required: true
+        type: string
+      stack:
+        description: CDK stack id (RaePortfolioDev or RaePortfolioProd)
+        required: true
+        type: string
+    secrets:
+      SSH_ALLOWED_CIDRS:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: cdk deploy ${{ inputs.stack }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      STACK: ${{ inputs.stack }}
+      CHANGE_SET: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      CDK_DEFAULT_ACCOUNT: ${{ vars.CDK_DEFAULT_ACCOUNT }}
+      CDK_DEFAULT_REGION: ${{ vars.CDK_DEFAULT_REGION }}
+      DEV_DOMAIN: ${{ vars.DEV_DOMAIN }}
+      PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+      DEV_CERTIFICATE_ARN: ${{ vars.DEV_CERTIFICATE_ARN }}
+      PROD_CERTIFICATE_ARN: ${{ vars.PROD_CERTIFICATE_ARN }}
+      PROD_MANAGE_APEX_DNS: ${{ vars.PROD_MANAGE_APEX_DNS }}
+    steps:
+      - name: Check the one-time setup
+        id: config
+        env:
+          AWS_INFRA_DEPLOY_ROLE_ARN: ${{ vars.AWS_INFRA_DEPLOY_ROLE_ARN }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$AWS_INFRA_DEPLOY_ROLE_ARN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Infrastructure deploy is not set up::The $ENVIRONMENT Environment has no AWS_INFRA_DEPLOY_ROLE_ARN variable, so nothing was deployed. See documentation/AWS_DEPLOYMENT_GUIDE.md, 'Infrastructure deploys from main'."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          persist-credentials: false
+
+      # A run that waited (for approval, or behind another run) must not put
+      # older infrastructure back. Refuse unless this commit's infrastructure
+      # is what main has now.
+      - name: Check this is still the current infrastructure
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          if ! git diff --quiet HEAD FETCH_HEAD -- \
+              infrastructure \
+              wordpress/scripts/deploy-theme.sh \
+              wordpress/scripts/configure-instance-remote.sh; then
+            echo "::error::main has newer infrastructure changes than this run. Use the newest Infrastructure deploy run instead."
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        if: steps.config.outputs.enabled == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: infrastructure/package.json
+
+      - name: Setup Node.js
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: infrastructure/pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: steps.config.outputs.enabled == 'true'
+        working-directory: ./infrastructure
+        run: pnpm install --frozen-lockfile
+
+      # Fails fast. A missing value does not mean "skip": the deploy would
+      # close SSH (no SSH_ALLOWED_CIDRS) or destroy DNS records and CloudFront
+      # aliases (no domain or certificate).
+      - name: Check the configuration and mask the SSH addresses
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          node infrastructure/scripts/infra-diff-report.mjs masks
+          node infrastructure/scripts/infra-diff-report.mjs validate
+
+      # No AWS credentials yet. Version reporting stays on (no
+      # --no-version-reporting) and the output stays in the default cdk.out,
+      # so the template matches a deploy made by hand. (The Lambda bundles
+      # hold source maps with relative paths: another output folder changes
+      # every asset hash and so every function.)
+      - name: Synthesize
+        if: steps.config.outputs.enabled == 'true'
+        working-directory: ./infrastructure
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: pnpm exec cdk synth "$STACK" --quiet --no-notices
+
+      - name: Configure AWS credentials via OIDC
+        if: steps.config.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.CDK_DEFAULT_REGION }}
+          role-session-name: infra-deploy-${{ github.run_id }}
+          role-duration-seconds: 7200
+
+      # Publishes assets and creates the change set. Executes nothing.
+      - name: Prepare the change set
+        if: steps.config.outputs.enabled == 'true'
+        working-directory: ./infrastructure
+        run: |
+          pnpm exec cdk deploy "$STACK" \
+            --app cdk.out \
+            --method prepare-change-set \
+            --change-set-name "$CHANGE_SET" \
+            --require-approval never \
+            --no-notices
+
+      # --query keeps resource names and actions only. The full answer holds
+      # the resolved stack parameters (the origin-verify secret), so it is
+      # never written anywhere.
+      - name: Check the change set
+        id: check
+        if: steps.config.outputs.enabled == 'true'
+        working-directory: ./infrastructure
+        run: |
+          set -uo pipefail
+          file="$RUNNER_TEMP/change-set.json"
+          if aws cloudformation describe-change-set \
+              --stack-name "$STACK" --change-set-name "$CHANGE_SET" \
+              --query '{Status:Status,StatusReason:StatusReason,Changes:Changes[].ResourceChange.{Action:Action,LogicalResourceId:LogicalResourceId,ResourceType:ResourceType,Replacement:Replacement}}' \
+              --output json > "$file" 2> "$RUNNER_TEMP/describe.err"; then
+            :
+          elif grep -q 'ChangeSetNotFound' "$RUNNER_TEMP/describe.err"; then
+            # CDK creates no change set when the stack is already up to date.
+            file=none
+          else
+            cat "$RUNNER_TEMP/describe.err"
+            exit 1
+          fi
+          node scripts/infra-deploy-check.mjs "$file" "$STACK" > "$RUNNER_TEMP/summary.md" || exit 1
+          cat "$RUNNER_TEMP/summary.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove a change set that will not be executed
+        if: steps.config.outputs.enabled == 'true' && (steps.check.outputs.result == 'blocked' || steps.check.outputs.result == 'none')
+        run: |
+          aws cloudformation delete-change-set --stack-name "$STACK" --change-set-name "$CHANGE_SET" || true
+
+      - name: Stop when the change removes or replaces a resource
+        if: steps.config.outputs.enabled == 'true' && steps.check.outputs.result == 'blocked'
+        run: |
+          echo "::error::The change set for $STACK removes or replaces a resource. Nothing was deployed; run it by hand (see the job summary)."
+          exit 1
+
+      - name: Execute the change set
+        if: steps.config.outputs.enabled == 'true' && steps.check.outputs.result == 'execute'
+        run: |
+          set -uo pipefail
+          aws cloudformation execute-change-set --stack-name "$STACK" --change-set-name "$CHANGE_SET" || exit 1
+          if aws cloudformation wait stack-update-complete --stack-name "$STACK"; then
+            echo "Deployed $STACK." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::The update of $STACK did not complete. CloudFormation rolls back by itself; failed resources are listed below."
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 60 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' \
+            --output text || true
+          exit 1
