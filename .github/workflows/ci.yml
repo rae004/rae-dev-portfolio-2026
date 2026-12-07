@@ -295,4 +295,4 @@ jobs:
       # The parsing and scrubbing behind the infra-diff workflow's job summary.
       - name: Run the infra-diff script tests
         working-directory: ./infrastructure
-        run: node --test scripts/infra-diff-report.test.mjs
+        run: node --test scripts/infra-diff-report.test.mjs scripts/infra-deploy-check.test.mjs
