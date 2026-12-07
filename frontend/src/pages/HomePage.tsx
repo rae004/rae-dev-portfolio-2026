@@ -59,8 +59,8 @@ const HomePage: React.FC = () => {
           <div className='max-w-4xl mx-auto'>
             <h2 className='text-3xl font-bold text-center mb-8'>About</h2>
             <p className='text-lg text-center mb-8'>
-              Software Engineer, lifelong learner, and adventurer with a diverse background in the
-              music industry, customer service leadership, e-commerce development, and cloud
+              AI Platform Engineer, lifelong learner, and adventurer with a diverse background in
+              the music industry, customer service leadership, e-commerce development, and cloud
               engineering.
             </p>
 

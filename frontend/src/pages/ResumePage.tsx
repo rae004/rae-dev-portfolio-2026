@@ -110,11 +110,11 @@ const ResumePage: React.FC = () => {
             {error && (
               <div className='space-y-6 opacity-60'>
                 <div>
-                  <h3 className='text-xl font-semibold'>Cloud Engineer</h3>
-                  <p className='text-base-content/80'>Cloud Engineering • Current</p>
+                  <h3 className='text-xl font-semibold'>AI Platform Engineer</h3>
+                  <p className='text-base-content/80'>AI Platform Engineering • Current</p>
                   <p className='mt-2'>
-                    Certified cloud engineer deploying workloads to AWS using Infrastructure as Code
-                    (IaC) and CI/CD best practices with TypeScript and Python.
+                    Leading generative AI governance and enablement on AWS: guardrails across 700+
+                    accounts, usage tracking, and onboarding for application teams.
                   </p>
                 </div>
 
