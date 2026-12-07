@@ -311,7 +311,7 @@ describe('useTurntableAnimation', () => {
       const [hide] = animations()
       expect(hide.targets).toBe('[data-part="record"]')
       expect(hide.params).toMatchObject({
-        translateY: [0, -30],
+        translateY: ['0%', '-7.5%'],
         opacity: [1, 0],
         duration: RECORD_DROP_DURATION_MS,
       })

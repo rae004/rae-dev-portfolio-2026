@@ -200,7 +200,9 @@ const Turntable = ({ songs }: TurntableProps) => {
       youtube.cue(song?.youtubeId ?? '')
       const startCueRecord = () => animation.cueRecord(() => dispatch({ type: 'CUE_COMPLETE' }))
       const startDelivery = () => {
-        const platter = rootRef.current?.querySelector('[data-part="platter"]')
+        // The footprint, not the platter layer: the layer covers the whole
+        // turntable square, the footprint is the platter's own circle.
+        const platter = rootRef.current?.querySelector('[data-part="platter-footprint"]')
         if (platter) {
           // Deliver the record from the viewport corner first — the tonearm
           // shouldn't swing toward the platter until there's actually a

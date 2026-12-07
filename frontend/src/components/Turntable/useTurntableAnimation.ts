@@ -154,7 +154,9 @@ export const useTurntableAnimation = (
         // the drop motion still reads cleanly here.
         recordAnimRef.current?.revert()
         recordAnimRef.current = animate(RECORD, {
-          translateY: [0, -30],
+          // The record is a layer the size of the whole turntable, so the lift
+          // is a share of that box: 7.5% is 30 of the drawing's 400 units.
+          translateY: ['0%', '-7.5%'],
           opacity: [1, 0],
           duration: dropDuration,
           ease: 'inQuad',
