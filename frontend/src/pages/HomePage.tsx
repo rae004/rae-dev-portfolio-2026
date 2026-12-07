@@ -43,7 +43,7 @@ const HomePage: React.FC = () => {
           <div className='max-w-3xl'>
             <h1 className='text-5xl font-bold'>Hello there</h1>
             <p className='py-6'>
-              Welcome my portfolio! Showcasing a unique journey from music production to cloud
+              Welcome to my portfolio! Showcasing a unique journey from music production to cloud
               engineering. Pick a track from my engineering credits and hit play.
             </p>
             <Link to='/resume' className='btn btn-primary'>
@@ -59,7 +59,7 @@ const HomePage: React.FC = () => {
           <div className='max-w-4xl mx-auto'>
             <h2 className='text-3xl font-bold text-center mb-8'>About</h2>
             <p className='text-lg text-center mb-8'>
-              Software Engineer, life long learner, and adventurer with a diverse background in
+              Software Engineer, lifelong learner, and adventurer with a diverse background in the
               music industry, customer service leadership, e-commerce development, and cloud
               engineering.
             </p>
