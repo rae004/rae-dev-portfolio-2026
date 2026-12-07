@@ -118,6 +118,11 @@ async function apiRequest<T>(endpoint: string, params?: WordPressQueryParams): P
 
 // API service functions
 
+// The most skills the API returns per request (the server's default and its
+// ceiling, RAE_API_Params::MAX_PER_PAGE), and a stop for the paging loop.
+const SKILLS_PAGE_SIZE = 100
+const SKILLS_MAX_PAGES = 10
+
 export const wordpressApi = {
   // Resume items
   async getResumeItems(params?: WordPressQueryParams): Promise<ResumeItem[]> {
@@ -147,8 +152,23 @@ export const wordpressApi = {
   },
 
   // Skills
+  // Returns every skill, not one page of them. The API gives at most
+  // SKILLS_PAGE_SIZE per request, and every caller needs the whole list (to
+  // group it, or to look a related skill up by id), so further pages are
+  // fetched until a short one arrives. The first request is sent exactly as
+  // given, so it still matches the one index.html starts early.
   async getSkills(params?: WordPressQueryParams): Promise<SkillItem[]> {
-    return apiRequest<SkillItem[]>('/skills', params)
+    const firstPage = await apiRequest<SkillItem[]>('/skills', params)
+    if (params?.page !== undefined) return firstPage
+
+    const pageSize = Math.min(params?.per_page ?? SKILLS_PAGE_SIZE, SKILLS_PAGE_SIZE)
+    const skills = [...firstPage]
+    let lastPage = firstPage
+    for (let page = 2; lastPage.length >= pageSize && page <= SKILLS_MAX_PAGES; page++) {
+      lastPage = await apiRequest<SkillItem[]>('/skills', { ...params, page })
+      skills.push(...lastPage)
+    }
+    return skills
   },
 
   async getSkill(id: number): Promise<SkillItem> {
