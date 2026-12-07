@@ -379,3 +379,58 @@ describe('wordpressApi picking up a request index.html already started', () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('wordpressApi.getSkills paging', () => {
+  const skillsPage = (count: number, firstId: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: firstId + index }))
+
+  const requestedPages = () =>
+    vi
+      .mocked(globalThis.fetch)
+      .mock.calls.map(([url]) => new URL(url as string).searchParams.get('page'))
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('fetches further pages until a short one and returns every skill', async () => {
+    vi.mocked(globalThis.fetch)
+      .mockResolvedValueOnce(jsonResponse(skillsPage(100, 1)))
+      .mockResolvedValueOnce(jsonResponse(skillsPage(19, 101)))
+
+    const skills = await wordpressApi.getSkills({ status: 'publish', per_page: 100 })
+
+    expect(skills).toHaveLength(119)
+    expect(skills[118].id).toBe(119)
+    expect(requestedPages()).toEqual([null, '2'])
+  })
+
+  it('makes one request when the first page is not full', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(jsonResponse(skillsPage(42, 1)))
+
+    const skills = await wordpressApi.getSkills({ per_page: 100 })
+
+    expect(skills).toHaveLength(42)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks once more when the last page is exactly full', async () => {
+    vi.mocked(globalThis.fetch)
+      .mockResolvedValueOnce(jsonResponse(skillsPage(100, 1)))
+      .mockResolvedValueOnce(jsonResponse([]))
+
+    const skills = await wordpressApi.getSkills()
+
+    expect(skills).toHaveLength(100)
+    expect(requestedPages()).toEqual([null, '2'])
+  })
+
+  it('returns only the page asked for when a page is named', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(jsonResponse(skillsPage(100, 1)))
+
+    const skills = await wordpressApi.getSkills({ per_page: 100, page: 1 })
+
+    expect(skills).toHaveLength(100)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+})
