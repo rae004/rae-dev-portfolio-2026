@@ -68,6 +68,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'utilities/class-rae-client-ip.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-recaptcha-checks.php' );
 		$this->load_file( $includes_path . 'utilities/class-rae-api-params.php' );
+		$this->load_file( $includes_path . 'utilities/class-rae-resume-order.php' );
 
 		// Load post types
 		$this->load_file( $includes_path . 'post-types/class-rae-resume-post-type.php' );

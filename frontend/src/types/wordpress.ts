@@ -174,7 +174,17 @@ export interface WordPressQueryParams {
   page?: number
   per_page?: number
   search?: string
-  orderby?: 'date' | 'id' | 'include' | 'modified' | 'parent' | 'relevance' | 'slug' | 'title'
+  orderby?:
+    | 'date'
+    | 'id'
+    | 'include'
+    | 'modified'
+    | 'parent'
+    | 'relevance'
+    | 'slug'
+    | 'title'
+    // Resume list only: current roles first, then the most recently ended.
+    | 'job_date'
   order?: 'asc' | 'desc'
   status?: 'publish' | 'future' | 'draft' | 'pending' | 'private'
   author?: number[]

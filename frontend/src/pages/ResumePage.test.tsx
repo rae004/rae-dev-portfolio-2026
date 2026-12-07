@@ -1,18 +1,40 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { makeResume, makeSkill, queryResult } from '../test/fixtures'
 import type { ResumeItem, SkillItem } from '../types/wordpress'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
 
-const useResumeItems = vi.fn()
+const useResumeItemPages = vi.fn()
 const useSkills = vi.fn()
 vi.mock('../hooks/useWordPress', () => ({
-  useResumeItems: (...args: unknown[]) => useResumeItems(...args),
+  useResumeItemPages: (...args: unknown[]) => useResumeItemPages(...args),
   useSkills: (...args: unknown[]) => useSkills(...args),
 }))
 
 import ResumePage from './ResumePage'
+
+const fetchNextPage = vi.fn()
+
+/** Shape of the paged resume query, as far as the page reads it. */
+const resumePages = (
+  state: {
+    pages?: ResumeItem[][]
+    isLoading?: boolean
+    error?: Error | null
+    hasNextPage?: boolean
+    isFetchingNextPage?: boolean
+  } = {}
+) => ({
+  data: state.pages
+    ? { pages: state.pages, pageParams: state.pages.map((_, i) => i + 1) }
+    : undefined,
+  isLoading: state.isLoading ?? false,
+  error: state.error ?? null,
+  hasNextPage: state.hasNextPage ?? false,
+  isFetchingNextPage: state.isFetchingNextPage ?? false,
+  fetchNextPage,
+})
 
 // WordPress reports a current role with end_date "Present" and no raw end date.
 const employment = (start: string, end: string | null, range: string) => ({
@@ -24,10 +46,16 @@ const employment = (start: string, end: string | null, range: string) => ({
   formatted_range: range,
 })
 
+const jobTitles = () =>
+  screen
+    .getAllByRole('link')
+    .map(link => link.textContent)
+    .filter(text => text?.endsWith('Job'))
+
 describe('ResumePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useResumeItems.mockReturnValue(queryResult<ResumeItem[]>({ data: [] }))
+    useResumeItemPages.mockReturnValue(resumePages({ pages: [[]] }))
     useSkills.mockReturnValue(queryResult<SkillItem[]>({ data: [] }))
   })
 
@@ -36,15 +64,15 @@ describe('ResumePage', () => {
     expect(document.title).toBe('Resume | Rae Dev Portfolio')
   })
 
-  it('requests published resume items and up to 100 published skills', () => {
+  it('requests the paged resume and up to 100 published skills', () => {
     render(<ResumePage />)
 
-    expect(useResumeItems).toHaveBeenCalledWith(expect.objectContaining({ status: 'publish' }))
+    expect(useResumeItemPages).toHaveBeenCalled()
     expect(useSkills).toHaveBeenCalledWith({ status: 'publish', per_page: 100 })
   })
 
   it('shows loading indicators for both sections', () => {
-    useResumeItems.mockReturnValue(queryResult({ isLoading: true }))
+    useResumeItemPages.mockReturnValue(resumePages({ isLoading: true }))
     useSkills.mockReturnValue(queryResult({ isLoading: true }))
 
     render(<ResumePage />)
@@ -57,8 +85,8 @@ describe('ResumePage', () => {
   })
 
   it('holds the experience list back until the skills have arrived, so entries do not grow afterwards', () => {
-    useResumeItems.mockReturnValue(
-      queryResult({ data: [makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })] })
+    useResumeItemPages.mockReturnValue(
+      resumePages({ pages: [[makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })]] })
     )
     useSkills.mockReturnValue(queryResult({ isLoading: true }))
 
@@ -75,8 +103,8 @@ describe('ResumePage', () => {
   })
 
   it('still lists the experience when the skills request fails', () => {
-    useResumeItems.mockReturnValue(
-      queryResult({ data: [makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })] })
+    useResumeItemPages.mockReturnValue(
+      resumePages({ pages: [[makeResume({ id: 7, title: { rendered: 'Cloud Engineer' } })]] })
     )
     useSkills.mockReturnValue(queryResult({ error: new Error('down') }))
 
@@ -86,7 +114,7 @@ describe('ResumePage', () => {
   })
 
   it('reserves a screen of height while the experience loads, keeping the Skills card off screen', () => {
-    useResumeItems.mockReturnValue(queryResult({ isLoading: true }))
+    useResumeItemPages.mockReturnValue(resumePages({ isLoading: true }))
 
     render(<ResumePage />)
 
@@ -96,14 +124,16 @@ describe('ResumePage', () => {
   })
 
   it('lists each resume item with a link to its detail page and its date range', () => {
-    useResumeItems.mockReturnValue(
-      queryResult({
-        data: [
-          makeResume({
-            id: 7,
-            title: { rendered: 'Cloud Engineer' },
-            employment_dates: employment('2022-01-01', null, 'Jan 2022 - Present'),
-          }),
+    useResumeItemPages.mockReturnValue(
+      resumePages({
+        pages: [
+          [
+            makeResume({
+              id: 7,
+              title: { rendered: 'Cloud Engineer' },
+              employment_dates: employment('2022-01-01', null, 'Jan 2022 - Present'),
+            }),
+          ],
         ],
       })
     )
@@ -117,36 +147,22 @@ describe('ResumePage', () => {
     expect(screen.getByText('Jan 2022 - Present')).toBeInTheDocument()
   })
 
-  it('orders resume items with the current job first, then most recent', () => {
-    useResumeItems.mockReturnValue(
-      queryResult({
-        data: [
-          makeResume({
-            id: 1,
-            title: { rendered: 'Oldest Job' },
-            employment_dates: employment('2010-01-01', '2012-01-01', '2010 - 2012'),
-          }),
-          makeResume({
-            id: 2,
-            title: { rendered: 'Current Job' },
-            employment_dates: employment('2022-01-01', null, '2022 - Present'),
-          }),
-          makeResume({
-            id: 3,
-            title: { rendered: 'Previous Job' },
-            employment_dates: employment('2015-01-01', '2021-12-01', '2015 - 2021'),
-          }),
+  it('shows the entries in the order the API sent them, page after page', () => {
+    useResumeItemPages.mockReturnValue(
+      resumePages({
+        pages: [
+          [
+            makeResume({ id: 2, title: { rendered: 'Current Job' } }),
+            makeResume({ id: 3, title: { rendered: 'Previous Job' } }),
+          ],
+          [makeResume({ id: 1, title: { rendered: 'Oldest Job' } })],
         ],
       })
     )
 
     render(<ResumePage />)
 
-    const titles = screen
-      .getAllByRole('link')
-      .map(link => link.textContent)
-      .filter(text => text?.endsWith('Job'))
-    expect(titles).toEqual(['Current Job', 'Previous Job', 'Oldest Job'])
+    expect(jobTitles()).toEqual(['Current Job', 'Previous Job', 'Oldest Job'])
   })
 
   it('tells the visitor when WordPress has no resume items', () => {
@@ -156,13 +172,110 @@ describe('ResumePage', () => {
   })
 
   it('shows the error and static fallback experience when the resume request fails', () => {
-    useResumeItems.mockReturnValue(queryResult({ error: new Error('HTTP 502: Bad Gateway') }))
+    useResumeItemPages.mockReturnValue(resumePages({ error: new Error('HTTP 502: Bad Gateway') }))
 
     render(<ResumePage />)
 
     expect(screen.getByText('Error loading resume data: HTTP 502: Bad Gateway')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'AI Platform Engineer' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Audio Engineer' })).toBeInTheDocument()
+  })
+
+  describe('loading earlier roles', () => {
+    const firstPage = [makeResume({ id: 2, title: { rendered: 'Current Job' } })]
+
+    it('offers no button when every entry is loaded', () => {
+      useResumeItemPages.mockReturnValue(resumePages({ pages: [firstPage] }))
+
+      render(<ResumePage />)
+
+      expect(screen.queryByRole('button', { name: /earlier roles/i })).not.toBeInTheDocument()
+    })
+
+    it('loads the next entries from the button', () => {
+      useResumeItemPages.mockReturnValue(resumePages({ pages: [firstPage], hasNextPage: true }))
+
+      render(<ResumePage />)
+      fireEvent.click(screen.getByRole('button', { name: 'Load earlier roles' }))
+
+      expect(fetchNextPage).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not ask again while the next entries are on their way', () => {
+      useResumeItemPages.mockReturnValue(
+        resumePages({ pages: [firstPage], hasNextPage: true, isFetchingNextPage: true })
+      )
+
+      render(<ResumePage />)
+
+      expect(screen.getByRole('button', { name: 'Loading earlier roles...' })).toBeDisabled()
+    })
+
+    it('keeps the entries and offers a retry when a later page fails', () => {
+      useResumeItemPages.mockReturnValue(
+        resumePages({ pages: [firstPage], hasNextPage: true, error: new Error('HTTP 502') })
+      )
+
+      render(<ResumePage />)
+
+      expect(screen.getByRole('link', { name: 'Current Job' })).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('Earlier roles could not be loaded.')
+      // Not the whole-page failure: no error banner, no static fallback.
+      expect(screen.queryByText(/error loading resume data/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Audio Engineer' })).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(fetchNextPage).toHaveBeenCalledTimes(1)
+    })
+
+    describe('on scroll', () => {
+      let observed: { callback: IntersectionObserverCallback; options?: IntersectionObserverInit }[]
+
+      beforeEach(() => {
+        observed = []
+        vi.stubGlobal(
+          'IntersectionObserver',
+          class {
+            constructor(
+              callback: IntersectionObserverCallback,
+              options?: IntersectionObserverInit
+            ) {
+              observed.push({ callback, options })
+            }
+            observe() {}
+            disconnect() {}
+          }
+        )
+      })
+
+      afterEach(() => {
+        vi.unstubAllGlobals()
+      })
+
+      const scrollToEnd = () =>
+        observed[observed.length - 1].callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        )
+
+      it('loads the next entries as the end of the list comes near', () => {
+        useResumeItemPages.mockReturnValue(resumePages({ pages: [firstPage], hasNextPage: true }))
+
+        render(<ResumePage />)
+        expect(observed[0].options?.rootMargin).toBe('0px 0px 800px 0px')
+        scrollToEnd()
+
+        expect(fetchNextPage).toHaveBeenCalledTimes(1)
+      })
+
+      it('watches nothing once every entry is loaded', () => {
+        useResumeItemPages.mockReturnValue(resumePages({ pages: [firstPage] }))
+
+        render(<ResumePage />)
+
+        expect(observed).toHaveLength(0)
+      })
+    })
   })
 
   it('groups skills under their category headings', () => {
@@ -203,8 +316,8 @@ describe('ResumePage', () => {
   })
 
   it('still shows resume items when only the skills request fails', () => {
-    useResumeItems.mockReturnValue(
-      queryResult({ data: [makeResume({ title: { rendered: 'Senior Engineer' } })] })
+    useResumeItemPages.mockReturnValue(
+      resumePages({ pages: [[makeResume({ title: { rendered: 'Senior Engineer' } })]] })
     )
     useSkills.mockReturnValue(queryResult({ error: new Error('nope') }))
 
