@@ -9,6 +9,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('./ThemeSwitcher', () => ({ default: () => <button>Theme</button> }))
+vi.mock('../hooks/usePageViewTracking', () => ({ usePageViewTracking: () => {} }))
 
 describe('RootComponent skip link', () => {
   it('is the first focusable element and targets the main region', () => {
