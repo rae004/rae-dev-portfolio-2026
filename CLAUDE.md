@@ -82,8 +82,10 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ├── docker-compose.yml    # Local WordPress stack ✅
 ├── Dockerfile.wordpress  # Custom WordPress container ✅
 └── documentation/        # Project documentation ✅
-    ├── social_links_config_plan.md     # Social links implementation ✅
-    └── google_recaptcha_v3_plan.md     # reCAPTCHA v3 implementation ✅
+    ├── frontend.md, wordpress.md, infrastructure.md   # What is built, one file per part
+    ├── caching.md                                     # Every cache layer, its lifetime, what clears it
+    ├── release_flow.md, AWS_DEPLOYMENT_GUIDE.md       # How it ships; procedures
+    └── archive/                                       # Plans for features that shipped (history only)
 ```
 
 ## WordPress Custom Post Types & REST API
@@ -201,7 +203,7 @@ curl -I https://dev.rae-dev.com
 - **Anonymous only**: no cookies reach WordPress on this path and `Authorization` is removed on GET/HEAD. Never attach an origin request policy that forwards them; the CDK tests fail if one is added.
 - **CORS for this path is set by CloudFront** (`rae-portfolio-api-cors-policy-<env>`, overrides WordPress). A browser origin that is not in the list gets no CORS header, so a local preview must run on `localhost:5173`.
 - **Purge on save**: saving published content makes the theme (`RAE_Cache_Purge`, AWS PHP SDK via Composer) invalidate `/*` on the WordPress distribution, so an edit shows in about 20 seconds. Needs the purge-only IAM user's key as three `RAE_CACHE_PURGE_*` constants in `wp-config.php` on each instance; setup in `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Purge on save".
-- **Without it, edits take up to 3 minutes to show** for a new visitor (about 8 at worst for a browser that already has the data). To show one at once, invalidate `/*` on the WordPress distribution; see `documentation/AWS_DEPLOYMENT_GUIDE.md` → "REST API behaviour". Design and results: `documentation/api_caching_plan.md`.
+- **Without it, edits take up to 3 minutes to show** for a new visitor (about 8 at worst for a browser that already has the data). To show one at once, invalidate `/*` on the WordPress distribution; see `documentation/AWS_DEPLOYMENT_GUIDE.md` → "REST API behaviour". Design and results: `documentation/archive/api_caching_plan.md`.
 
 ### Infrastructure diff on pull requests
 - `.github/workflows/infra-diff.yml` writes a `cdk diff` of both stacks to the job summary for PRs touching `infrastructure/**` (and the two embedded scripts). Read-only role `rae-portfolio-github-infra-diff` (dev stack output `GithubInfraDiffRoleArn`) may only `cloudformation:GetTemplate`; never add `DescribeStacks` (it resolves the origin-verify secret). The job that runs PR code has no AWS credentials.
@@ -283,7 +285,7 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **Robust Error Handling**: Graceful fallbacks and comprehensive logging for debugging
 
 ### 📷 Photos (live since 2026-11-30)
-- **What**: `/photos` (theme cover tiles) and `/photos/$collectionSlug` (justified wall, load-more on scroll, lightbox). Plan and launch checklist: `documentation/photos_page_plan.md`.
+- **What**: `/photos` (theme cover tiles) and `/photos/$collectionSlug` (justified wall, load-more on scroll, lightbox). Original plan (archived): `documentation/archive/photos_page_plan.md`.
 - **Flag**: `FEATURES.photos` in `frontend/src/config/features.ts` is `true` everywhere. Setting it to `false` hides the nav and home-page links and redirects `/photos` home.
 - **WordPress**: `photo-collection` post type (title, featured image = cover, `menu_order` = theme order; `show_in_rest` false like the others). Photos picked with `RAE_Media_Gallery_Meta_Box`, which is registered twice (media projects use `_media_project_gallery`, collections use `_photo_collection_photos`) and submits the ordered IDs as ONE comma-separated field to stay under PHP `max_input_vars`.
 - **API**: `class-rae-photo-collections-api.php`. The collection response never includes the photo list; photos come a page at a time.

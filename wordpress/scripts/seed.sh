@@ -27,7 +27,7 @@
 #   path /var/www/html, owner `admin`, wp-cli via `sudo -u admin wp`.
 #
 # Idempotent — re-running upserts by slug, no duplicates.
-# See documentation/portfolio_content_plan.md for content source.
+# See documentation/archive/portfolio_content_plan.md for content source.
 
 set -euo pipefail
 

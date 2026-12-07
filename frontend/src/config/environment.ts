@@ -49,7 +49,7 @@ const ENVIRONMENT_CONFIGS: Record<
   //     --query "Stacks[0].Outputs[?OutputKey=='ContactApiUrl'].OutputValue" \
   //     --output text
   // If it changed, update BOTH `local` and `development` entries and ship a
-  // frontend rebuild. See infrastructure/DEPLOYMENT.md for full context.
+  // frontend rebuild. See documentation/AWS_DEPLOYMENT_GUIDE.md -> "Contact form API URL".
 
   local: {
     name: 'local',

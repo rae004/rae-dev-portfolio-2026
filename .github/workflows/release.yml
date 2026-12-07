@@ -1,6 +1,6 @@
 name: Release
 
-# Release flow (see documentation/production_deployment_plan.md):
+# Release flow (see documentation/release_flow.md):
 #
 #   squash-merge a PR → that commit is tagged vX.Y.Z (when it warrants one)
 #     → deploy the tag to dev   (automatic)

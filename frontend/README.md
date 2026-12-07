@@ -2,7 +2,7 @@
 
 React 19 + TypeScript + Vite 7 SPA. TanStack Router/Query/Form, Tailwind 3, DaisyUI 4.12.24. The site root is gated by `ReCaptchaGate`, which performs a single page-view verification against the WordPress reCAPTCHA endpoint and caches it for 5 minutes; sub-threshold scores route to `BlockedPage`.
 
-The repo-level `README.md` covers architecture, deployment, and constraints. This file documents the frontend package only.
+What the app contains (pages, data loading, themes, feature switches) is in [`documentation/frontend.md`](../documentation/frontend.md). This file covers the package's commands and the accessibility scan.
 
 Deploys build this package in a CI job that has no AWS credentials; a second job, which runs none of this code, uploads the built `dist/` (see `.github/workflows/deploy-frontend.yml`).
 
