@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import {
   analyzeDiff,
   buildSummary,
+  diffHasChanges,
+  isReleasingTitle,
   extractDiff,
   findLeaks,
   maskValues,
@@ -151,4 +153,20 @@ test('validateConfig names everything that is missing', () => {
   const missing = validateConfig({ ...full, SSH_ALLOWED_CIDRS: ' ', DEV_DOMAIN: '' });
   assert.deepEqual(missing.map(item => item.name), ['DEV_DOMAIN', 'SSH_ALLOWED_CIDRS']);
   assert.match(missing[1].effect, /CLOSING SSH/);
+});
+
+test('diffHasChanges tells a changed stack from an unchanged one', () => {
+  assert.equal(diffHasChanges('noise\nStack RaePortfolioProd\nThere were no differences\n'), false);
+  assert.equal(diffHasChanges('Stack RaePortfolioDev\nResources\n[+] AWS::IAM::Role Thing ThingA1\n'), true);
+  assert.equal(diffHasChanges('Stack RaePortfolioDev\nOutputs\n[+] Output X X: {}\n'), true);
+  assert.throws(() => diffHasChanges('synthesis failed'), /no "Stack <name>" line/);
+});
+
+test('isReleasingTitle matches the titles that cut a release', () => {
+  for (const title of ['fix: a thing', 'feat: a thing', 'perf(api): a thing', 'feat!: a thing', 'chore!: drop it', 'ci(x)!: y']) {
+    assert.equal(isReleasingTitle(title), true, title);
+  }
+  for (const title of ['ci: a thing', 'chore(deps): bump', 'docs: x', 'fix:', 'fixed: x', 'Fix: x', '', undefined]) {
+    assert.equal(isReleasingTitle(title), false, String(title));
+  }
 });

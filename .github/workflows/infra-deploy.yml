@@ -1,35 +1,27 @@
 name: Infrastructure deploy
 
-# Runs `cdk deploy` when infrastructure changes land on main. Part 2 of issue
-# #341. Dev deploys automatically; prod waits for the required reviewer of the
-# `infra-prod` GitHub Environment.
+# Manual `cdk deploy` of both stacks from main: dev, then prod after the
+# `infra-prod` Environment's reviewer approves. Part 2 of issue #341.
+#
+# The normal path is the release (release.yml), which runs the same per-stack
+# workflow as its first step whenever a release changes the infrastructure.
+# Start this one by hand for a changed SSH address (update the
+# SSH_ALLOWED_CIDRS secret first) or to deploy without cutting a release.
 #
 # A change set that removes or replaces a resource is never executed here: the
 # job fails and the deploy is run by hand (replacing the Lightsail instance,
 # for one, destroys the server).
 #
-# Security (documentation/supply_chain_hardening.md): only `push` to main and
-# a manual run. Never `pull_request` or `pull_request_target`: the roles used
-# here can change anything in the account. `infra-dev` and `infra-prod` are
-# limited to the main branch in the repository settings, so a pull request
-# that copies this file still cannot obtain the roles.
+# Security (documentation/supply_chain_hardening.md): never `pull_request` or
+# `pull_request_target`: the roles used here can change anything in the
+# account. `infra-dev` and `infra-prod` are limited to the main branch in the
+# repository settings, so a pull request that copies this file still cannot
+# obtain the roles.
 #
 # One-time setup and the by-hand procedure:
 # documentation/AWS_DEPLOYMENT_GUIDE.md, "Infrastructure deploys from main".
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "infrastructure/**"
-      # Both scripts are embedded in the stack (SSM documents), so a change
-      # to them is a change to the template.
-      - "wordpress/scripts/deploy-theme.sh"
-      - "wordpress/scripts/configure-instance-remote.sh"
-      - ".github/workflows/infra-deploy.yml"
-      - ".github/workflows/infra-deploy-stack.yml"
-  # For a changed SSH address (update the SSH_ALLOWED_CIDRS secret first) or
-  # a re-run after a fix made outside the repository.
   workflow_dispatch:
 
 permissions:

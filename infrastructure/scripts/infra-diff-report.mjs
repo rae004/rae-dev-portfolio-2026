@@ -11,6 +11,9 @@
 //   restore <in> <out>          undo `redact`
 //   report <Label:file>...      print the Markdown job summary; fail when the
 //                               text still holds an SSH address
+//   changed <file>              print true/false: does the diff show a change
+//   title-check <file>...       fail when a diff shows a change and PR_TITLE
+//                               would not cut a release
 
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -177,6 +180,14 @@ export const buildSummary = stacks => {
   return out.join('\n');
 };
 
+// True when a `cdk diff` output shows the stack differs from what is deployed.
+export const diffHasChanges = text => !analyzeDiff(extractDiff(text)).noDifferences;
+
+// Titles the release workflow cuts a release for (feat, fix, perf, or any
+// breaking change). Only a release deploys infrastructure.
+export const isReleasingTitle = title =>
+  /^(feat|fix|perf)(\([^)]+\))?!?: \S/.test(title ?? '') || /^[a-z]+(\([^)]+\))?!: \S/.test(title ?? '');
+
 const readEnvSecret = () => process.env.SSH_ALLOWED_CIDRS ?? '';
 
 const main = argv => {
@@ -228,8 +239,25 @@ const main = argv => {
       process.stdout.write(summary);
       return 0;
     }
+    // Prints `true` or `false`: does this stack's diff show a change?
+    case 'changed': {
+      console.log(String(diffHasChanges(fs.readFileSync(args[0], 'utf8'))));
+      return 0;
+    }
+    // Fails when a diff shows a change and PR_TITLE would not cut a release.
+    case 'title-check': {
+      const changed = args.some(file => diffHasChanges(fs.readFileSync(file, 'utf8')));
+      if (changed && !isReleasingTitle(process.env.PR_TITLE)) {
+        console.log(
+          '::error title=Infrastructure changes need a releasing title::This pull request changes the deployed infrastructure, which is only deployed by a release. Use a fix:, feat: or perf: title.',
+        );
+        return 1;
+      }
+      console.log(changed ? 'Infrastructure changes, and the title cuts a release.' : 'No infrastructure changes.');
+      return 0;
+    }
     default:
-      console.error('usage: infra-diff-report.mjs masks|validate|redact|restore|report ...');
+      console.error('usage: infra-diff-report.mjs masks|validate|redact|restore|report|changed|title-check ...');
       return 2;
   }
 };

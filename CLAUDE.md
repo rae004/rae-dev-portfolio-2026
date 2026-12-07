@@ -207,7 +207,8 @@ curl -I https://dev.rae-dev.com
 - Needs one-time GitHub setup (Environment `infra-diff` with variable `AWS_DIFF_ROLE_ARN`, repository variables for the CDK config, repository secret `SSH_ALLOWED_CIDRS`); until then it only prints a notice. Parsing and scrubbing live in `infrastructure/scripts/infra-diff-report.mjs` (tests run in the CDK tests job). Details: `documentation/AWS_DEPLOYMENT_GUIDE.md` -> "Infrastructure diff on pull requests".
 
 ### Infrastructure deploys from main
-- `.github/workflows/infra-deploy.yml` runs `cdk deploy` when infrastructure changes land on main: dev automatically, prod after the `infra-prod` Environment's reviewer approves.
+- **Part of the release** (`release.yml`): `infra-plan` checks whether each stack differs from what is deployed; a stack that differs gets `cdk deploy` first in its environment (dev automatic, prod after the `infra-prod` reviewer, then the usual `prod` approval for the rest). `infra-deploy.yml` is the manual run of the same thing.
+- **A PR that changes the deployed infrastructure needs a `fix:` / `feat:` / `perf:` title**, or nothing deploys it; the PR's `cdk diff` job fails otherwise.
 - A change set that removes or replaces (or may replace) a resource is **never executed in CI**; the job fails and the deploy is run by hand. Details and the by-hand commands: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Infrastructure deploys from main".
 - Roles `rae-portfolio-github-infra-deploy-{dev,prod}` (dev stack) trust only the Environments `infra-dev` / `infra-prod`, which must stay limited to the `main` branch. Never add a `pull_request` trigger to these workflows.
 - Synthesize into the default `cdk.out`: another output folder changes every Lambda asset hash.

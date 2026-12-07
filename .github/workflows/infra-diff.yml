@@ -33,7 +33,8 @@ name: Infrastructure diff
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # `edited` so a corrected title is checked again (see the last step).
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - "infrastructure/**"
       # Both scripts are embedded in the stack (SSM documents), so a change
@@ -250,3 +251,14 @@ jobs:
           node scripts/infra-diff-report.mjs report \
             "$DEV_STACK:$out/dev.diff" "$PROD_STACK:$out/prod.diff" > "$out/summary.md"
           cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Infrastructure is deployed by the release (release.yml), and only a
+      # fix:, feat: or perf: title cuts one. The title is passed through the
+      # environment, never interpolated into the script.
+      - name: Require a releasing title when infrastructure changes
+        working-directory: ./infrastructure
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node scripts/infra-diff-report.mjs title-check \
+            "$RUNNER_TEMP/diff/dev.diff" "$RUNNER_TEMP/diff/prod.diff"
