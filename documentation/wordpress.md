@@ -37,6 +37,22 @@ All five use the Classic Editor, not the Block Editor.
 | `media-project` | Media Projects | Type (Music or Audio Post Production) and that type's details, streaming links, gallery, related skills |
 | `photo-collection` | Photo Collections | Cover (the featured image), order, an ordered list of photos |
 
+How they relate. An arrow is a list of post or image IDs stored on the item
+it starts from:
+
+```mermaid
+flowchart LR
+  R[resume] -->|related skills| S[skill]
+  SP[software-project] -->|related skills| S
+  MP[media-project] -->|related skills| S
+  MP -->|gallery| I[media library image]
+  PC[photo-collection] -->|photos, in order| I
+  PC -->|cover| I
+```
+
+A skill is entered once and reused, so the same skill shows on a job, a
+software project and an album.
+
 Blog posts are WordPress's own `post` type. The frontend's blog is switched off.
 
 ## REST API
@@ -113,12 +129,39 @@ can type. The secret key never leaves WordPress.
 |---|---|
 | `RAE_CORS_Handler` | Sends CORS headers only to the listed frontend origins. On the frontend's API path CloudFront sets them instead |
 | `RAE_REST_Content_Length` | Adds `Content-Length` to REST GET responses. Without it CloudFront does not compress them |
-| `RAE_Cache_Purge` | When published content or one of the two settings pages is saved, asks CloudFront to drop its cached API responses, so the edit shows in seconds. Does nothing until three constants are set in `wp-config.php` |
+| `RAE_Cache_Purge` | Clears CloudFront's cached API responses when content is saved (below) |
 | `RAE_Public_Surface`, `RAE_User_Privacy`, `RAE_Upload_Privacy` | Described above |
 
-`RAE_Cache_Purge` uses AWS's PHP library, the theme's only runtime dependency
-(`composer.json`). It is not committed; the theme deploy installs it from
-`composer.lock`.
+### What happens when an editor saves
+
+CloudFront keeps each API response for 3 minutes. `RAE_Cache_Purge` clears
+that cache on a save, so the edit shows in seconds.
+
+```mermaid
+sequenceDiagram
+  participant E as Editor in wp-admin
+  participant W as WordPress
+  participant C as CloudFront (WordPress distribution)
+  participant V as Visitor
+  E->>W: save
+  Note over W: counts if the item is published before or after the save,<br/>or it is the Social Links or reCAPTCHA settings
+  W-->>E: saved
+  W->>C: one invalidation of every path, at the end of the request
+  Note over C: cached API responses dropped, in about 20 seconds
+  V->>C: API call
+  C->>W: not in the cache, ask WordPress
+  W-->>V: the edited content
+```
+
+- A draft, a revision or an autosave sends nothing. Several saves in one
+  request send one invalidation.
+- It needs three constants in `wp-config.php` (`RAE_CACHE_PURGE_KEY_ID`,
+  `RAE_CACHE_PURGE_SECRET`, `RAE_CACHE_PURGE_DISTRIBUTION_ID`). Without them,
+  or if the call fails, nothing breaks: the edit shows when the 3 minutes run
+  out, and a failed call is written to the PHP error log.
+- It uses AWS's PHP library, the theme's only runtime dependency
+  (`composer.json`). The library is not committed; the theme deploy installs it
+  from `composer.lock`.
 
 ## Running it locally
 

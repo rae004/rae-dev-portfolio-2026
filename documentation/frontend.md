@@ -65,16 +65,30 @@ build script and writes it into the code as `__APP_ENV__`;
 
 ## What makes a landing fast
 
-All three are small scripts or tags that the build writes into `index.html`:
+The build writes three small tags or scripts into `index.html`, so the browser
+starts on the page's code and data before the app itself has loaded.
 
-- **Preconnect** to the API host, so the connection opens while the app's code
-  downloads.
-- **Page preload** (`src/config/routePreload.ts`): the code file of the page
-  being landed on is fetched alongside the main script.
-- **Early API call** (`src/config/earlyApi.ts`): on `/photos` and
-  `/photos/<slug>`, `index.html` starts the first API call itself and the app
-  picks the answer up. A collection page gets the collection and its first 40
-  photos in one request.
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant F as CloudFront and S3
+  participant W as WordPress API
+  B->>F: GET the page URL
+  F-->>B: index.html
+  par while the main script downloads
+    B->>W: open the connection (preconnect)
+    B->>F: this page's own code file (page preload)
+    B->>W: first API call, on /photos pages only (early API call)
+  end
+  B->>F: main script
+  Note over B: the app starts and shows the page
+  B->>W: reCAPTCHA settings
+  B->>W: the page's data, unless the early call already has it
+```
+
+- **Page preload:** `src/config/routePreload.ts`.
+- **Early API call:** `src/config/earlyApi.ts`. A collection page gets the
+  collection and its first 40 photos in one request.
 
 Inside the app, the router fetches the next page's code when its link is
 hovered, focused or touched.
@@ -121,16 +135,34 @@ The badge is redrawn in Google's light or dark style when the theme changes.
 
 ## Contact form
 
-`ContactPage` does not send mail through WordPress.
+Mail is not sent through WordPress. The form (TanStack Form) posts to a Lambda,
+which asks WordPress to check the reCAPTCHA token and then sends the mail.
 
-1. The form (TanStack Form) asks reCAPTCHA for a fresh `contact_form` token.
-2. It posts the fields and the token to the contact Lambda's URL
-   (`contactApiUrl` in `src/config/environment.ts`).
-3. The Lambda checks the token with WordPress and sends the mail through SES.
-   A 403 from the Lambda shows the "verification failed" message.
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant G as Google reCAPTCHA
+  participant L as Contact Lambda
+  participant W as WordPress API
+  participant S as SES
+  B->>G: ask for a contact_form token
+  G-->>B: token
+  B->>L: POST the fields and the token
+  L->>W: POST /recaptcha/verify
+  W->>G: check the token
+  G-->>W: score
+  W-->>L: pass or fail
+  alt pass
+    L->>S: send the mail
+    L-->>B: 200, "message sent"
+  else fail
+    L-->>B: 403, "verification failed"
+  end
+```
 
-`contactApiUrl` is the `ContactApiUrl` output of the CDK stack, written into
-the code by hand. Local and dev builds both use the dev Lambda.
+The Lambda's URL is `contactApiUrl` in `src/config/environment.ts`: the
+`ContactApiUrl` output of the CDK stack, written in by hand. Local and dev
+builds both use the dev Lambda.
 
 ## Turntable
 

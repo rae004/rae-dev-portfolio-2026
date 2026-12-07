@@ -101,27 +101,47 @@ script reaches the servers only after a `cdk deploy`.**
 
 ## Who may do what
 
-There are no AWS keys in GitHub. Each workflow job takes a role through GitHub's
-OIDC provider, and each role trusts one GitHub Environment.
+There are no AWS keys in GitHub. A workflow job takes a role through GitHub's
+OIDC provider, and each role trusts exactly one GitHub Environment.
 
-| Role | Trusted Environment | May |
-|---|---|---|
-| `github-deploy-dev`, `rae-portfolio-github-deploy-prod` | `dev`, `prod` | Upload the frontend, send the two SSM documents |
-| `rae-portfolio-github-infra-diff` | `infra-diff` | Read the deployed templates, nothing else |
-| `rae-portfolio-github-infra-deploy-dev`, `-prod` | `infra-dev`, `infra-prod` | `cdk deploy` of its own stack |
+```mermaid
+flowchart LR
+  subgraph GH[GitHub Environments]
+    E1[dev / prod]
+    E2[infra-diff]
+    E3[infra-dev / infra-prod]
+  end
+  subgraph IAM[IAM roles]
+    R1[deploy role]
+    R2[infra-diff role]
+    R3[infra-deploy role]
+  end
+  E1 --> R1
+  E2 --> R2
+  E3 --> R3
+  R1 -->|upload, invalidate| FE[Frontend bucket and distribution]
+  R1 -->|upload a theme build| TA[Theme artifacts bucket]
+  R1 -->|send the two documents| SSM[SSM] --> L[Lightsail instance]
+  R2 -->|read the deployed templates| CF[CloudFormation]
+  R3 -->|cdk deploy of its own stack| CF
+  L -->|uploader key| MB[Media bucket]
+  L -->|purger key| WD[WordPress distribution]
+```
+
+| Role | Trusted Environment |
+|---|---|
+| `github-deploy-dev`, `rae-portfolio-github-deploy-prod` | `dev`, `prod` |
+| `rae-portfolio-github-infra-diff` | `infra-diff` |
+| `rae-portfolio-github-infra-deploy-dev`, `-prod` | `infra-dev`, `infra-prod` (limited to the `main` branch) |
 
 The OIDC provider and the three `infra` roles are created by the dev stack.
 
-Two IAM users have keys, because Lightsail instances have no AWS identity of
-their own. Each key lives in that server's `wp-config.php`.
-
-| User | May |
-|---|---|
-| `rae-portfolio-media-uploader-<env>` | Read and write the media bucket |
-| `rae-portfolio-cache-purger-<env>` | Create an invalidation on that stack's WordPress distribution |
-
-The instance itself has the role `rae-portfolio-wp-ssm-<env>`, so SSM can run
-the two documents on it.
+A Lightsail instance has no AWS identity of its own, so WordPress uses the keys
+of two IAM users, kept in that server's `wp-config.php`:
+`rae-portfolio-media-uploader-<env>` (read and write the media bucket) and
+`rae-portfolio-cache-purger-<env>` (create an invalidation on that stack's
+WordPress distribution, nothing else). For SSM the instance has the role
+`rae-portfolio-wp-ssm-<env>`.
 
 ## Configuration
 
