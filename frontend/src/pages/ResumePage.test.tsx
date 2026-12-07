@@ -52,7 +52,7 @@ describe('ResumePage', () => {
     expect(screen.getByText('Loading resume data...')).toBeInTheDocument()
     expect(screen.getByText('Loading skills data...')).toBeInTheDocument()
     // No fallback content flashes up while the real data is on its way.
-    expect(screen.queryByText('Cloud Engineer')).not.toBeInTheDocument()
+    expect(screen.queryByText('AI Platform Engineer')).not.toBeInTheDocument()
     expect(screen.queryByText('Cloud & DevOps')).not.toBeInTheDocument()
   })
 
@@ -161,7 +161,7 @@ describe('ResumePage', () => {
     render(<ResumePage />)
 
     expect(screen.getByText('Error loading resume data: HTTP 502: Bad Gateway')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Cloud Engineer' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'AI Platform Engineer' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Audio Engineer' })).toBeInTheDocument()
   })
 
