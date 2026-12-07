@@ -796,6 +796,8 @@ Until `AWS_DIFF_ROLE_ARN` is set the jobs print a notice and nothing else runs. 
 
 ### Infrastructure deploys from main
 
+The whole release, from pull request to prod, is described on one page: [`release_flow.md`](release_flow.md).
+
 Infrastructure is deployed by the **release**, as its first step. The flow:
 
 1. A `fix:` / `feat:` / `perf:` PR is merged and a release is cut (`release.yml`).
