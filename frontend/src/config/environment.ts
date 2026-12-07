@@ -26,6 +26,11 @@ export interface EnvironmentConfig {
     threshold: number
     badgePosition: 'bottomright' | 'bottomleft' | 'inline'
   }
+  analytics: {
+    // Google Analytics 4 measurement ID (public value). An empty string
+    // turns analytics off: no Google script is loaded and nothing is sent.
+    measurementId: string
+  }
 }
 
 /**
@@ -57,6 +62,7 @@ const ENVIRONMENT_CONFIGS: Record<
       threshold: 0.1,
       badgePosition: 'bottomright',
     },
+    analytics: { measurementId: '' }, // Off: only real visitors are counted.
   },
   development: {
     name: 'development',
@@ -67,6 +73,7 @@ const ENVIRONMENT_CONFIGS: Record<
       threshold: 0.1, // Default, will be overridden by WordPress settings
       badgePosition: 'bottomright',
     },
+    analytics: { measurementId: '' }, // Off: only real visitors are counted.
   },
   production: {
     name: 'production',
@@ -78,6 +85,10 @@ const ENVIRONMENT_CONFIGS: Record<
       threshold: 0.1, // Default, will be overridden by WordPress settings
       badgePosition: 'bottomright',
     },
+    // GA4 web data stream for https://rae-dev.com. In that stream's Enhanced
+    // measurement settings, "Page changes based on browser history events" is
+    // off: the app sends each page view itself (src/utils/analytics.ts).
+    analytics: { measurementId: 'G-VWCXBP9MM8' },
   },
 }
 
@@ -150,6 +161,11 @@ export const getReCaptchaConfig = () => config.recaptcha
  * Check if reCAPTCHA is enabled in current environment
  */
 export const isReCaptchaEnabled = () => config.recaptcha.enabled
+
+/**
+ * Google Analytics 4 measurement ID for current environment ('' when off)
+ */
+export const getAnalyticsMeasurementId = () => config.analytics.measurementId
 
 /**
  * Get reCAPTCHA badge position for current environment

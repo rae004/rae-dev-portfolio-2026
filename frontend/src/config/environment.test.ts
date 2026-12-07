@@ -32,6 +32,20 @@ describe('environment config', () => {
     expect(env.getWordPressApiBase()).toBe(wpApiBase)
   })
 
+  it.each(['local', 'development'])('%s has analytics switched off', async appEnv => {
+    const env = await loadEnvironment(appEnv)
+
+    expect(env.config.analytics.measurementId).toBe('')
+    expect(env.getAnalyticsMeasurementId()).toBe('')
+  })
+
+  it('production has a Google Analytics 4 measurement ID', async () => {
+    const env = await loadEnvironment('production')
+
+    expect(env.config.analytics.measurementId).toMatch(/^G-[A-Z0-9]+$/)
+    expect(env.getAnalyticsMeasurementId()).toBe(env.config.analytics.measurementId)
+  })
+
   it.each([
     ['local', { isLocal: true, isDevelopment: false, isProduction: false }],
     ['development', { isLocal: false, isDevelopment: true, isProduction: false }],
