@@ -31,6 +31,12 @@ export const TONEARM_REST_ANGLE = -35
 export const TONEARM_CUE_ANGLE = -20
 export const TONEARM_END_ANGLE = 4
 
+// During playback the tonearm angle is recomputed every frame but moves about
+// 0.002 degrees a frame. Writing it each time makes the browser redraw the
+// whole turntable for a change nobody can see, so a new angle is only written
+// once it differs from the last written one by at least this much.
+export const TONEARM_SEEK_MIN_STEP_DEG = 0.02
+
 // Choreography durations (ms).
 // Used only for the record lifting back off the platter on Stop — the
 // reveal itself is an instant plain-style swap (see useTurntableAnimation's

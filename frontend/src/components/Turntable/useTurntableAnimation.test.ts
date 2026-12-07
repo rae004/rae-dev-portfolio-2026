@@ -311,7 +311,7 @@ describe('useTurntableAnimation', () => {
       const [hide] = animations()
       expect(hide.targets).toBe('[data-part="record"]')
       expect(hide.params).toMatchObject({
-        translateY: [0, -30],
+        translateY: ['0%', '-7.5%'],
         opacity: [1, 0],
         duration: RECORD_DROP_DURATION_MS,
       })
@@ -418,6 +418,39 @@ describe('useTurntableAnimation', () => {
       })
 
       angles.slice(1).forEach((angle, i) => expect(angle).toBeGreaterThan(angles[i]))
+    })
+
+    it('does not rewrite the angle for a change too small to see', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.5)
+      const written = pivot!.style.rotate
+      // One frame later in a three-minute song: about 0.002 degrees further.
+      result.current.seekTonearm(0.5001)
+
+      expect(pivot!.style.rotate).toBe(written)
+    })
+
+    it('writes the angle again once the arm has moved a visible amount', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.5)
+      const before = angleOf(pivot!)
+      result.current.seekTonearm(0.51)
+
+      expect(angleOf(pivot!)).toBeGreaterThan(before)
+    })
+
+    it('still reaches the exact end angle after a skipped update', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.9999)
+      result.current.seekTonearm(1)
+
+      expect(angleOf(pivot!)).toBe(TONEARM_END_ANGLE)
     })
 
     it.each([

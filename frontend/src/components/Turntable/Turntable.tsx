@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import TurntableSvg from './TurntableSvg'
+import TurntableSvg, { TurntableShadow } from './TurntableSvg'
 import SongList from './SongList'
 import TransportButton from './TransportButton'
 import RecordDeliveryOverlay from './RecordDeliveryOverlay'
@@ -200,7 +200,9 @@ const Turntable = ({ songs }: TurntableProps) => {
       youtube.cue(song?.youtubeId ?? '')
       const startCueRecord = () => animation.cueRecord(() => dispatch({ type: 'CUE_COMPLETE' }))
       const startDelivery = () => {
-        const platter = rootRef.current?.querySelector('[data-part="platter"]')
+        // The footprint, not the platter layer: the layer covers the whole
+        // turntable square, the footprint is the platter's own circle.
+        const platter = rootRef.current?.querySelector('[data-part="platter-footprint"]')
         if (platter) {
           // Deliver the record from the viewport corner first — the tonearm
           // shouldn't swing toward the platter until there's actually a
@@ -269,8 +271,11 @@ const Turntable = ({ songs }: TurntableProps) => {
       onFocus={warmUp}
     >
       <div className='relative w-full aspect-square'>
+        {/* The shadow sits on its own layer so the spinning record does not
+            make the browser redraw it every frame (see TurntableShadow). */}
+        <TurntableShadow className='absolute inset-0 w-full h-full drop-shadow-xl pointer-events-none' />
         <TurntableSvg
-          className='w-full h-full drop-shadow-xl'
+          className='relative w-full h-full'
           song={selectedSong}
           catalogNumber={catalogNumber}
         />
