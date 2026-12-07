@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import { Template, Match } from 'aws-cdk-lib/assertions';
-import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
+import { PROD_STACK_NAME, RaePortfolioStack } from '../lib/rae-portfolio-stack';
 import { parseSshAllowedCidrs } from '../lib/ssh-allowed-cidrs';
 
 interface CacheBehavior {
@@ -1237,5 +1237,115 @@ describe('parseSshAllowedCidrs', () => {
 
   test('refuses a /0 range, which would reopen SSH to everyone', () => {
     expect(() => parseSshAllowedCidrs('0.0.0.0/0')).toThrow(/whole internet/);
+  });
+});
+
+// The read-only role the pull request `cdk diff` job assumes
+// (.github/workflows/infra-diff.yml). PR jobs run the PR's own code, so it
+// may only read the two deployed templates.
+describe('GitHub infra-diff role', () => {
+  const props = {
+    env: { account: '233416806179', region: 'us-east-1' },
+    domainName: 'rae-dev.com',
+    certificateArn:
+      'arn:aws:acm:us-east-1:233416806179:certificate/00000000-0000-0000-0000-000000000000',
+  };
+  const synth = (envName: string, id: string) =>
+    Template.fromStack(new RaePortfolioStack(new cdk.App(), id, { ...props, envName }));
+
+  const rolesNamed = (template: Template) =>
+    Object.entries(template.findResources('AWS::IAM::Role')).filter(
+      ([, role]) =>
+        (role as { Properties: { RoleName?: string } }).Properties.RoleName === 'rae-portfolio-github-infra-diff',
+    );
+
+  test('exists in the dev stack only', () => {
+    expect(rolesNamed(synth('dev', 'RaePortfolioDev'))).toHaveLength(1);
+    const prod = synth('prod', 'RaePortfolioProd');
+    expect(rolesNamed(prod)).toHaveLength(0);
+    expect(JSON.stringify(prod.toJSON())).not.toContain('GithubInfraDiff');
+  });
+
+  test('trusts only the infra-diff GitHub Environment of this repository', () => {
+    const template = synth('dev', 'RaePortfolioDev');
+    const [[, role]] = rolesNamed(template);
+    const trust = (role as {
+      Properties: { AssumeRolePolicyDocument: { Statement: unknown[] }; MaxSessionDuration: number };
+    }).Properties;
+    expect(trust.MaxSessionDuration).toBe(3600);
+    expect(trust.AssumeRolePolicyDocument.Statement).toEqual([
+      {
+        Action: 'sts:AssumeRoleWithWebIdentity',
+        Effect: 'Allow',
+        Condition: {
+          StringEquals: {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+            'token.actions.githubusercontent.com:sub':
+              'repo:rae004/rae-dev-portfolio-2026:environment:infra-diff',
+          },
+        },
+        Principal: { Federated: expect.anything() },
+      },
+    ]);
+  });
+
+  test('may do exactly cloudformation:GetTemplate on the two stacks', () => {
+    const template = synth('dev', 'RaePortfolioDev');
+    const [[roleId]] = rolesNamed(template);
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter(policy =>
+      JSON.stringify((policy as { Properties: { Roles?: unknown } }).Properties.Roles ?? []).includes(`"${roleId}"`),
+    ) as Array<{ Properties: { PolicyDocument: { Statement: unknown[] } } }>;
+    expect(policies).toHaveLength(1);
+    expect(policies[0].Properties.PolicyDocument.Statement).toEqual([
+      {
+        Action: 'cloudformation:GetTemplate',
+        Effect: 'Allow',
+        Resource: [
+          'arn:aws:cloudformation:us-east-1:233416806179:stack/RaePortfolioDev/*',
+          'arn:aws:cloudformation:us-east-1:233416806179:stack/RaePortfolioProd/*',
+        ],
+      },
+    ]);
+    // DescribeStacks would resolve the origin-verify SSM parameter into the
+    // (public) workflow log; nothing broader than GetTemplate may creep in.
+    const text = JSON.stringify(policies);
+    expect(text).not.toMatch(/cloudformation:Describe/);
+    expect(text).not.toMatch(/"Action":"\*"|cloudformation:\*|"\*"/);
+  });
+
+  test('has no managed policies attached', () => {
+    const [[, role]] = rolesNamed(synth('dev', 'RaePortfolioDev'));
+    expect((role as { Properties: { ManagedPolicyArns?: unknown } }).Properties.ManagedPolicyArns).toBeUndefined();
+  });
+
+  test('outputs the role ARN in the dev stack only', () => {
+    expect(synth('dev', 'RaePortfolioDev').toJSON().Outputs).toHaveProperty('GithubInfraDiffRoleArn');
+    expect(synth('prod', 'RaePortfolioProd').toJSON().Outputs).not.toHaveProperty('GithubInfraDiffRoleArn');
+  });
+
+  test('the prod stack name matches bin/infrastructure.ts and the workflow', () => {
+    const bin = fs.readFileSync(path.join(__dirname, '..', 'bin', 'infrastructure.ts'), 'utf8');
+    expect(bin).toContain(`new RaePortfolioStack(app, '${PROD_STACK_NAME}',`);
+    expect(bin).toContain("new RaePortfolioStack(app, 'RaePortfolioDev',");
+    const workflow = fs.readFileSync(
+      path.join(__dirname, '..', '..', '.github', 'workflows', 'infra-diff.yml'),
+      'utf8',
+    );
+    expect(workflow).toMatch(/^ {2}DEV_STACK: RaePortfolioDev$/m);
+    expect(workflow).toMatch(new RegExp(`^ {2}PROD_STACK: ${PROD_STACK_NAME}$`, 'm'));
+  });
+
+  test('the diff workflow never uses pull_request_target and its diff job has no AWS access', () => {
+    const workflow = fs.readFileSync(
+      path.join(__dirname, '..', '..', '.github', 'workflows', 'infra-diff.yml'),
+      'utf8',
+    );
+    expect(workflow).not.toMatch(/^\s*pull_request_target:/m);
+    const diffJob = workflow
+      .slice(workflow.indexOf('\n  diff:'))
+      .split('\n')
+      .filter(line => !line.trim().startsWith('#'))
+      .join('\n');
+    expect(diffJob).not.toMatch(/id-token|environment:|configure-aws-credentials/);
   });
 });
