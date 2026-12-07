@@ -41,7 +41,7 @@ Portfolio site for Robert Engel, live at https://rae-dev.com. A WordPress backen
 
 Package notes: [`frontend/README.md`](frontend/README.md) (commands, accessibility scan) and [`infrastructure/README.md`](infrastructure/README.md) (commands, configuration).
 
-Records of single pieces of work, still accurate: [`api_caching_plan.md`](documentation/api_caching_plan.md), [`photos_page_plan.md`](documentation/photos_page_plan.md), [`supply_chain_hardening.md`](documentation/supply_chain_hardening.md). Plans for features that shipped long ago are in [`documentation/archive/`](documentation/archive/); they describe intentions at the time, not the system as it is.
+The rules for installing dependencies and writing workflows are in [`supply_chain_hardening.md`](documentation/supply_chain_hardening.md). Plans for features that have shipped are in [`documentation/archive/`](documentation/archive/); they describe intentions at the time, not the system as it is.
 
 ## Run it locally
 

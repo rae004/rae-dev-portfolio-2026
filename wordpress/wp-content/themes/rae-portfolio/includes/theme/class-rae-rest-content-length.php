@@ -12,7 +12,7 @@
  * The response is held in an output buffer until it is complete, measured,
  * and then released with the header set.
  *
- * Plan: documentation/api_caching_plan.md (task 2.1).
+ * Plan: documentation/archive/api_caching_plan.md (task 2.1).
  *
  * @package RAE_Portfolio
  * @since 1.11.0

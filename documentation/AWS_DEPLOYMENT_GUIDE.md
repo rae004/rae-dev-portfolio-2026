@@ -581,7 +581,7 @@ Things to know:
   curl -s -o /dev/null -D - 'https://api.rae-dev.com/?rest_route=/wp/v2/resume' | grep -i -E '^(x-cache|age):'
   ```
 - Only anonymous GET and HEAD responses are cached. The reCAPTCHA verify POST always reaches WordPress.
-- Design, results and history: `documentation/api_caching_plan.md`.
+- Design, results and history: `documentation/archive/api_caching_plan.md`.
 - Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
 
 ## Purge on save (edits show in seconds)

@@ -559,7 +559,7 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     // and CloudFront matches a path pattern against the path only, so the
     // pattern `/` is exactly those calls. wp-admin uses `/wp-json/`, and
     // `/wp-admin/`, `/wp-login.php` and `/wp-content/` are other paths: none
-    // of them match. Design: documentation/api_caching_plan.md.
+    // of them match. Design: documentation/archive/api_caching_plan.md.
     //
     // Compressed (Stage A) and kept at the edge for 3 minutes (Stage B).
     // CloudFront compresses only under a cache policy with gzip/Brotli on.

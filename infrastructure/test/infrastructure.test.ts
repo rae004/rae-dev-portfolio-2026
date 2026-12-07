@@ -251,7 +251,7 @@ describe('RaePortfolioStack (dev with cert)', () => {
     });
   });
 
-  describe('public REST API behaviour at `/` (documentation/api_caching_plan.md)', () => {
+  describe('public REST API behaviour at `/` (documentation/archive/api_caching_plan.md)', () => {
     const api = () => apiBehavior(template);
 
     test('the WordPress distribution sends `/` (every /?rest_route= call) through the API cache policy', () => {

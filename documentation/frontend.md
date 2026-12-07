@@ -28,7 +28,7 @@ demand.
 | `/media` | `EnhancedMediaPage` | Media projects, in tabs (All, Music, Audio Post) with filters |
 | `/media/<id>` | `MediaDetailPage` | One media project, its gallery and streaming links |
 | `/photos` | `PhotosPage` | One cover tile per photo collection |
-| `/photos/<slug>` | `PhotoCollectionPage` | A justified wall of photos, 40 at a time, with a lightbox ([`photos_page_plan.md`](photos_page_plan.md)) |
+| `/photos/<slug>` | `PhotoCollectionPage` | A justified wall of photos, 40 at a time, with a lightbox |
 | `/contact` | `ContactPage` | Contact form and the social links |
 | `/accessibility` | `AccessibilityPage` | Accessibility statement (fixed text) |
 | `/blocked` | `BlockedPage` | Shown when reCAPTCHA refuses a visitor |
