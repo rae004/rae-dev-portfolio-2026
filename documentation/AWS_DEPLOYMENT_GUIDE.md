@@ -1,211 +1,91 @@
-# AWS WordPress CMS Deployment Guide
-**Complete CloudFront + ACM SSL Certificate + Route 53 Setup**
+# Deployment and operations guide
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Prerequisites](#prerequisites)
-3. [Architecture](#architecture)
-4. [Deployment Steps](#deployment-steps)
-5. [Post-Deployment Configuration](#post-deployment-configuration)
-6. [Troubleshooting](#troubleshooting)
-7. [Manual Steps Documentation](#manual-steps-documentation)
-8. [Maintenance](#maintenance)
+Current procedures for the AWS side: setting up a server, deploying by hand,
+rotating a secret, and what to check when something is wrong. Each section
+stands alone.
 
----
+- What runs in AWS and why: [`infrastructure.md`](infrastructure.md).
+- What happens between a pull request and prod: [`release_flow.md`](release_flow.md).
+- The WordPress theme and API: [`wordpress.md`](wordpress.md).
 
-## Overview
+Other files and error messages point at sections of this guide by title. Keep
+the titles as they are.
 
-This guide documents the complete deployment process for a WordPress CMS with:
-- **LightSail WordPress Instance** (HTTP backend)
-- **CloudFront Distribution** (HTTPS termination)
-- **ACM SSL Certificate** (Wildcard certificate)
-- **Route 53 DNS** (Custom domain routing)
-- **Static IP Attachment** (Automated via Lambda)
-
-**Key Achievement**: Eliminates mixed content warnings by serving all WordPress assets over HTTPS while maintaining cost-effective LightSail hosting.
-
----
-
-## Prerequisites
-
-### AWS Account Setup
-```bash
-# Log in with AWS SSO. Commands below use the default profile.
-aws sso login
-
-# Required permissions:
-# - CloudFormation (full)
-# - LightSail (full)
-# - CloudFront (full)
-# - Route 53 (full)
-# - ACM (read)
-# - Lambda (create/execute)
-# - IAM (limited role creation)
-```
-
-### Domain & Certificate Requirements
-- **Domain**: Registered and managed in Route 53
-- **ACM Certificate**: Wildcard certificate (e.g., `*.rae-dev.com`) in `us-east-1`
-- **Certificate ARN**: Store in environment variables
-
-### Local Development Environment
-```bash
-# Node.js (v18.16.0+ or v22+) and PNPM (via Corepack)
-# AWS CDK v2 is a dev dependency of infrastructure/, so no global install
-(cd infrastructure && pnpm install)
-
-# Verify CDK installation
-(cd infrastructure && pnpm cdk --version)
-```
-
----
-
-## Architecture
-
-### Infrastructure Components
-
-```
-┌─────────────────┐    HTTPS     ┌──────────────────┐    HTTP     ┌─────────────────┐
-│   User Browser  │ ────────────→ │   CloudFront     │ ──────────→ │   LightSail     │
-│                 │              │   Distribution   │             │   WordPress     │
-└─────────────────┘              └──────────────────┘             └─────────────────┘
-                                          │                                │
-                                          │                                │
-                                   ┌──────▼──────┐                ┌───────▼────────┐
-                                   │     ACM     │                │  Static IP     │
-                                   │ Certificate │                │  44.216.72.226 │
-                                   └─────────────┘                └────────────────┘
-                                          │                                │
-                                   ┌──────▼──────┐                ┌───────▼────────┐
-                                   │   Route 53  │                │    Lambda      │
-                                   │     DNS     │                │  Automation    │
-                                   └─────────────┘                └────────────────┘
-```
-
-### URL Mapping
-- **Frontend**: `https://dev.rae-dev.com` → S3 + CloudFront
-- **WordPress API**: `https://api-dev.rae-dev.com` → CloudFront → LightSail HTTP
-- **Direct access by IP**: refused with 403 since 2026-12-02; only `/health-check.php` answers. See [Instance firewall and origin lock](#instance-firewall-and-origin-lock).
-
----
-
-## Deployment Steps
-
-### 1. Environment Configuration
-
-Create `infrastructure/.env`:
-```bash
-# Infrastructure environment variables
-DEV_CERTIFICATE_ARN=arn:aws:acm:us-east-1:233416806179:certificate/da62c8c8-1aa9-4e36-8995-735e93c827f6
-DEV_DOMAIN=rae-dev.com
-CDK_DEFAULT_ACCOUNT=233416806179
-CDK_DEFAULT_REGION=us-east-1
-```
-
-### 2. Build and Deploy Infrastructure
+## Before you run anything
 
 ```bash
-# Navigate to infrastructure directory
-cd infrastructure
-
-# Install dependencies (PNPM, not npm)
-pnpm install
-
-# Build the CDK project
-pnpm build
-
-# Deploy to AWS (development environment)
-pnpm cdk deploy RaePortfolioDev
+aws sso login                 # the default profile; no --profile flag
 ```
 
-### 3. Monitor Deployment Progress
+- Every `aws` command needs `--region us-east-1`; the default profile has none.
+- Before any `cdk diff` or `cdk deploy`, check `infrastructure/.env`:
+  `DEV_DOMAIN` and `PROD_DOMAIN` are `rae-dev.com`, both certificate ARNs are
+  set, and `SSH_ALLOWED_CIDRS` holds your address. A missing value makes the
+  diff propose removing DNS records and CloudFront names, or closing SSH.
+- CDK is a dependency of `infrastructure/`. Use `pnpm`, not `npm`:
 
-**Expected Deployment Time**: 15-20 minutes
+  ```bash
+  cd infrastructure && pnpm install
+  pnpm cdk diff RaePortfolioDev
+  pnpm cdk deploy RaePortfolioDev
+  ```
 
-**Key Resources Created**:
-- LightSail WordPress instance
-- Static IP allocation and attachment
-- CloudFront distributions (2x)
-- Route 53 DNS records
-- Lambda functions for automation
+The release normally runs `cdk deploy` itself; see "Infrastructure deploys from
+main" for when it does not.
 
-### 4. Verify Infrastructure
+## The servers
+
+Both environments run the Lightsail `wordpress_ls_1_0` image.
+
+| | dev | prod |
+|---|---|---|
+| Instance | `rae-portfolio-wp-dev-ls10` | `rae-portfolio-wp-prod-ls10` |
+| Static IP | 44.216.72.226 | 100.52.156.202 |
+| API host | `api-dev.rae-dev.com` | `api.rae-dev.com` |
+
+| On the server | Where |
+|---|---|
+| SSH | `ssh -i ~/.ssh/LightsailDefaultKey-us-east-1.pem admin@<ip>` (your address must be in `SSH_ALLOWED_CIDRS`) |
+| WordPress | `/var/www/html` |
+| `wp-config.php` | `/var/www/wp-config.php` |
+| WP-CLI | `sudo -u admin wp --path=/var/www/html ...` |
+| Restart Apache | `sudo systemctl restart apache2` |
+| Apache error log | `/var/log/apache2/error.log` |
+| First-boot setup log | `/var/log/wordpress-setup.log` |
+| First admin password | `~/application_credentials` |
+
+A request sent straight to a server's address gets 403; only
+`/health-check.php` answers. Use the API host, or `curl http://127.0.0.1/...`
+on the server. See "Instance firewall and origin lock".
+
+## When something is wrong
+
+Start with these three, which need no SSH:
 
 ```bash
-# Check LightSail instance status
-aws lightsail get-instances --region us-east-1 --query 'instances[?contains(name, `rae-portfolio-wp-dev`)].[name,state.name,publicIpAddress]' --output table
-
-# Check CloudFront distributions
-aws cloudfront list-distributions --query 'DistributionList.Items[?contains(Comment, `WordPress`)].[Id,DomainName,Comment]' --output table
-
-# Test health endpoint
-curl -s "https://api-dev.rae-dev.com/health-check.php" | jq .
+curl -s https://api-dev.rae-dev.com/health-check.php                 # {"status":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' 'https://api-dev.rae-dev.com/?rest_route=/wp/v2/skills&per_page=1'
+aws lightsail get-instances --region us-east-1 \
+  --query 'instances[].[name,state.name,publicIpAddress]' --output table
 ```
 
----
-
-## Post-Deployment Configuration
-
-### WordPress Database URL Updates
-
-**Critical**: The automated user data script should handle this, but manual verification is required.
-
-```bash
-# SSH into LightSail instance
-ssh -i /path/to/your-key.pem bitnami@44.216.72.226
-
-# Check current WordPress URLs
-sudo -u root wp option get home --allow-root --path=/opt/bitnami/wordpress
-sudo -u root wp option get siteurl --allow-root --path=/opt/bitnami/wordpress
-
-# Update if needed (should be automated)
-sudo -u root wp option update home 'https://api-dev.rae-dev.com' --allow-root --path=/opt/bitnami/wordpress
-sudo -u root wp option update siteurl 'https://api-dev.rae-dev.com' --allow-root --path=/opt/bitnami/wordpress
-
-# Search and replace URLs in database content
-sudo -u root wp search-replace 'http://api-dev.rae-dev.com' 'https://api-dev.rae-dev.com' --allow-root --path=/opt/bitnami/wordpress
-sudo -u root wp search-replace 'http://44.216.72.226' 'https://api-dev.rae-dev.com' --allow-root --path=/opt/bitnami/wordpress
-```
-
-### WordPress Admin Access
-
-```bash
-# Default credentials (change immediately after first login)
-Username: user
-Password: bitnami
-
-# Access URLs
-WordPress Admin: https://api-dev.rae-dev.com/wp-admin/
-Health Check: https://api-dev.rae-dev.com/health-check.php
-Direct IP: refused (403) since 2026-12-02; see "Instance firewall and origin lock"
-```
-
----
-
-## Manual Steps Documentation
-
-### If Automated wp-config.php Setup Fails
-
-**Problem**: User data script may fail to configure wp-config.php properly for CloudFront HTTPS.
-
-**Solution**: Edit wp-config.php on the instance
-
-Edit the instance's own `wp-config.php` in place; never replace the whole
-file, because it holds that server's database credentials and auth keys. (A
-ready-made replacement file used to live in this repo. It was removed: it
-carried credentials from the retired Bitnami instance and would break a
-current instance.)
-
-```bash
-ssh -i ~/.ssh/LightsailDefaultKey-us-east-1.pem admin@<instance-ip>
-sudo cp /var/www/wp-config.php /var/www/wp-config.php.bak-$(date +%Y%m%d)
-sudo nano /var/www/wp-config.php      # add the block below, near the top
-sudo systemctl restart apache2
-```
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Every page answers 403 through CloudFront | CloudFront and Apache hold different origin secrets | "Instance firewall and origin lock" → symptoms |
+| SSH times out | Your address is not in `SSH_ALLOWED_CIDRS` | Update it and deploy. No SSH needed |
+| 500, or the health check fails | Apache or MariaDB is down, or `wp-config.php` has a PHP error | On the server: `sudo systemctl status apache2 mariadb`, then the Apache error log |
+| wp-admin loads unstyled, "mixed content" in the console | WordPress thinks it is on HTTP | Check `wp option get home` and `siteurl`; see "Key wp-config.php Requirements" below |
+| An edit does not show on the site | The 3-minute API cache | "REST API behaviour" and "Purge on save" |
+| The API works by IP but not by name | The static IP is not attached | `aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-<env> --region us-east-1` |
+| A new instance never becomes healthy | First-boot setup did not finish | `cloud-init status` and `/var/log/wordpress-setup.log` on the server |
+| The contact form says "Service misconfigured" | The contact API URL changed | "Contact form API URL" below |
 
 ### Key wp-config.php Requirements
 
-The wp-config.php file must include:
+The first-boot script writes this block. If it is missing, add it near the top
+of the server's own `/var/www/wp-config.php`. Edit in place and keep a backup;
+never replace the whole file, because it holds that server's database
+credentials and keys.
 
 ```php
 // CloudFront HTTPS detection - MUST be at the top
@@ -235,94 +115,30 @@ define( 'FORCE_SSL_ADMIN', true );
 define( 'WP_CONTENT_URL', 'https://api-dev.rae-dev.com/wp-content' );
 ```
 
----
+On prod the host is `api.rae-dev.com`.
 
-## Troubleshooting
+### Contact form API URL
 
-### Mixed Content Warnings
+The contact form posts to an API Gateway URL that AWS generates. It is written
+by hand into `frontend/src/config/environment.ts` (`contactApiUrl`; local and
+dev builds both use dev's). The URL stays the same unless the `ContactHttpApi`
+construct is renamed or the stack is destroyed and created again. To read the
+current one:
 
-**Symptoms**: 
-- Browser console shows "Mixed Content" errors
-- CSS/JS files loading over HTTP instead of HTTPS
-- WordPress admin appears broken or unstyled
-
-**Diagnosis**:
 ```bash
-# Check health endpoint
-curl -s "https://api-dev.rae-dev.com/health-check.php" | jq .
-
-# Should show only {"status":"ok"}. It says nothing about the URLs: check
-# those from the instance with
-#   sudo -u admin wp --path=/var/www/html option get home
-#   sudo -u admin wp --path=/var/www/html option get siteurl
+aws cloudformation describe-stacks --region us-east-1 --stack-name RaePortfolioDev \
+  --query "Stacks[0].Outputs[?OutputKey=='ContactApiUrl'].OutputValue" --output text
 ```
 
-**Solution**: Deploy corrected wp-config.php file (see Manual Steps above)
+If it differs, update `environment.ts` and release the frontend.
 
-### WordPress Site Not Loading
+### The frontend bucket is empty
 
-**Symptoms**: 
-- 500 Internal Server Error
-- WordPress admin inaccessible
-- Health check returns error
+CDK does not put the site's files in the bucket; the release does. If the
+bucket is ever emptied, run the **Deploy Frontend** workflow from the Actions
+tab for that environment.
 
-**Diagnosis**:
-```bash
-# Check Apache error log
-ssh -i /path/to/your-key.pem bitnami@44.216.72.226
-sudo tail -20 /opt/bitnami/apache/logs/error_log
-
-# Check WordPress setup log
-sudo tail -20 /var/log/wordpress-setup.log
-```
-
-**Common Issues**:
-1. **PHP Syntax Error in wp-config.php**: Restore from backup and redeploy
-2. **Database Connection Failed**: Check if MySQL service is running
-3. **File Permissions**: Ensure bitnami user owns WordPress files
-
-### CloudFront Distribution Issues
-
-**Symptoms**:
-- DNS resolution fails
-- CloudFront returns "no distribution" errors
-- SSL certificate warnings
-
-**Diagnosis**:
-```bash
-# Check CloudFront distribution status
-aws cloudfront get-distribution --id E30OWCNPNLLE11 --query 'Distribution.Status'
-
-# Check Route 53 DNS
-dig api-dev.rae-dev.com
-nslookup api-dev.rae-dev.com
-```
-
-### Static IP Attachment Issues
-
-**Symptoms**:
-- WordPress accessible via old IP but not static IP
-- CloudFront distribution shows origin errors
-
-**Diagnosis**:
-```bash
-# Check static IP attachment
-aws lightsail get-static-ip --static-ip-name rae-portfolio-wp-ip-dev --region us-east-1
-
-# Check instance details
-aws lightsail get-instance --instance-name rae-portfolio-wp-dev --region us-east-1
-```
-
-**Solution**: Manually attach static IP if Lambda automation failed:
-```bash
-aws lightsail attach-static-ip --static-ip-name rae-portfolio-wp-ip-dev --instance-name rae-portfolio-wp-dev --region us-east-1
-```
-
----
-
-## Maintenance
-
-### Frontend Deploys
+## Frontend Deploys
 
 The SPA auto-deploys to S3 + CloudFront whenever a release tag is cut on
 `main`. The flow is:
@@ -364,7 +180,7 @@ No long-lived AWS keys are stored in GitHub. The role's trust policy is scoped
 to `repo:rae004/rae-dev-portfolio-2026:environment:dev`, so only workflow jobs
 that explicitly target the `dev` environment can assume it.
 
-### WordPress Theme Deploys
+## WordPress Theme Deploys
 
 The custom theme at `wordpress/wp-content/themes/rae-portfolio/` deploys from
 GitHub Actions through AWS Systems Manager (SSM) Run Command. There is no SSH
@@ -458,9 +274,7 @@ Needed once per environment, and again if an instance is rebuilt.
    Until then `release.yml` leaves the prod theme deploy out, so a release
    does not ask for an approval it cannot use.
 
-Dev was set up on 2026-11-29. **Prod has not been set up yet**: steps 1 to 4
-are outstanding there, and until they are done prod's theme is still deployed
-by hand (below).
+Dev was set up on 2026-11-29 and prod on 2026-11-30.
 
 Things worth knowing about the instances:
 
@@ -497,7 +311,7 @@ This runs the same script as the automated path, with the same lint, smoke
 test and rollback. Do not `rsync --delete` into the theme directory: once an
 instance has had one scripted deploy the theme path is a symlink.
 
-### Server settings through SSM
+## Server settings through SSM
 
 The Apache and OS settings of the WordPress instances (permalinks and worker
 tuning, unattended upgrades, uploads permissions, the origin lock, Apache
@@ -588,7 +402,7 @@ DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
 It sends the same script (with the secret read locally and the commit
 recorded) and then makes the checks from outside.
 
-### Instance firewall and origin lock
+## Instance firewall and origin lock
 
 Each WordPress instance should only be reachable through CloudFront, plus SSH
 from known addresses. In place on dev and prod since 2026-12-02 (issue #260,
@@ -671,7 +485,7 @@ configuration once after it boots (the Configure Instance workflow, or
   (deploy, then apply the configuration) or turn the rule off as above.
 - **`cdk deploy` fails on a missing SSM parameter**: run `origin-secret.sh <env>` first.
 
-### Apache hardening
+## Apache hardening
 
 `configure-instance-remote.sh` (step 6) writes
 `/etc/apache2/conf-available/zz-rae-hardening.conf` on the instance:
@@ -693,7 +507,7 @@ to drop any cached listing pages.
 
 To turn it off: `sudo a2disconf zz-rae-hardening && sudo systemctl restart apache2`.
 
-### Frontend security headers
+## Frontend security headers
 
 CloudFront adds these to every frontend response (policy
 `rae-portfolio-frontend-security-<env>`, defined in
@@ -716,7 +530,7 @@ site, turntable and contact form included.
 Check with `curl -sI https://dev.rae-dev.com/`. Changing the policy needs a
 `cdk deploy`.
 
-### App routes and the 404 status
+## App routes and the 404 status
 
 The site is a single-page app, so S3 has no object at `/resume`. Two pieces make real pages answer 200 and everything else 404:
 
@@ -736,7 +550,7 @@ done
 # expected: 200 200 200 200 404 404 404
 ```
 
-### REST API behaviour (compression and a 3-minute cache)
+## REST API behaviour (compression and a 3-minute cache)
 
 The frontend calls WordPress at `/?rest_route=...`. CloudFront matches path patterns against the path only, so those calls are the behaviour for path `/` on the WordPress distribution. wp-admin, `/wp-json/`, `/wp-login.php` and `/wp-content/` do not match it.
 
@@ -770,7 +584,7 @@ Things to know:
 - Design, results and history: `documentation/api_caching_plan.md`.
 - Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
 
-### Purge on save (edits show in seconds)
+## Purge on save (edits show in seconds)
 
 When published content is saved in WordPress (or the Social Links or reCAPTCHA settings), the theme (`RAE_Cache_Purge`) asks CloudFront to invalidate `/*` on that environment's WordPress distribution, so the edit shows in about 20 seconds. Without the setup below, or if the call fails (one line in the PHP error log, `RAE cache purge failed:`), the edit shows when the 3-minute cache time runs out.
 
@@ -784,7 +598,7 @@ Setup, once per environment after the stack is deployed:
    define( 'RAE_CACHE_PURGE_DISTRIBUTION_ID', '<WordPressDistributionId stack output>' );
    ```
 
-### Infrastructure diff on pull requests
+## Infrastructure diff on pull requests
 
 `.github/workflows/infra-diff.yml` shows what a pull request would change in AWS. For a PR that touches `infrastructure/**`, `wordpress/scripts/deploy-theme.sh` or `wordpress/scripts/configure-instance-remote.sh` (both are embedded in the stack), it runs `cdk diff` for `RaePortfolioDev` and `RaePortfolioProd` and writes the result to the **job summary** of the run (no PR comment, which would need write access). Drafts, Dependabot and fork PRs are skipped. It deploys nothing. Part 1 of issue #341.
 
@@ -808,7 +622,7 @@ Until `AWS_DIFF_ROLE_ARN` is set the jobs print a notice and nothing else runs. 
 
 **Limits.** It compares templates. It cannot show drift made by hand in AWS, and without a change set it cannot predict every replacement, so a "no replacement" summary is not a promise. Lambda asset hashes depend on the build output directory, so run it from `infrastructure/` as the workflow does. To run the same comparison by hand, use `cdk diff <Stack> --template <file> --method template` with a template from `aws cloudformation get-template --template-stage Original`.
 
-### Infrastructure deploys from main
+## Infrastructure deploys from main
 
 The whole release, from pull request to prod, is described on one page: [`release_flow.md`](release_flow.md).
 
@@ -859,7 +673,7 @@ aws cloudformation wait stack-update-complete --region us-east-1 --stack-name Ra
 
 **Limits.** The plan compares templates, like the pull request diff: a change made by hand in AWS is not seen. If the plan job fails, nothing in the release is deployed; fix the cause and re-run the failed job.
 
-### Media offload (WP Offload Media → S3 → CloudFront)
+## Media offload (WP Offload Media → S3 → CloudFront)
 
 Uploads are copied to `rae-portfolio-media-<env>-<account>` and served from
 `media-<env>.rae-dev.com` (prod: `media.rae-dev.com`), a CloudFront
@@ -896,99 +710,10 @@ this is wrong is every upload silently staying local, with
    2026-12-02, #262). The local Docker WordPress still keeps the same
    values in the `tantan_wordpress_s3` option, pointed at the dev bucket.
 3. Copy `wordpress/wp-content/mu-plugins/rewrite-uploads-to-cdn.php` to
-   `wp-content/mu-plugins/` and restart Apache/php-fpm.
+   `wp-content/mu-plugins/` and restart Apache (`sudo systemctl restart apache2`).
 4. Verify: `wp media import` a small image and check `wp_get_attachment_url`
    returns the `media…rae-dev.com` host; delete the probe.
 5. Backfill existing attachments with the plugin's "Offload now" tool in
    Media → Offload Media, or via `wp eval` with the plugin's
    `Upload_Handler` (see the 2026-10-03 session notes in
    `documentation/follow_ups.md`).
-
-### Regular Tasks
-
-1. **WordPress Updates**: Monthly security updates
-2. **SSL Certificate Renewal**: ACM handles automatically
-3. **Static IP Monitoring**: Ensure attachment persists
-4. **Health Check Monitoring**: Set up CloudWatch alerts
-
-### Backup Strategy
-
-```bash
-# Database backup
-ssh -i /path/to/your-key.pem bitnami@44.216.72.226
-sudo mysqldump -u root -p bitnami_wordpress > wordpress_backup_$(date +%Y%m%d).sql
-
-# WordPress files backup  
-sudo tar -czf wordpress_files_$(date +%Y%m%d).tar.gz /opt/bitnami/wordpress/
-```
-
-### Cost Optimization
-
-- **LightSail Instance**: $3.50/month (nano) vs $5/month (micro)
-- **CloudFront**: $0.085/GB (first 10TB)
-- **Route 53**: $0.50/month per hosted zone
-- **Lambda**: Minimal cost for automation functions
-
-### Security Best Practices
-
-1. **Change Default Credentials**: Immediately after deployment
-2. **WordPress Security Plugins**: Install security hardening plugins
-3. **SSH Key Management**: Rotate SSH keys regularly
-4. **WordPress Updates**: Enable automatic security updates
-5. **Access Control**: Limit wp-admin access via CloudFront behaviors
-
----
-
-## Success Validation
-
-### Complete Success Checklist
-
-✅ **Infrastructure Deployed**: CDK stack deployment completed without errors  
-✅ **WordPress Accessible**: `https://api-dev.rae-dev.com/wp-admin/` loads without errors  
-✅ **HTTPS Enforced**: All assets (CSS, JS, images) load over HTTPS  
-✅ **No Mixed Content**: Browser console shows no mixed content warnings  
-✅ **Health Check Passes**: `https://api-dev.rae-dev.com/health-check.php` returns `{"status":"ok"}`  
-✅ **DNS Resolution**: `api-dev.rae-dev.com` resolves to CloudFront distribution  
-✅ **SSL Certificate**: Valid ACM certificate attached with A+ rating  
-✅ **Static IP Attached**: WordPress instance has consistent IP address  
-
-### Performance Validation
-
-```bash
-# Test page load time
-curl -w "@curl-format.txt" -o /dev/null -s "https://api-dev.rae-dev.com/wp-admin/"
-
-# Test global CDN performance
-curl -I "https://api-dev.rae-dev.com/wp-admin/" | grep "x-cache"
-```
-
-### Final Architecture Verification
-
-```bash
-# Verify complete end-to-end flow
-echo "1. Testing DNS resolution..."
-dig +short api-dev.rae-dev.com
-
-echo "2. Testing HTTPS certificate..."
-echo | openssl s_client -connect api-dev.rae-dev.com:443 -servername api-dev.rae-dev.com 2>/dev/null | openssl x509 -noout -subject
-
-echo "3. Testing WordPress response..."
-curl -I "https://api-dev.rae-dev.com/" | head -3
-
-echo "4. Testing health endpoint..."
-curl -s "https://api-dev.rae-dev.com/health-check.php" | jq '.status'
-```
-
----
-
-## Conclusion
-
-This deployment creates a production-ready WordPress CMS with enterprise-grade HTTPS security while maintaining cost-effective hosting. The CloudFront + ACM + LightSail architecture provides:
-
-- **Security**: Full HTTPS encryption with ACM certificates
-- **Performance**: Global CDN with HTTP/2 and compression
-- **Cost Efficiency**: LightSail pricing vs EC2
-- **Reliability**: AWS managed services with 99.9% uptime
-- **Scalability**: CloudFront handles traffic spikes automatically
-
-The automated deployment eliminates manual configuration errors and ensures consistent, repeatable infrastructure deployment.

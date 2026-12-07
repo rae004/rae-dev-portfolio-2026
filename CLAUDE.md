@@ -82,8 +82,9 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ├── docker-compose.yml    # Local WordPress stack ✅
 ├── Dockerfile.wordpress  # Custom WordPress container ✅
 └── documentation/        # Project documentation ✅
-    ├── social_links_config_plan.md     # Social links implementation ✅
-    └── google_recaptcha_v3_plan.md     # reCAPTCHA v3 implementation ✅
+    ├── frontend.md, wordpress.md, infrastructure.md   # What is built, one file per part
+    ├── release_flow.md, AWS_DEPLOYMENT_GUIDE.md       # How it ships; procedures
+    └── archive/                                       # Plans for features that shipped (history only)
 ```
 
 ## WordPress Custom Post Types & REST API
