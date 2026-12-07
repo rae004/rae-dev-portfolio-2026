@@ -90,8 +90,37 @@ env:
   THEME_PATH: wordpress/wp-content/themes/rae-portfolio
 
 jobs:
+  # The theme's Composer runtime packages (the AWS library). Installing runs
+  # package code, so it happens here, in a job with no Environment and no
+  # `id-token`; the deploy job below only copies the result into the tarball.
+  vendor:
+    name: Install theme packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2" # what the instances run
+          tools: composer:v2
+          coverage: none
+      - name: Install runtime packages from composer.lock
+        working-directory: ${{ env.THEME_PATH }}
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: theme-vendor-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.THEME_PATH }}/vendor
+          retention-days: 1
+          if-no-files-found: error
+
   deploy-theme:
     name: Deploy theme to ${{ inputs.environment }}
+    needs: vendor
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     # One theme deploy per environment at a time. Not cancel-in-progress: the
@@ -152,10 +181,18 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # `git archive` packages exactly what is committed under the theme
-      # directory: no vendor/, no local files. The tree hash identifies the
-      # theme source, so an unchanged theme is recognised on the instance and
-      # skipped whatever the version string says.
+      - name: Download the theme's packages
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: theme-vendor-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: theme-vendor
+
+      # The tarball is exactly what is committed under the theme directory
+      # (`git archive`: no local files) plus vendor/ from the job above. The
+      # tree hash identifies the theme source, composer.lock included, so an
+      # unchanged theme is recognised on the instance and skipped whatever the
+      # version string says.
       - name: Package the theme
         id: package
         if: steps.config.outputs.enabled == 'true'
@@ -164,7 +201,11 @@ jobs:
         run: |
           set -euo pipefail
           build_id=$(git rev-parse "HEAD:$THEME_PATH")
-          git archive --format=tar "HEAD:$THEME_PATH" | gzip -n > theme.tar.gz
+          mkdir theme-stage
+          git archive --format=tar "HEAD:$THEME_PATH" | tar -xf - -C theme-stage
+          cp -a theme-vendor theme-stage/vendor
+          test -s theme-stage/vendor/autoload.php
+          tar -C theme-stage -cf - . | gzip -n > theme.tar.gz
           sha256=$(sha256sum theme.tar.gz | cut -d ' ' -f 1)
           key="theme/${VERSION}-${build_id:0:12}.tar.gz"
           {

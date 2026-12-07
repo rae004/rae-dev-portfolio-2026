@@ -573,6 +573,18 @@ describe('RaePortfolioStack (dev with cert)', () => {
     });
   });
 
+  test('purge on save: an IAM user that can only invalidate the WordPress distribution', () => {
+    template.hasResourceProperties('AWS::IAM::User', { UserName: 'rae-portfolio-cache-purger-dev' });
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter(p =>
+      JSON.stringify(p.Properties.Users ?? []).includes('CachePurgerUser'),
+    );
+    expect(policies).toHaveLength(1);
+    const statements = policies[0].Properties.PolicyDocument.Statement;
+    expect(statements).toHaveLength(1);
+    expect(statements[0].Action).toBe('cloudfront:CreateInvalidation');
+    expect(JSON.stringify(statements[0].Resource)).toContain('WordPressDistribution');
+  });
+
   test('media library: dedicated IAM user for the WP Offload plugin, with no inline access key', () => {
     template.hasResourceProperties('AWS::IAM::User', {
       UserName: 'rae-portfolio-media-uploader-dev',

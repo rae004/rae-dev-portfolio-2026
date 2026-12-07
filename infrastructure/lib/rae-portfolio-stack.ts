@@ -904,6 +904,20 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       resources: [mediaBucket.bucketArn],
     }));
 
+    // IAM user for the theme's purge on save (RAE_Cache_Purge): it may only
+    // invalidate this environment's WordPress distribution. Like the media
+    // uploader, its access key is created out-of-band after deploy:
+    //   aws iam create-access-key --user-name rae-portfolio-cache-purger-${envName}
+    const cachePurgerUser = new iam.User(this, 'CachePurgerUser', {
+      userName: `rae-portfolio-cache-purger-${envName}`,
+    });
+    cachePurgerUser.addToPolicy(new iam.PolicyStatement({
+      actions: ['cloudfront:CreateInvalidation'],
+      resources: [
+        `arn:aws:cloudfront::${this.account}:distribution/${wordpressDistribution.distributionId}`,
+      ],
+    }));
+
     // GitHub Actions OIDC trust + per-environment deploy role.
     //
     // Trust is scoped to a specific GitHub Environment (`environment:<envName>`)

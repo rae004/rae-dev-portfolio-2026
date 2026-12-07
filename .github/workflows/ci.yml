@@ -213,6 +213,10 @@ jobs:
       - name: List parameters
         run: php wordpress/scripts/test-api-params.php
 
+      # Which saves clear the cached API responses in CloudFront.
+      - name: Cache purge on save
+        run: php wordpress/scripts/test-cache-purge.php
+
       # Job-date order of the resume list.
       - name: Resume order
         run: php wordpress/scripts/test-resume-order.php

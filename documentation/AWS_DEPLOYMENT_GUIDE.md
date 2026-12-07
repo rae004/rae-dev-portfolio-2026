@@ -770,6 +770,20 @@ Things to know:
 - Design, results and history: `documentation/api_caching_plan.md`.
 - Rollback: revert the behaviour or the TTLs in CDK, deploy, then run the invalidation above. A response already cached keeps the lifetime it was cached with.
 
+### Purge on save (edits show in seconds)
+
+When published content is saved in WordPress (or the Social Links or reCAPTCHA settings), the theme (`RAE_Cache_Purge`) asks CloudFront to invalidate `/*` on that environment's WordPress distribution, so the edit shows in about 20 seconds. Without the setup below, or if the call fails (one line in the PHP error log, `RAE cache purge failed:`), the edit shows when the 3-minute cache time runs out.
+
+Setup, once per environment after the stack is deployed:
+
+1. Create the key of the purge-only IAM user: `aws iam create-access-key --user-name rae-portfolio-cache-purger-<env>`
+2. Add to `wp-config.php` on the instance, above the "stop editing" line:
+   ```php
+   define( 'RAE_CACHE_PURGE_KEY_ID', '<AccessKeyId>' );
+   define( 'RAE_CACHE_PURGE_SECRET', '<SecretAccessKey>' );
+   define( 'RAE_CACHE_PURGE_DISTRIBUTION_ID', '<WordPressDistributionId stack output>' );
+   ```
+
 ### Infrastructure diff on pull requests
 
 `.github/workflows/infra-diff.yml` shows what a pull request would change in AWS. For a PR that touches `infrastructure/**`, `wordpress/scripts/deploy-theme.sh` or `wordpress/scripts/configure-instance-remote.sh` (both are embedded in the stack), it runs `cdk diff` for `RaePortfolioDev` and `RaePortfolioProd` and writes the result to the **job summary** of the run (no PR comment, which would need write access). Drafts, Dependabot and fork PRs are skipped. It deploys nothing. Part 1 of issue #341.
