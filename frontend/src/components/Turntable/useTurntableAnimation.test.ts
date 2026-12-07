@@ -420,6 +420,39 @@ describe('useTurntableAnimation', () => {
       angles.slice(1).forEach((angle, i) => expect(angle).toBeGreaterThan(angles[i]))
     })
 
+    it('does not rewrite the angle for a change too small to see', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.5)
+      const written = pivot!.style.rotate
+      // One frame later in a three-minute song: about 0.002 degrees further.
+      result.current.seekTonearm(0.5001)
+
+      expect(pivot!.style.rotate).toBe(written)
+    })
+
+    it('writes the angle again once the arm has moved a visible amount', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.5)
+      const before = angleOf(pivot!)
+      result.current.seekTonearm(0.51)
+
+      expect(angleOf(pivot!)).toBeGreaterThan(before)
+    })
+
+    it('still reaches the exact end angle after a skipped update', () => {
+      const { root, pivot } = buildTurntable()
+      const { result } = mountHook(root)
+
+      result.current.seekTonearm(0.9999)
+      result.current.seekTonearm(1)
+
+      expect(angleOf(pivot!)).toBe(TONEARM_END_ANGLE)
+    })
+
     it.each([
       ['below 0', -0.5, TONEARM_CUE_ANGLE],
       ['above 1', 1.7, TONEARM_END_ANGLE],

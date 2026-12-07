@@ -314,4 +314,26 @@ const TurntableSvgBase = ({ className = '', song, catalogNumber }: TurntableSvgP
 
 const TurntableSvg = memo(TurntableSvgBase)
 
+// The deck's drop shadow, drawn from a copy of the base outline on its own
+// layer behind the turntable. A CSS filter on the turntable SVG itself made
+// the browser redo the shadow for the whole drawing on every frame of the
+// record spin; Firefox on Linux (software rendering) could not keep up and
+// the spin stuttered. Nothing in this layer ever changes, so its shadow is
+// drawn once. Keep the rect the same as `data-part="base"` above.
+export const TurntableShadow = memo(({ className = '' }: { className?: string }) => (
+  <svg viewBox='0 0 400 400' className={className} aria-hidden='true' data-part='shadow'>
+    <rect
+      x={10}
+      y={10}
+      width={380}
+      height={380}
+      rx={10}
+      fill='#d4d5d7'
+      stroke='#3a3a3a'
+      strokeWidth={3}
+    />
+  </svg>
+))
+TurntableShadow.displayName = 'TurntableShadow'
+
 export default TurntableSvg

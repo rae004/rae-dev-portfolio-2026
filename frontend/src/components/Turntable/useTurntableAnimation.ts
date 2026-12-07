@@ -5,6 +5,7 @@ import {
   TONEARM_REST_ANGLE,
   TONEARM_CUE_ANGLE,
   TONEARM_END_ANGLE,
+  TONEARM_SEEK_MIN_STEP_DEG,
   RECORD_DROP_DURATION_MS,
   TONEARM_CUE_DURATION_MS,
   TONEARM_RETURN_DURATION_MS,
@@ -63,6 +64,8 @@ export const useTurntableAnimation = (
   const spinAnimRef = useRef<JSAnimation | null>(null)
   const recordAnimRef = useRef<JSAnimation | null>(null)
   const cancelRotateTweenRef = useRef<(() => void) | null>(null)
+  // The angle seekTonearm last wrote; null after anything else moved the arm.
+  const lastSeekAngleRef = useRef<number | null>(null)
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -103,6 +106,7 @@ export const useTurntableAnimation = (
         if (record) record.style.opacity = '1'
         const pivot = rootRef.current?.querySelector<HTMLElement>(TONEARM_PIVOT)
         cancelRotateTweenRef.current?.()
+        lastSeekAngleRef.current = null
         if (pivot) {
           cancelRotateTweenRef.current = tweenRotate(
             pivot,
@@ -157,6 +161,7 @@ export const useTurntableAnimation = (
         })
         const pivot = rootRef.current?.querySelector<HTMLElement>(TONEARM_PIVOT)
         cancelRotateTweenRef.current?.()
+        lastSeekAngleRef.current = null
         if (pivot) {
           const parsedAngle = parseFloat(pivot.style.rotate)
           const currentAngle = Number.isNaN(parsedAngle) ? TONEARM_CUE_ANGLE : parsedAngle
@@ -185,8 +190,18 @@ export const useTurntableAnimation = (
         // song, only sweeping in noticeably as it actually nears the end.
         const eased = clamped * clamped
         const angle = TONEARM_CUE_ANGLE + (TONEARM_END_ANGLE - TONEARM_CUE_ANGLE) * eased
+        // Skip a change too small to see (see TONEARM_SEEK_MIN_STEP_DEG). The
+        // two ends of the sweep are always written exactly.
+        const last = lastSeekAngleRef.current
+        const atAnEnd = clamped === 0 || clamped === 1
+        if (last !== null && !atAnEnd && Math.abs(angle - last) < TONEARM_SEEK_MIN_STEP_DEG) {
+          return
+        }
         const pivot = rootRef.current?.querySelector<HTMLElement>(TONEARM_PIVOT)
-        if (pivot) pivot.style.rotate = `${angle}deg`
+        if (pivot) {
+          pivot.style.rotate = `${angle}deg`
+          lastSeekAngleRef.current = angle
+        }
       })
     })
 
