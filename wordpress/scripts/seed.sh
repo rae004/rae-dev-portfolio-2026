@@ -8,6 +8,9 @@
 # An optional second argument picks what to seed:
 #   ./seed.sh local                      portfolio content (the default):
 #                                        seed-portfolio-content.php
+#   ./seed.sh prod portfolio skills      ...the skills only (names, categories
+#                                        and Information URLs); resume items,
+#                                        projects and media credits untouched
 #   ./seed.sh local photos               sample photo collections with
 #                                        generated placeholder photos:
 #                                        seed-photo-collections.php
@@ -36,13 +39,13 @@ DATASET="${2:-portfolio}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Extra words after the dataset are passed to the seed script. Only the ones
-# the photos seeder understands are allowed, since they end up in a remote
-# command line.
+# a seeder understands are allowed, since they end up in a remote command
+# line.
 SEED_ARGS=()
 if [[ $# -gt 2 ]]; then
 	for arg in "${@:3}"; do
-		if [[ ! "$arg" =~ ^(reset|large=[0-9]+)$ ]]; then
-			echo "Error: unknown seed option '$arg' (expected: reset, large=<number>)" >&2
+		if [[ ! "$arg" =~ ^(reset|large=[0-9]+|skills)$ ]]; then
+			echo "Error: unknown seed option '$arg' (expected: skills, reset, large=<number>)" >&2
 			exit 1
 		fi
 		SEED_ARGS+=("$arg")
@@ -52,20 +55,24 @@ fi
 case "$DATASET" in
 	portfolio)
 		SEED_FILE="$SCRIPT_DIR/seed-portfolio-content.php"
-		if [[ ${#SEED_ARGS[@]} -gt 0 ]]; then
-			echo "Error: the portfolio dataset takes no options" >&2
+		if [[ ${#SEED_ARGS[@]} -gt 0 && "${SEED_ARGS[*]}" != "skills" ]]; then
+			echo "Error: the portfolio dataset takes one option: skills" >&2
 			exit 1
 		fi
 		;;
 	photos)
 		SEED_FILE="$SCRIPT_DIR/seed-photo-collections.php"
+		if [[ " ${SEED_ARGS[*]:-} " == *" skills "* ]]; then
+			echo "Error: 'skills' is an option of the portfolio dataset" >&2
+			exit 1
+		fi
 		if [[ "$TARGET" == "prod" ]]; then
 			echo "Error: the photos dataset is placeholder content and is not seeded to prod." >&2
 			exit 1
 		fi
 		;;
 	*)
-		echo "Usage: $0 [local|dev|prod] [portfolio|photos] [reset] [large=<number>]" >&2
+		echo "Usage: $0 [local|dev|prod] [portfolio|photos] [skills] [reset] [large=<number>]" >&2
 		exit 1
 		;;
 esac
@@ -145,7 +152,7 @@ case "$TARGET" in
 		;;
 
 	*)
-		echo "Usage: $0 [local|dev|prod] [portfolio|photos] [reset] [large=<number>]" >&2
+		echo "Usage: $0 [local|dev|prod] [portfolio|photos] [skills] [reset] [large=<number>]" >&2
 		exit 1
 		;;
 esac

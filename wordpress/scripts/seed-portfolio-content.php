@@ -5,7 +5,9 @@
  * Idempotent slug-based upsert of skills, resume items, software projects,
  * and media projects from documentation/portfolio_content_plan.md.
  *
- * Run via: ./wordpress/scripts/seed.sh [local|dev]
+ * Run via: ./wordpress/scripts/seed.sh [local|dev|prod]
+ *          ./wordpress/scripts/seed.sh [local|dev|prod] portfolio skills
+ *          (skills only: names, categories and Information URLs)
  * Direct:  cat seed-portfolio-content.php | wp eval-file - --allow-root
  */
 
@@ -13,6 +15,10 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	fwrite( STDERR, "Must run via wp eval-file.\n" );
 	exit( 1 );
 }
+
+// wp eval-file passes extra arguments through as $args.
+$rae_seed_args        = isset( $args ) && is_array( $args ) ? $args : array();
+$rae_seed_skills_only = in_array( 'skills', $rae_seed_args, true );
 
 // =====================================================================
 // Helpers
@@ -94,157 +100,172 @@ function rae_bullets( $items ) {
 
 WP_CLI::log( '== Seeding skills ==' );
 
+// Each skill: slug, name, category, Information URL. The URL is the official
+// product or documentation page; the skill pill on the site links to it.
+// An empty URL means "no link" (practices and crafts with no official page)
+// and leaves whatever is set in WordPress untouched.
 $skills = array(
 	// --- Front-end ---
-	array( 'react',                    'React',                    'Front-end' ),
-	array( 'nextjs',                   'Next.js',                  'Front-end' ),
-	array( 'vue',                      'Vue',                      'Front-end' ),
-	array( 'html',                     'HTML',                     'Front-end' ),
-	array( 'css',                      'CSS',                      'Front-end' ),
-	array( 'scss',                     'SCSS',                     'Front-end' ),
-	array( 'tailwind',                 'Tailwind',                 'Front-end' ),
-	array( 'shadcn',                   'ShadCN',                   'Front-end' ),
-	array( 'daisyui',                  'DaisyUI',                  'Front-end' ),
-	array( 'material-ui',              'Material UI',              'Front-end' ),
-	array( 'prime-react',              'Prime React',              'Front-end' ),
-	array( 'formik',                   'Formik',                   'Front-end' ),
-	array( 'tanstack-query',           'TanStack Query',           'Front-end' ),
-	array( 'tanstack-router',          'TanStack Router',          'Front-end' ),
-	array( 'tanstack-form',            'TanStack Form',            'Front-end' ),
+	array( 'react',                    'React',                    'Front-end',               'https://react.dev/' ),
+	array( 'nextjs',                   'Next.js',                  'Front-end',               'https://nextjs.org/' ),
+	array( 'vue',                      'Vue',                      'Front-end',               'https://vuejs.org/' ),
+	array( 'html',                     'HTML',                     'Front-end',               'https://developer.mozilla.org/en-US/docs/Web/HTML' ),
+	array( 'css',                      'CSS',                      'Front-end',               'https://developer.mozilla.org/en-US/docs/Web/CSS' ),
+	array( 'scss',                     'SCSS',                     'Front-end',               'https://sass-lang.com/' ),
+	array( 'tailwind',                 'Tailwind',                 'Front-end',               'https://tailwindcss.com/' ),
+	array( 'shadcn',                   'ShadCN',                   'Front-end',               'https://ui.shadcn.com/' ),
+	array( 'daisyui',                  'DaisyUI',                  'Front-end',               'https://daisyui.com/' ),
+	array( 'material-ui',              'Material UI',              'Front-end',               'https://mui.com/material-ui/' ),
+	array( 'prime-react',              'Prime React',              'Front-end',               'https://primereact.dev/' ),
+	array( 'formik',                   'Formik',                   'Front-end',               'https://formik.org/' ),
+	array( 'tanstack-query',           'TanStack Query',           'Front-end',               'https://tanstack.com/query/latest' ),
+	array( 'tanstack-router',          'TanStack Router',          'Front-end',               'https://tanstack.com/router/latest' ),
+	array( 'tanstack-form',            'TanStack Form',            'Front-end',               'https://tanstack.com/form/latest' ),
 
 	// --- Back-end ---
-	array( 'typescript',               'TypeScript',               'Back-end' ),
-	array( 'javascript',               'JavaScript',               'Back-end' ),
-	array( 'nodejs',                   'Node.js',                  'Back-end' ),
-	array( 'nestjs',                   'Nest.js',                  'Back-end' ),
-	array( 'vite',                     'Vite',                     'Back-end' ),
-	array( 'bun',                      'Bun',                      'Back-end' ),
-	array( 'deno',                     'Deno',                     'Back-end' ),
-	array( 'php',                      'PHP',                      'Back-end' ),
-	array( 'python',                   'Python',                   'Back-end' ),
-	array( 'bash',                     'Bash',                     'Back-end' ),
-	array( 'curl',                     'Curl',                     'Back-end' ),
-	array( 'docker',                   'Docker',                   'Back-end' ),
-	array( 'postman',                  'Postman',                  'Back-end' ),
+	array( 'typescript',               'TypeScript',               'Back-end',                'https://www.typescriptlang.org/' ),
+	array( 'javascript',               'JavaScript',               'Back-end',                'https://developer.mozilla.org/en-US/docs/Web/JavaScript' ),
+	array( 'nodejs',                   'Node.js',                  'Back-end',                'https://nodejs.org/' ),
+	array( 'nestjs',                   'Nest.js',                  'Back-end',                'https://nestjs.com/' ),
+	array( 'vite',                     'Vite',                     'Back-end',                'https://vite.dev/' ),
+	array( 'bun',                      'Bun',                      'Back-end',                'https://bun.sh/' ),
+	array( 'deno',                     'Deno',                     'Back-end',                'https://deno.com/' ),
+	array( 'php',                      'PHP',                      'Back-end',                'https://www.php.net/' ),
+	array( 'python',                   'Python',                   'Back-end',                'https://www.python.org/' ),
+	array( 'bash',                     'Bash',                     'Back-end',                'https://www.gnu.org/software/bash/' ),
+	array( 'curl',                     'Curl',                     'Back-end',                'https://curl.se/' ),
+	array( 'docker',                   'Docker',                   'Back-end',                'https://www.docker.com/' ),
+	array( 'postman',                  'Postman',                  'Back-end',                'https://www.postman.com/' ),
 
 	// --- Data Storage & Transfer ---
-	array( 'mysql',                    'MySQL',                    'Data Storage & Transfer' ),
-	array( 'postgres',                 'Postgres',                 'Data Storage & Transfer' ),
-	array( 'mariadb',                  'MariaDB',                  'Data Storage & Transfer' ),
-	array( 'graphql',                  'GraphQL',                  'Data Storage & Transfer' ),
-	array( 'typeorm',                  'TypeORM',                  'Data Storage & Transfer' ),
-	array( 'yup',                      'Yup',                      'Data Storage & Transfer' ),
-	array( 'pandas',                   'Pandas',                   'Data Storage & Transfer' ),
-	array( 'numpy',                    'NumPy',                    'Data Storage & Transfer' ),
-	array( 'pydantic',                 'Pydantic',                 'Data Storage & Transfer' ),
-	array( 'api-design',               'API Design & Development', 'Data Storage & Transfer' ),
+	array( 'mysql',                    'MySQL',                    'Data Storage & Transfer', 'https://www.mysql.com/' ),
+	array( 'postgres',                 'Postgres',                 'Data Storage & Transfer', 'https://www.postgresql.org/' ),
+	array( 'mariadb',                  'MariaDB',                  'Data Storage & Transfer', 'https://mariadb.org/' ),
+	array( 'graphql',                  'GraphQL',                  'Data Storage & Transfer', 'https://graphql.org/' ),
+	array( 'typeorm',                  'TypeORM',                  'Data Storage & Transfer', 'https://typeorm.io/' ),
+	array( 'yup',                      'Yup',                      'Data Storage & Transfer', 'https://github.com/jquense/yup' ),
+	array( 'pandas',                   'Pandas',                   'Data Storage & Transfer', 'https://pandas.pydata.org/' ),
+	array( 'numpy',                    'NumPy',                    'Data Storage & Transfer', 'https://numpy.org/' ),
+	array( 'pydantic',                 'Pydantic',                 'Data Storage & Transfer', 'https://pydantic.dev/docs/' ),
+	array( 'api-design',               'API Design & Development', 'Data Storage & Transfer', '' ),
 
 	// --- Mockups/Testing ---
-	array( 'jest',                     'Jest',                     'Mockups/Testing' ),
-	array( 'react-testing-library',    'React Testing Library',    'Mockups/Testing' ),
-	array( 'supertest',                'Supertest',                'Mockups/Testing' ),
-	array( 'playwright',               'Playwright',               'Mockups/Testing' ),
-	array( 'puppeteer',                'Puppeteer',                'Mockups/Testing' ),
-	array( 'cypress',                  'Cypress',                  'Mockups/Testing' ),
-	array( 'eslint',                   'ESLint',                   'Mockups/Testing' ),
-	array( 'prettier',                 'Prettier',                 'Mockups/Testing' ),
-	array( 'php-codesniffer',          'PHP CodeSniffer',          'Mockups/Testing' ),
-	array( 'phpstan',                  'PHPStan',                  'Mockups/Testing' ),
-	array( 'phpunit',                  'PHPUnit',                  'Mockups/Testing' ),
-	array( 'pytest',                   'Pytest',                   'Mockups/Testing' ),
-	array( 'mypy',                     'Mypy',                     'Mockups/Testing' ),
-	array( 'black',                    'Black',                    'Mockups/Testing' ),
-	array( 'isort',                    'Isort',                    'Mockups/Testing' ),
-	array( 'bandit',                   'Bandit',                   'Mockups/Testing' ),
+	array( 'jest',                     'Jest',                     'Mockups/Testing',         'https://jestjs.io/' ),
+	array( 'react-testing-library',    'React Testing Library',    'Mockups/Testing',         'https://testing-library.com/docs/react-testing-library/intro/' ),
+	array( 'supertest',                'Supertest',                'Mockups/Testing',         'https://github.com/forwardemail/supertest' ),
+	array( 'playwright',               'Playwright',               'Mockups/Testing',         'https://playwright.dev/' ),
+	array( 'puppeteer',                'Puppeteer',                'Mockups/Testing',         'https://pptr.dev/' ),
+	array( 'cypress',                  'Cypress',                  'Mockups/Testing',         'https://www.cypress.io/' ),
+	array( 'eslint',                   'ESLint',                   'Mockups/Testing',         'https://eslint.org/' ),
+	array( 'prettier',                 'Prettier',                 'Mockups/Testing',         'https://prettier.io/' ),
+	array( 'php-codesniffer',          'PHP CodeSniffer',          'Mockups/Testing',         'https://github.com/PHPCSStandards/PHP_CodeSniffer' ),
+	array( 'phpstan',                  'PHPStan',                  'Mockups/Testing',         'https://phpstan.org/' ),
+	array( 'phpunit',                  'PHPUnit',                  'Mockups/Testing',         'https://phpunit.de/' ),
+	array( 'pytest',                   'Pytest',                   'Mockups/Testing',         'https://docs.pytest.org/' ),
+	array( 'mypy',                     'Mypy',                     'Mockups/Testing',         'https://mypy-lang.org/' ),
+	array( 'black',                    'Black',                    'Mockups/Testing',         'https://black.readthedocs.io/' ),
+	array( 'isort',                    'Isort',                    'Mockups/Testing',         'https://pycqa.github.io/isort/' ),
+	array( 'bandit',                   'Bandit',                   'Mockups/Testing',         'https://bandit.readthedocs.io/' ),
 
 	// --- UX Design & Analytics ---
-	array( 'figma',                    'Figma',                    'UX Design & Analytics' ),
-	array( 'google-analytics',         'Google Analytics (GA4)',   'UX Design & Analytics' ),
-	array( 'tableau',                  'Tableau',                  'UX Design & Analytics' ),
-	array( 'google-tag-manager',       'Google Tag Manager',       'UX Design & Analytics' ),
-	array( 'confluence',               'Confluence',               'UX Design & Analytics' ),
-	array( 'grafana',                  'Grafana',                  'UX Design & Analytics' ),
-	array( 'prometheus',               'Prometheus',               'UX Design & Analytics' ),
-	array( 'jaeger',                   'Jaeger',                   'UX Design & Analytics' ),
+	array( 'figma',                    'Figma',                    'UX Design & Analytics',   'https://www.figma.com/' ),
+	array( 'google-analytics',         'Google Analytics (GA4)',   'UX Design & Analytics',   'https://developers.google.com/analytics' ),
+	array( 'tableau',                  'Tableau',                  'UX Design & Analytics',   'https://www.tableau.com/' ),
+	array( 'google-tag-manager',       'Google Tag Manager',       'UX Design & Analytics',   'https://developers.google.com/tag-platform/tag-manager' ),
+	array( 'confluence',               'Confluence',               'UX Design & Analytics',   'https://www.atlassian.com/software/confluence' ),
+	array( 'grafana',                  'Grafana',                  'UX Design & Analytics',   'https://grafana.com/' ),
+	array( 'prometheus',               'Prometheus',               'UX Design & Analytics',   'https://prometheus.io/' ),
+	array( 'jaeger',                   'Jaeger',                   'UX Design & Analytics',   'https://www.jaegertracing.io/' ),
 
 	// --- AWS Services ---
-	array( 'aws-bedrock',              'AWS Bedrock',              'AWS Services' ),
-	array( 'aws-agentcore',            'Amazon Bedrock AgentCore', 'AWS Services' ),
-	array( 'aws-sagemaker',            'AWS SageMaker',            'AWS Services' ),
-	array( 'aws-cdk',                  'AWS CDK',                  'AWS Services' ),
-	array( 'aws-cloudformation',       'AWS CloudFormation',       'AWS Services' ),
-	array( 'aws-sdk',                  'AWS SDK',                  'AWS Services' ),
-	array( 'aws-ecs',                  'AWS ECS',                  'AWS Services' ),
-	array( 'aws-lambda',               'AWS Lambda',               'AWS Services' ),
-	array( 'aws-fargate',              'AWS Fargate',              'AWS Services' ),
-	array( 'aws-ec2',                  'AWS EC2',                  'AWS Services' ),
-	array( 'aws-batch',                'AWS Batch',                'AWS Services' ),
-	array( 'aws-rds',                  'AWS RDS',                  'AWS Services' ),
-	array( 'aws-aurora',               'AWS Aurora',               'AWS Services' ),
-	array( 'aws-redshift',             'AWS Redshift',             'AWS Services' ),
-	array( 'aws-glue',                 'AWS Glue',                 'AWS Services' ),
-	array( 'aws-s3',                   'AWS S3',                   'AWS Services' ),
-	array( 'aws-eventbridge',          'AWS EventBridge',          'AWS Services' ),
-	array( 'aws-secrets-manager',      'AWS Secrets Manager',      'AWS Services' ),
-	array( 'aws-kms',                  'AWS KMS',                  'AWS Services' ),
-	array( 'aws-acm',                  'AWS ACM',                  'AWS Services' ),
-	array( 'aws-ssm',                  'AWS SSM',                  'AWS Services' ),
-	array( 'aws-codepipeline',         'AWS CodePipeline',         'AWS Services' ),
-	array( 'aws-codebuild',            'AWS CodeBuild',            'AWS Services' ),
-	array( 'aws-cloudfront',           'AWS CloudFront',           'AWS Services' ),
-	array( 'aws-cloudwatch',           'AWS CloudWatch',           'AWS Services' ),
-	array( 'aws-sqs',                  'AWS SQS',                  'AWS Services' ),
-	array( 'aws-sns',                  'AWS SNS',                  'AWS Services' ),
-	array( 'aws-ses',                  'AWS SES',                  'AWS Services' ),
-	array( 'aws-vpc',                  'AWS VPC',                  'AWS Services' ),
-	array( 'aws-route-53',             'AWS Route 53',             'AWS Services' ),
-	array( 'aws-iam',                  'AWS IAM',                  'AWS Services' ),
-	array( 'aws-identity-center',      'AWS Identity Center',      'AWS Services' ),
-	array( 'aws-cloudtrail',           'AWS CloudTrail',           'AWS Services' ),
-	array( 'aws-guardduty',            'AWS GuardDuty',            'AWS Services' ),
-	array( 'aws-inspector',            'AWS Inspector',            'AWS Services' ),
-	array( 'aws-trusted-advisor',      'AWS Trusted Advisor',      'AWS Services' ),
-	array( 'aws-security-hub',         'AWS Security Hub',         'AWS Services' ),
+	array( 'aws-bedrock',              'AWS Bedrock',              'AWS Services',            'https://aws.amazon.com/bedrock/' ),
+	array( 'aws-agentcore',            'Amazon Bedrock AgentCore', 'AWS Services',            'https://docs.aws.amazon.com/bedrock-agentcore/' ),
+	array( 'aws-sagemaker',            'AWS SageMaker',            'AWS Services',            'https://aws.amazon.com/sagemaker/' ),
+	array( 'aws-cdk',                  'AWS CDK',                  'AWS Services',            'https://aws.amazon.com/cdk/' ),
+	array( 'aws-cloudformation',       'AWS CloudFormation',       'AWS Services',            'https://aws.amazon.com/cloudformation/' ),
+	array( 'aws-sdk',                  'AWS SDK',                  'AWS Services',            'https://builder.aws.com/build/tools' ),
+	array( 'aws-ecs',                  'AWS ECS',                  'AWS Services',            'https://aws.amazon.com/ecs/' ),
+	array( 'aws-lambda',               'AWS Lambda',               'AWS Services',            'https://aws.amazon.com/lambda/' ),
+	array( 'aws-fargate',              'AWS Fargate',              'AWS Services',            'https://aws.amazon.com/fargate/' ),
+	array( 'aws-ec2',                  'AWS EC2',                  'AWS Services',            'https://aws.amazon.com/ec2/' ),
+	array( 'aws-batch',                'AWS Batch',                'AWS Services',            'https://aws.amazon.com/batch/' ),
+	array( 'aws-rds',                  'AWS RDS',                  'AWS Services',            'https://aws.amazon.com/rds/' ),
+	array( 'aws-aurora',               'AWS Aurora',               'AWS Services',            'https://aws.amazon.com/rds/aurora/' ),
+	array( 'aws-redshift',             'AWS Redshift',             'AWS Services',            'https://aws.amazon.com/redshift/' ),
+	array( 'aws-glue',                 'AWS Glue',                 'AWS Services',            'https://aws.amazon.com/glue/' ),
+	array( 'aws-s3',                   'AWS S3',                   'AWS Services',            'https://aws.amazon.com/s3/' ),
+	array( 'aws-eventbridge',          'AWS EventBridge',          'AWS Services',            'https://aws.amazon.com/eventbridge/' ),
+	array( 'aws-secrets-manager',      'AWS Secrets Manager',      'AWS Services',            'https://aws.amazon.com/secrets-manager/' ),
+	array( 'aws-kms',                  'AWS KMS',                  'AWS Services',            'https://aws.amazon.com/kms/' ),
+	array( 'aws-acm',                  'AWS ACM',                  'AWS Services',            'https://aws.amazon.com/certificate-manager/' ),
+	array( 'aws-ssm',                  'AWS SSM',                  'AWS Services',            'https://aws.amazon.com/systems-manager/' ),
+	array( 'aws-codepipeline',         'AWS CodePipeline',         'AWS Services',            'https://aws.amazon.com/codepipeline/' ),
+	array( 'aws-codebuild',            'AWS CodeBuild',            'AWS Services',            'https://aws.amazon.com/codebuild/' ),
+	array( 'aws-cloudfront',           'AWS CloudFront',           'AWS Services',            'https://aws.amazon.com/cloudfront/' ),
+	array( 'aws-cloudwatch',           'AWS CloudWatch',           'AWS Services',            'https://aws.amazon.com/cloudwatch/' ),
+	array( 'aws-sqs',                  'AWS SQS',                  'AWS Services',            'https://aws.amazon.com/sqs/' ),
+	array( 'aws-sns',                  'AWS SNS',                  'AWS Services',            'https://aws.amazon.com/sns/' ),
+	array( 'aws-ses',                  'AWS SES',                  'AWS Services',            'https://aws.amazon.com/ses/' ),
+	array( 'aws-vpc',                  'AWS VPC',                  'AWS Services',            'https://aws.amazon.com/vpc/' ),
+	array( 'aws-route-53',             'AWS Route 53',             'AWS Services',            'https://aws.amazon.com/route53/' ),
+	array( 'aws-iam',                  'AWS IAM',                  'AWS Services',            'https://aws.amazon.com/iam/' ),
+	array( 'aws-identity-center',      'AWS Identity Center',      'AWS Services',            'https://aws.amazon.com/iam/identity-center/' ),
+	array( 'aws-cloudtrail',           'AWS CloudTrail',           'AWS Services',            'https://aws.amazon.com/cloudtrail/' ),
+	array( 'aws-guardduty',            'AWS GuardDuty',            'AWS Services',            'https://aws.amazon.com/guardduty/' ),
+	array( 'aws-inspector',            'AWS Inspector',            'AWS Services',            'https://aws.amazon.com/inspector/' ),
+	array( 'aws-trusted-advisor',      'AWS Trusted Advisor',      'AWS Services',            'https://aws.amazon.com/premiumsupport/technology/trusted-advisor/' ),
+	array( 'aws-security-hub',         'AWS Security Hub',         'AWS Services',            'https://aws.amazon.com/security-hub/' ),
 
 	// --- Tools/Practices ---
-	array( 'iac',                      'IaC',                      'Tools/Practices' ),
-	array( 'ci-cd',                    'CI/CD',                    'Tools/Practices' ),
-	array( 'devops',                   'DevOps',                   'Tools/Practices' ),
-	array( 'boto3',                    'Boto3',                    'Tools/Practices' ),
-	array( 'git',                      'Git',                      'Tools/Practices' ),
-	array( 'github',                   'GitHub',                   'Tools/Practices' ),
-	array( 'bitbucket',                'Bitbucket',                'Tools/Practices' ),
-	array( 'jetbrains',                'JetBrains',                'Tools/Practices' ),
-	array( 'vscode',                   'VS Code',                  'Tools/Practices' ),
-	array( 'swagger',                  'Swagger',                  'Tools/Practices' ),
-	array( 'linux-macos',              'Linux & macOS',            'Tools/Practices' ),
+	array( 'iac',                      'IaC',                      'Tools/Practices',         '' ),
+	array( 'ci-cd',                    'CI/CD',                    'Tools/Practices',         '' ),
+	array( 'devops',                   'DevOps',                   'Tools/Practices',         '' ),
+	array( 'boto3',                    'Boto3',                    'Tools/Practices',         'https://docs.aws.amazon.com/boto3/latest/' ),
+	array( 'git',                      'Git',                      'Tools/Practices',         'https://git-scm.com/' ),
+	array( 'github',                   'GitHub',                   'Tools/Practices',         'https://github.com/' ),
+	array( 'bitbucket',                'Bitbucket',                'Tools/Practices',         'https://bitbucket.org/product/' ),
+	array( 'jetbrains',                'JetBrains',                'Tools/Practices',         'https://www.jetbrains.com/' ),
+	array( 'vscode',                   'VS Code',                  'Tools/Practices',         'https://code.visualstudio.com/' ),
+	array( 'swagger',                  'Swagger',                  'Tools/Practices',         'https://swagger.io/' ),
+	array( 'linux-macos',              'Linux & macOS',            'Tools/Practices',         '' ),
 
 	// --- Audio (for pre-tech career roles & media projects) ---
-	array( 'pro-tools',                'Pro Tools',                'Audio' ),
-	array( 'audio-engineering',        'Audio Engineering',        'Audio' ),
-	array( 'mixing',                   'Mixing',                   'Audio' ),
-	array( 'recording',                'Recording',                'Audio' ),
-	array( 'digital-editing',          'Digital Editing',          'Audio' ),
-	array( 'producing',                'Producing',                'Audio' ),
+	array( 'pro-tools',                'Pro Tools',                'Audio',                   'https://www.avid.com/pro-tools' ),
+	array( 'audio-engineering',        'Audio Engineering',        'Audio',                   '' ),
+	array( 'mixing',                   'Mixing',                   'Audio',                   '' ),
+	array( 'recording',                'Recording',                'Audio',                   '' ),
+	array( 'digital-editing',          'Digital Editing',          'Audio',                   '' ),
+	array( 'producing',                'Producing',                'Audio',                   '' ),
 
 	// --- WordPress/CMS (used in Apollidon + Lead by Sales work) ---
-	array( 'wordpress',                'WordPress',                'CMS & E-commerce' ),
-	array( 'magento',                  'Magento',                  'CMS & E-commerce' ),
-	array( 'shopify',                  'Shopify',                  'CMS & E-commerce' ),
+	array( 'wordpress',                'WordPress',                'CMS & E-commerce',        'https://wordpress.org/' ),
+	array( 'magento',                  'Magento',                  'CMS & E-commerce',        'https://business.adobe.com/products/commerce.html' ),
+	array( 'shopify',                  'Shopify',                  'CMS & E-commerce',        'https://www.shopify.com/' ),
 );
 
 foreach ( $skills as $s ) {
-	list( $slug, $title, $type ) = $s;
+	list( $slug, $title, $type, $info_url ) = $s;
 	$id = rae_upsert( 'skill', $slug, array(
 		'post_title'   => $title,
 		'post_content' => '',
 	) );
 	if ( $id ) {
-		rae_set_meta( $id, array(
+		$meta = array(
 			'_skill_type'  => $type,
 			'_skill_value' => $title,
-		) );
+		);
+		if ( '' !== $info_url ) {
+			$meta['_skill_info_url'] = esc_url_raw( $info_url );
+		}
+		rae_set_meta( $id, $meta );
 	}
+}
+
+// `./seed.sh <env> portfolio skills` stops here: resume items, projects and
+// media credits, which may have been edited in WordPress, are left alone.
+if ( $rae_seed_skills_only ) {
+	WP_CLI::success( 'Skills seeded. Nothing else was touched.' );
+	return;
 }
 
 // =====================================================================
