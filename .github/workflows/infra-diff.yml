@@ -206,6 +206,8 @@ jobs:
       # --method template with --template compares the synthesized stack with
       # the downloaded file and makes no AWS call. Differences are not a
       # failure (no --fail); a synthesis error is.
+      # Both streams go to one file: with CI=true the CDK CLI writes the diff
+      # to stdout, otherwise to stderr.
       - name: cdk diff
         working-directory: ./infrastructure
         env:
@@ -225,12 +227,12 @@ jobs:
                 --template "$out/deployed-$name.json" \
                 --method template \
                 --no-color --no-notices --no-version-reporting \
-                > "$out/$name.stdout" 2> "$out/$name.diff"; then
+                > "$out/$name.diff" 2>&1; then
               failed=1
               stop="stop-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
               echo "::error::cdk diff failed for $stack"
               echo "::stop-commands::$stop"
-              cat "$out/$name.stdout" "$out/$name.diff"
+              cat "$out/$name.diff"
               echo "::$stop::"
             fi
           done
