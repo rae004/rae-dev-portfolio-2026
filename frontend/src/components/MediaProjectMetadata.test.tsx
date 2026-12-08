@@ -84,6 +84,43 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Sam Strings')).toBeInTheDocument()
     })
 
+    it('shows the producer in its own section directly above collaborators (#417)', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      const headings = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
+      expect(headings.indexOf('Producer')).toBeGreaterThanOrEqual(0)
+      expect(headings.indexOf('Collaborators')).toBe(headings.indexOf('Producer') + 1)
+    })
+
+    it('labels comma-separated producers as Producers with one badge per name', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullMusic, music_producer: 'Pat Producer, Quinn Mixer' }}
+        />
+      )
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 3, name: 'Producer' })).not.toBeInTheDocument()
+      expect(screen.getByText('Pat Producer')).toHaveClass('badge')
+      expect(screen.getByText('Quinn Mixer')).toHaveClass('badge')
+    })
+
+    it.each(['Jimmy Jam & Terry Lewis', 'Pat Producer and Quinn Mixer'])(
+      'keeps "%s" whole as a single Producer credit',
+      value => {
+        render(<MediaProjectMetadata project={{ ...fullMusic, music_producer: value }} />)
+
+        expect(screen.getByRole('heading', { level: 3, name: 'Producer' })).toBeInTheDocument()
+        expect(screen.getByText(value)).toHaveClass('badge')
+      }
+    )
+
+    it('leaves the Producer section out when no producer is set', () => {
+      render(<MediaProjectMetadata project={{ ...fullMusic, music_producer: null }} />)
+
+      expect(screen.queryByRole('heading', { level: 3, name: 'Producer' })).not.toBeInTheDocument()
+    })
+
     it('renders streaming links when the project has them', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
 
@@ -142,12 +179,24 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Streaming')).toBeInTheDocument()
     })
 
+    it('labels several audio producers as Producers, splitting comma-separated names', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullAudioPost, audio_producers: ['Polly Producer, Quinn Mixer'] }}
+        />
+      )
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByText('Polly Producer')).toHaveClass('badge')
+      expect(screen.getByText('Quinn Mixer')).toHaveClass('badge')
+    })
+
     it('lists the team under writers, producers, cast and studios', () => {
       render(<MediaProjectMetadata project={fullAudioPost} />)
 
       expect(screen.getByRole('heading', { level: 3, name: 'Writers' })).toBeInTheDocument()
       expect(screen.getByText('Will Writer')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Producer' })).toBeInTheDocument()
       expect(screen.getByText('Polly Producer')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Cast' })).toBeInTheDocument()
       expect(screen.getByText('Alex Actor')).toBeInTheDocument()

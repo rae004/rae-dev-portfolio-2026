@@ -7,6 +7,18 @@ interface MediaProjectMetadataProps {
   layout?: 'detailed' | 'compact'
 }
 
+// Producer fields are typed as free text, comma-separated ("Ann Lee, Bo Diaz"),
+// so split them into individual names: one badge each, and a heading that
+// reads "Producer" for one name and "Producers" for several. Only commas
+// split: "Jimmy Jam & Terry Lewis" is one credit and stays whole.
+const splitNames = (value: string | string[] | null | undefined): string[] =>
+  (Array.isArray(value) ? value : [value ?? ''])
+    .flatMap(entry => entry.split(','))
+    .map(name => name.trim())
+    .filter(Boolean)
+
+const producerHeading = (names: string[]) => (names.length > 1 ? 'Producers' : 'Producer')
+
 const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
   const renderMusicMetadata = (musicProject: MusicProject) => (
     <div className='space-y-4'>
@@ -154,28 +166,6 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
             </div>
           )}
 
-          {musicProject.music_producer && (
-            <div className='flex items-center gap-2'>
-              <svg
-                className='w-5 h-5 text-primary'
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  strokeWidth={2}
-                  d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
-                />
-              </svg>
-              <div>
-                <span className='text-sm text-base-content/80'>Producer:</span>
-                <div className='font-medium'>{musicProject.music_producer}</div>
-              </div>
-            </div>
-          )}
-
           {musicProject.music_artist_website && (
             <div className='flex items-center gap-2'>
               <svg
@@ -234,6 +224,22 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
             {musicProject.music_songs_list.map((song, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
                 {song}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Producer */}
+      {splitNames(musicProject.music_producer).length > 0 && (
+        <div>
+          <h3 className='font-semibold mb-2'>
+            {producerHeading(splitNames(musicProject.music_producer))}
+          </h3>
+          <div className='flex flex-wrap gap-2'>
+            {splitNames(musicProject.music_producer).map((producer, index) => (
+              <span key={index} className='badge badge-grow badge-neutral'>
+                {producer}
               </span>
             ))}
           </div>
@@ -469,9 +475,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_producers && audioProject.audio_producers.length > 0 && (
         <div>
-          <h3 className='font-semibold mb-2'>Producers</h3>
+          <h3 className='font-semibold mb-2'>
+            {producerHeading(splitNames(audioProject.audio_producers))}
+          </h3>
           <div className='flex flex-wrap gap-2'>
-            {audioProject.audio_producers.map((producer, index) => (
+            {splitNames(audioProject.audio_producers).map((producer, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
                 {producer}
               </span>
