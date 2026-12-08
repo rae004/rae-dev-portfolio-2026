@@ -20,6 +20,58 @@ const splitNames = (value: string | string[] | null | undefined): string[] =>
 
 const producerHeading = (names: string[]) => (names.length > 1 ? 'Producers' : 'Producer')
 
+const ICON_PATHS = {
+  album:
+    'M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3',
+  role: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+  company:
+    'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+}
+
+// One labelled row with an icon. Renders nothing when the value is blank.
+const DetailRow = ({
+  label,
+  value,
+  icon,
+  tone,
+}: {
+  label: string
+  value?: string | null
+  icon: keyof typeof ICON_PATHS
+  tone: 'primary' | 'secondary'
+}) =>
+  value ? (
+    <div className='flex items-start gap-2'>
+      <svg
+        className={`w-5 h-5 mt-0.5 shrink-0 ${tone === 'primary' ? 'text-primary' : 'text-secondary'}`}
+        fill='none'
+        stroke='currentColor'
+        viewBox='0 0 24 24'
+      >
+        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d={ICON_PATHS[icon]} />
+      </svg>
+      <div className='min-w-0'>
+        <span className='text-sm text-base-content/80'>{label}:</span>
+        <div className='font-medium'>{value}</div>
+      </div>
+    </div>
+  ) : null
+
+// A heading with one badge per entry. Renders nothing when the list is empty.
+const BadgeList = ({ heading, items }: { heading: string; items: string[] }) =>
+  items.length > 0 ? (
+    <div>
+      <h3 className='font-semibold mb-2'>{heading}</h3>
+      <div className='flex flex-wrap gap-2'>
+        {items.map((item, index) => (
+          <span key={index} className='badge badge-grow badge-neutral'>
+            {item}
+          </span>
+        ))}
+      </div>
+    </div>
+  ) : null
+
 const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
   const renderMusicMetadata = (musicProject: MusicProject) => (
     <div className='space-y-4'>
@@ -119,6 +171,14 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
         {/* Additional Info */}
         <div className='space-y-3'>
+          <DetailRow
+            label='Album'
+            value={musicProject.music_album_title}
+            icon='album'
+            tone='primary'
+          />
+          <DetailRow label='Role' value={musicProject.music_role} icon='role' tone='primary' />
+
           {musicProject.music_duration && (
             <div className='flex items-start gap-2'>
               <svg
@@ -197,15 +257,14 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       </div>
 
       {/* Albums and Songs */}
-      {(musicProject.music_album_names?.length || musicProject.music_songs_list?.length) && (
-        <div className='divider'></div>
-      )}
+      {(splitNames(musicProject.music_album_names).length > 0 ||
+        splitNames(musicProject.music_songs_list).length > 0) && <div className='divider'></div>}
 
-      {musicProject.music_album_names && musicProject.music_album_names.length > 0 && (
+      {splitNames(musicProject.music_album_names).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Albums</h3>
           <div className='flex flex-wrap gap-2'>
-            {musicProject.music_album_names.map((album, index) => (
+            {splitNames(musicProject.music_album_names).map((album, index) => (
               <span key={index} className='badge badge-grow badge-primary'>
                 {album}
               </span>
@@ -214,11 +273,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         </div>
       )}
 
-      {musicProject.music_songs_list && musicProject.music_songs_list.length > 0 && (
+      {splitNames(musicProject.music_songs_list).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Songs</h3>
           <div className='flex flex-wrap gap-2'>
-            {musicProject.music_songs_list.map((song, index) => (
+            {splitNames(musicProject.music_songs_list).map((song, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
                 {song}
               </span>
@@ -256,6 +315,10 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           </div>
         </div>
       )}
+
+      <BadgeList heading='Credits' items={splitNames(musicProject.music_credits)} />
+      <BadgeList heading='Studios' items={musicProject.music_studios?.filter(Boolean) ?? []} />
+      <BadgeList heading='Equipment' items={splitNames(musicProject.music_equipment_used)} />
     </div>
   )
 
@@ -355,6 +418,14 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
         {/* Additional Info */}
         <div className='space-y-3'>
+          <DetailRow
+            label='Production Company'
+            value={audioProject.audio_production_company}
+            icon='company'
+            tone='secondary'
+          />
+          <DetailRow label='Role' value={audioProject.audio_role} icon='role' tone='secondary' />
+
           {audioProject.audio_release_date && (
             <div className='flex items-start gap-2'>
               <svg
@@ -448,10 +519,15 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       </div>
 
       {/* Team Lists */}
-      {(audioProject.audio_writers?.length ||
-        audioProject.audio_producers?.length ||
-        audioProject.audio_actors?.length ||
-        audioProject.audio_studios?.length) && <div className='divider'></div>}
+      {[
+        audioProject.audio_writers,
+        audioProject.audio_producers,
+        audioProject.audio_actors,
+        audioProject.audio_studios,
+        audioProject.audio_collaborators,
+        audioProject.audio_credits,
+        audioProject.audio_equipment_used,
+      ].some(list => splitNames(list).length > 0) && <div className='divider'></div>}
 
       {splitNames(audioProject.audio_writers).length > 0 && (
         <div>
@@ -466,7 +542,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         </div>
       )}
 
-      {audioProject.audio_producers && audioProject.audio_producers.length > 0 && (
+      {splitNames(audioProject.audio_producers).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>
             {producerHeading(splitNames(audioProject.audio_producers))}
@@ -506,6 +582,10 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           </div>
         </div>
       )}
+
+      <BadgeList heading='Collaborators' items={splitNames(audioProject.audio_collaborators)} />
+      <BadgeList heading='Credits' items={splitNames(audioProject.audio_credits)} />
+      <BadgeList heading='Equipment' items={splitNames(audioProject.audio_equipment_used)} />
 
       {/* Technical Team */}
       {(audioProject.audio_engineer || audioProject.audio_sound_designer) && (

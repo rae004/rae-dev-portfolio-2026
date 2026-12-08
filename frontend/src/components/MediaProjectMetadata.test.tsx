@@ -16,6 +16,11 @@ const fullMusic = makeMediaProject({
   music_album_names: ['First Light', 'Second Wind'],
   music_songs_list: ['Opening Track', 'Closing Track'],
   music_collaborators: ['Sam Strings'],
+  music_album_title: 'Greatest Fixtures',
+  music_role: 'Mix Engineer',
+  music_credits: ['Casey Credit'],
+  music_studios: ['Room B'],
+  music_equipment_used: ['Tape Machine'],
   music_online_links: [
     { platform: 'Spotify', url: 'https://open.spotify.com/album/1', type: 'audio' },
   ],
@@ -38,6 +43,11 @@ const fullAudioPost = makeMediaProject({
   audio_engineer: 'Erin Engineer',
   audio_sound_designer: 'Sasha Designer',
   audio_distribution: 'Streaming',
+  audio_production_company: 'Fixture Films',
+  audio_role: 'Re-recording Mixer',
+  audio_collaborators: ['Cory Collab'],
+  audio_credits: ['Cam Credit'],
+  audio_equipment_used: ['Mixing Desk'],
 })
 
 describe('MediaProjectMetadata', () => {
@@ -116,19 +126,65 @@ describe('MediaProjectMetadata', () => {
       expect(screen.queryByRole('heading', { name: 'Collaborators' })).not.toBeInTheDocument()
     })
 
-    it('does not split album or song titles that contain a comma', () => {
+    it('shows comma-separated albums and songs as one badge per title', () => {
       render(
         <MediaProjectMetadata
           project={{
             ...fullMusic,
-            music_album_names: ['Hello, Goodbye'],
-            music_songs_list: ['Wait, What'],
+            music_album_names: ['First Light, Second Wind'],
+            music_songs_list: ['Opening Track, Closing Track'],
           }}
         />
       )
 
-      expect(screen.getByText('Hello, Goodbye')).toHaveClass('badge')
-      expect(screen.getByText('Wait, What')).toHaveClass('badge')
+      for (const text of ['First Light', 'Second Wind', 'Opening Track', 'Closing Track']) {
+        expect(screen.getByText(text)).toHaveClass('badge')
+      }
+    })
+
+    it('shows the album title, role, credits, studios and equipment (#420)', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullMusic, music_equipment_used: ['Tape Machine, Plate Reverb'] }}
+        />
+      )
+
+      expect(screen.getByText('Album:')).toBeInTheDocument()
+      expect(screen.getByText('Greatest Fixtures')).toBeInTheDocument()
+      expect(screen.getByText('Role:')).toBeInTheDocument()
+      expect(screen.getByText('Mix Engineer')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Credits' })).toBeInTheDocument()
+      expect(screen.getByText('Casey Credit')).toHaveClass('badge')
+      expect(screen.getByRole('heading', { level: 3, name: 'Studios' })).toBeInTheDocument()
+      expect(screen.getByText('Room B')).toHaveClass('badge')
+      expect(screen.getByRole('heading', { level: 3, name: 'Equipment' })).toBeInTheDocument()
+      expect(screen.getByText('Tape Machine')).toHaveClass('badge')
+      expect(screen.getByText('Plate Reverb')).toHaveClass('badge')
+    })
+
+    it('shows nothing extra when the API sends every list empty', () => {
+      const { container } = render(
+        <MediaProjectMetadata
+          project={makeMediaProject({
+            project_type: 'Music',
+            music_artist_name: 'Solo Act',
+            music_album_title: null,
+            music_role: null,
+            music_album_names: [],
+            music_songs_list: [],
+            music_collaborators: [],
+            music_credits: [],
+            music_studios: [],
+            music_equipment_used: [],
+          })}
+        />
+      )
+
+      expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
+      expect(screen.queryByText('Album:')).not.toBeInTheDocument()
+      expect(screen.queryByText('Role:')).not.toBeInTheDocument()
+      // An empty list must not leak a stray "0" from a length check.
+      expect(container.querySelector('.card-body')?.textContent).not.toMatch(/0/)
     })
 
     it('shows the producer in its own section directly above collaborators (#417)', () => {
@@ -266,6 +322,42 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Wendy Scribe')).toHaveClass('badge')
       expect(screen.getByText('Alex Actor')).toHaveClass('badge')
       expect(screen.getByText('Ann Player & Co')).toHaveClass('badge')
+    })
+
+    it('shows the production company, role, collaborators, credits and equipment (#420)', () => {
+      render(<MediaProjectMetadata project={fullAudioPost} />)
+
+      expect(screen.getByText('Production Company:')).toBeInTheDocument()
+      expect(screen.getByText('Fixture Films')).toBeInTheDocument()
+      expect(screen.getByText('Role:')).toBeInTheDocument()
+      expect(screen.getByText('Re-recording Mixer')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Collaborators' })).toBeInTheDocument()
+      expect(screen.getByText('Cory Collab')).toHaveClass('badge')
+      expect(screen.getByRole('heading', { level: 3, name: 'Credits' })).toBeInTheDocument()
+      expect(screen.getByText('Cam Credit')).toHaveClass('badge')
+      expect(screen.getByRole('heading', { level: 3, name: 'Equipment' })).toBeInTheDocument()
+      expect(screen.getByText('Mixing Desk')).toHaveClass('badge')
+    })
+
+    it('shows no divider text when the API sends every audio list empty', () => {
+      const { container } = render(
+        <MediaProjectMetadata
+          project={makeMediaProject({
+            project_type: 'Audio_Post_Production',
+            audio_director: 'Only Director',
+            audio_writers: [],
+            audio_producers: [],
+            audio_actors: [],
+            audio_studios: [],
+            audio_collaborators: [],
+            audio_credits: [],
+            audio_equipment_used: [],
+          })}
+        />
+      )
+
+      expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
+      expect(container.querySelector('.card-body')?.textContent).not.toMatch(/0/)
     })
 
     it('does not split studio names that contain a comma', () => {

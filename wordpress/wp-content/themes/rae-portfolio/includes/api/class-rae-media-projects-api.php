@@ -200,37 +200,31 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 	/**
 	 * Get music project specific data
 	 *
+	 * Returns every field the music admin form saves (see
+	 * Rae_Media_Project_Details::MUSIC_FIELDS), so the two cannot drift apart.
+	 *
 	 * @param int $post_id The post ID
 	 *
 	 * @return array Music project data
 	 */
 	private function get_music_project_data( int $post_id ): array {
 		return array(
-			'music_artist_name'    => get_post_meta( $post_id, '_music_artist_name', true )
-				? get_post_meta( $post_id, '_music_artist_name', true )
-				: null,
-			'music_genre'          => get_post_meta( $post_id, '_music_genre', true )
-				? get_post_meta( $post_id, '_music_genre', true )
-				: null,
-			'music_record_label'   => get_post_meta( $post_id, '_music_record_label', true )
-				? get_post_meta( $post_id, '_music_record_label', true )
-				: null,
-			'music_release_date'   => get_post_meta( $post_id, '_music_release_date', true )
-				? get_post_meta( $post_id, '_music_release_date', true )
-				: null,
-			'music_album_title'    => get_post_meta( $post_id, '_music_album_title', true )
-				? get_post_meta( $post_id, '_music_album_title', true )
-				: null,
-			'music_role'           => get_post_meta( $post_id, '_music_role', true )
-				? get_post_meta( $post_id, '_music_role', true )
-				: null,
+			'music_artist_name'    => $this->get_text_meta( $post_id, '_music_artist_name' ),
+			'music_album_title'    => $this->get_text_meta( $post_id, '_music_album_title' ),
+			'music_album_names'    => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_album_names' ),
+			'music_songs_list'     => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_songs_list' ),
+			'music_release_date'   => $this->get_text_meta( $post_id, '_music_release_date' ),
+			'music_artist_website' => $this->get_text_meta( $post_id, '_music_artist_website' ),
+			'music_genre'          => $this->get_text_meta( $post_id, '_music_genre' ),
+			'music_record_label'   => $this->get_text_meta( $post_id, '_music_record_label' ),
+			'music_duration'       => $this->get_text_meta( $post_id, '_music_duration' ),
+			'music_studio'         => $this->get_text_meta( $post_id, '_music_studio' ),
+			'music_studios'        => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_studios' ),
+			'music_role'           => $this->get_text_meta( $post_id, '_music_role' ),
+			'music_producer'       => $this->get_text_meta( $post_id, '_music_producer' ),
+			'music_collaborators'  => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_collaborators' ),
 			'music_credits'        => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_credits' ),
 			'music_equipment_used' => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_equipment_used' ),
-			'music_studios'        => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_studios' ),
-			'music_producer'       => get_post_meta( $post_id, '_music_producer', true )
-				? get_post_meta( $post_id, '_music_producer', true )
-				: null,
-			'music_collaborators'  => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_collaborators' ),
 			'music_online_links'   => Rae_Media_Project_Details::get_streaming_links( $post_id ),
 		);
 	}
@@ -238,32 +232,49 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 	/**
 	 * Get audio post production project specific data
 	 *
+	 * Returns every field the audio post production admin form saves (see
+	 * Rae_Media_Project_Details::AUDIO_FIELDS).
+	 *
 	 * @param int $post_id The post ID
 	 *
 	 * @return array Audio post production project data
 	 */
 	private function get_audio_post_project_data( int $post_id ): array {
 		return array(
-			'audio_director'           => get_post_meta( $post_id, '_audio_director', true )
-				? get_post_meta( $post_id, '_audio_director', true )
-				: null,
-			'audio_genre'              => get_post_meta( $post_id, '_audio_genre', true )
-				? get_post_meta( $post_id, '_audio_genre', true )
-				: null,
-			'audio_release_date'       => get_post_meta( $post_id, '_audio_release_date', true )
-				? get_post_meta( $post_id, '_audio_release_date', true )
-				: null,
-			'audio_production_company' => get_post_meta( $post_id, '_audio_production_company', true )
-				? get_post_meta( $post_id, '_audio_production_company', true )
-				: null,
-			'audio_role'               => get_post_meta( $post_id, '_audio_role', true )
-				? get_post_meta( $post_id, '_audio_role', true )
-				: null,
+			'audio_project_name'       => $this->get_text_meta( $post_id, '_audio_project_name' ),
+			'audio_director'           => $this->get_text_meta( $post_id, '_audio_director' ),
+			'audio_writers'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_writers' ),
+			'audio_producers'          => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_producers' ),
+			'audio_actors'             => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_actors' ),
+			'audio_studios'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_studios' ),
+			'audio_production_company' => $this->get_text_meta( $post_id, '_audio_production_company' ),
+			'audio_genre'              => $this->get_text_meta( $post_id, '_audio_genre' ),
+			'audio_release_date'       => $this->get_text_meta( $post_id, '_audio_release_date' ),
+			'audio_project_type'       => $this->get_text_meta( $post_id, '_audio_project_type' ),
+			'audio_duration'           => $this->get_text_meta( $post_id, '_audio_duration' ),
+			'audio_language'           => $this->get_text_meta( $post_id, '_audio_language' ),
+			'audio_role'               => $this->get_text_meta( $post_id, '_audio_role' ),
+			'audio_engineer'           => $this->get_text_meta( $post_id, '_audio_engineer' ),
+			'audio_sound_designer'     => $this->get_text_meta( $post_id, '_audio_sound_designer' ),
+			'audio_collaborators'      => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_collaborators' ),
 			'audio_credits'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_credits' ),
 			'audio_equipment_used'     => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_equipment_used' ),
-			'audio_studios'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_studios' ),
-			'audio_producers'          => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_producers' ),
-			'audio_collaborators'      => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_collaborators' ),
+			'audio_awards'             => $this->get_text_meta( $post_id, '_audio_awards' ),
+			'audio_distribution'       => $this->get_text_meta( $post_id, '_audio_distribution' ),
 		);
+	}
+
+	/**
+	 * Read a single text meta value, or null when it is empty.
+	 *
+	 * @param int    $post_id  The post ID
+	 * @param string $meta_key The meta key to read
+	 *
+	 * @return string|null
+	 */
+	private function get_text_meta( int $post_id, string $meta_key ): ?string {
+		$value = get_post_meta( $post_id, $meta_key, true );
+
+		return is_string( $value ) && '' !== $value ? $value : null;
 	}
 }

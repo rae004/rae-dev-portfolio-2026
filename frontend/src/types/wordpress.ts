@@ -103,6 +103,7 @@ export interface MediaProject extends WordPressPost {
 
   // Music-specific fields
   music_artist_name?: string | null
+  music_album_title?: string | null
   music_album_names?: string[] | null
   music_songs_list?: string[] | null
   music_release_date?: string | null
@@ -112,8 +113,12 @@ export interface MediaProject extends WordPressPost {
   music_record_label?: string | null
   music_duration?: string | null
   music_studio?: string | null
+  music_studios?: string[] | null
+  music_role?: string | null
   music_producer?: string | null
   music_collaborators?: string[] | null
+  music_credits?: string[] | null
+  music_equipment_used?: string[] | null
 
   // Audio Post Production fields
   audio_project_name?: string | null
@@ -122,13 +127,18 @@ export interface MediaProject extends WordPressPost {
   audio_producers?: string[] | null
   audio_actors?: string[] | null
   audio_studios?: string[] | null
+  audio_production_company?: string | null
   audio_genre?: string | null
   audio_release_date?: string | null
   audio_project_type?: string | null
   audio_duration?: string | null
   audio_language?: string | null
+  audio_role?: string | null
   audio_engineer?: string | null
   audio_sound_designer?: string | null
+  audio_collaborators?: string[] | null
+  audio_credits?: string[] | null
+  audio_equipment_used?: string[] | null
   audio_awards?: string | null
   audio_distribution?: string | null
 }
