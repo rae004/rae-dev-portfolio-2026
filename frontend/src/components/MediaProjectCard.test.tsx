@@ -10,11 +10,14 @@ vi.mock('@tanstack/react-router', () => ({
     params,
     children,
     className,
+    ...rest
   }: {
     to: string
     params?: Record<string, string>
     children: ReactNode
     className?: string
+    tabIndex?: number
+    'aria-hidden'?: 'true'
   }) => {
     let href = to
     if (params) {
@@ -23,7 +26,7 @@ vi.mock('@tanstack/react-router', () => ({
       })
     }
     return (
-      <a href={href} className={className}>
+      <a href={href} className={className} {...rest}>
         {children}
       </a>
     )
@@ -117,6 +120,74 @@ describe('MediaProjectCard', () => {
     )
     expect(screen.getByText(/Director: Jane Doe/)).toBeInTheDocument()
     expect(screen.getByText(/Studios: Studio One, Studio Two/)).toBeInTheDocument()
+  })
+
+  describe('artwork thumbnail', () => {
+    const thumbnail = (container: HTMLElement) => container.querySelector('img')
+
+    it('shows the small featured image, lazy-loaded, linking to the project', () => {
+      const { container } = render(
+        <MediaProjectCard
+          project={makeMusic({
+            featured_image_url: 'https://cdn.test/cover.jpg',
+            featured_image_thumbnail_url: 'https://cdn.test/cover-300x300.jpg',
+          })}
+        />
+      )
+
+      const img = thumbnail(container)
+      expect(img).toHaveAttribute('src', 'https://cdn.test/cover-300x300.jpg')
+      expect(img).toHaveAttribute('loading', 'lazy')
+      expect(img).toHaveClass('object-cover', 'w-20', 'h-20', 'sm:w-32', 'sm:h-32')
+      expect(img?.closest('a')).toHaveAttribute('href', '/media/21')
+    })
+
+    it('keeps the thumbnail link out of the tab order and the accessibility tree', () => {
+      const { container } = render(
+        <MediaProjectCard
+          project={makeMusic({
+            featured_image_thumbnail_url: 'https://cdn.test/cover-300x300.jpg',
+          })}
+        />
+      )
+
+      const link = thumbnail(container)?.closest('a')
+      expect(link).toHaveAttribute('tabindex', '-1')
+      expect(link).toHaveAttribute('aria-hidden', 'true')
+      expect(thumbnail(container)).toHaveAttribute('alt', '')
+    })
+
+    it('falls back to the full image when there is no small version', () => {
+      const { container } = render(
+        <MediaProjectCard
+          project={makeMusic({
+            featured_image_url: 'https://cdn.test/cover.jpg',
+            featured_image_thumbnail_url: null,
+          })}
+        />
+      )
+
+      expect(thumbnail(container)).toHaveAttribute('src', 'https://cdn.test/cover.jpg')
+    })
+
+    it('shows no thumbnail when the project has no featured image', () => {
+      const { container } = render(<MediaProjectCard project={makeMusic()} />)
+
+      expect(thumbnail(container)).toBeNull()
+    })
+
+    it('shows no thumbnail in the detailed layout', () => {
+      const { container } = render(
+        <MediaProjectCard
+          layout='detailed'
+          project={makeMusic({
+            featured_image_thumbnail_url: 'https://cdn.test/cover-300x300.jpg',
+          })}
+        />
+      )
+
+      expect(thumbnail(container)).toBeNull()
+    })
   })
 
   it('renders related skills as preview pills', () => {

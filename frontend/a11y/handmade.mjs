@@ -20,6 +20,7 @@ const post = (id, slug, title, extra) => ({
   template: '',
   meta: [],
   featured_image_url: placeholderUrl(640, 360),
+  featured_image_thumbnail_url: placeholderUrl(300, 300),
   related_skills: [],
   gallery: [],
   ...extra,

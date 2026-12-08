@@ -141,13 +141,40 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
   )
 
   const displayDate = getMediaProjectDate(project)
+
+  // List rows show the artwork as a small square. The full-size image is the
+  // fallback for an API response that has no small version.
+  const thumbnailUrl = isDetailed
+    ? null
+    : project.featured_image_thumbnail_url || project.featured_image_url || null
   const displayMonth = formatMediaProjectDate(project, 'short')
 
   return (
     <div
-      className={`border-l-4 border-primary pl-6 pb-6 ${!isDetailed ? 'hover:bg-base-200/50 transition-colors' : ''}`}
+      className={`border-l-4 border-primary pl-6 pb-6 ${!isDetailed ? 'hover:bg-base-200/50 transition-colors' : ''} ${thumbnailUrl ? 'flex items-start gap-4' : ''}`}
     >
-      <div className='flex flex-col space-y-3'>
+      {thumbnailUrl && (
+        // The title below links to the same page, so this link is decorative:
+        // no second tab stop and nothing extra for a screen reader to read.
+        <Link
+          to='/media/$mediaId'
+          params={{ mediaId: project.id.toString() }}
+          className='shrink-0'
+          tabIndex={-1}
+          aria-hidden='true'
+        >
+          <img
+            src={thumbnailUrl}
+            alt=''
+            width={128}
+            height={128}
+            loading='lazy'
+            decoding='async'
+            className='w-20 h-20 sm:w-32 sm:h-32 rounded-lg object-cover bg-base-200'
+          />
+        </Link>
+      )}
+      <div className={`flex flex-col space-y-3 ${thumbnailUrl ? 'min-w-0 flex-1' : ''}`}>
         {/* Title, Type Badge and Date */}
         <div className='flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2'>
           <div className='flex flex-col gap-2'>

@@ -100,6 +100,7 @@ export interface MediaProject extends WordPressPost {
   project_type: 'Music' | 'Audio_Post_Production' | null
   related_skills: SkillItem[] // New field for explicit skill relationships
   gallery?: GalleryImage[] // Ordered gallery images; the featured image is separate
+  featured_image_thumbnail_url?: string | null // Small (300px) featured image for list pages
 
   // Music-specific fields
   music_artist_name?: string | null
