@@ -84,6 +84,53 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Sam Strings')).toBeInTheDocument()
     })
 
+    it('shows comma-separated collaborators as one badge per name', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullMusic, music_collaborators: ['Terry Caudill, Wesley Wolfe, Howie'] }}
+        />
+      )
+
+      expect(screen.getByText('Terry Caudill')).toHaveClass('badge')
+      expect(screen.getByText('Wesley Wolfe')).toHaveClass('badge')
+      expect(screen.getByText('Howie')).toHaveClass('badge')
+    })
+
+    it('keeps "&" and "and" credits whole when splitting collaborators', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullMusic,
+            music_collaborators: ['Jimmy Jam & Terry Lewis, Hall and Oates'],
+          }}
+        />
+      )
+
+      expect(screen.getByText('Jimmy Jam & Terry Lewis')).toHaveClass('badge')
+      expect(screen.getByText('Hall and Oates')).toHaveClass('badge')
+    })
+
+    it('hides collaborators when the value is only commas and spaces', () => {
+      render(<MediaProjectMetadata project={{ ...fullMusic, music_collaborators: [' , ,'] }} />)
+
+      expect(screen.queryByRole('heading', { name: 'Collaborators' })).not.toBeInTheDocument()
+    })
+
+    it('does not split album or song titles that contain a comma', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullMusic,
+            music_album_names: ['Hello, Goodbye'],
+            music_songs_list: ['Wait, What'],
+          }}
+        />
+      )
+
+      expect(screen.getByText('Hello, Goodbye')).toHaveClass('badge')
+      expect(screen.getByText('Wait, What')).toHaveClass('badge')
+    })
+
     it('shows the producer in its own section directly above collaborators (#417)', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
 
@@ -202,6 +249,31 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Alex Actor')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Studios' })).toBeInTheDocument()
       expect(screen.getByText('Foley House')).toBeInTheDocument()
+    })
+
+    it('shows comma-separated writers and cast as one badge per name', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullAudioPost,
+            audio_writers: ['Will Writer, Wendy Scribe'],
+            audio_actors: ['Alex Actor, Ann Player & Co'],
+          }}
+        />
+      )
+
+      expect(screen.getByText('Will Writer')).toHaveClass('badge')
+      expect(screen.getByText('Wendy Scribe')).toHaveClass('badge')
+      expect(screen.getByText('Alex Actor')).toHaveClass('badge')
+      expect(screen.getByText('Ann Player & Co')).toHaveClass('badge')
+    })
+
+    it('does not split studio names that contain a comma', () => {
+      render(
+        <MediaProjectMetadata project={{ ...fullAudioPost, audio_studios: ['Sound, Inc.'] }} />
+      )
+
+      expect(screen.getByText('Sound, Inc.')).toHaveClass('badge')
     })
 
     it('leaves out sections for fields WordPress left empty', () => {
