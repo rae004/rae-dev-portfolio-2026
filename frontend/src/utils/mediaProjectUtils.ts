@@ -195,6 +195,14 @@ export function parseCalendarDate(value: string): Date {
   return new Date(value)
 }
 
+// Full date ("January 1, 2009") for a stored calendar date, read as that day
+// rather than as UTC midnight. Unparseable values come back unchanged.
+export function formatCalendarDate(value: string): string {
+  const date = parseCalendarDate(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
 export function formatMediaProjectDate(
   project: MediaProject,
   month: 'long' | 'short' = 'long'

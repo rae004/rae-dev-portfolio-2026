@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import MediaProjectMetadata from './MediaProjectMetadata'
 import { makeMediaProject } from '../test/fixtures'
@@ -256,6 +256,52 @@ describe('MediaProjectMetadata', () => {
         expectReadablePill(text)
       }
       expect(screen.getByText('Foley House')).toHaveClass('badge-neutral')
+    })
+  })
+
+  describe('sidebar rows and dates', () => {
+    const longArtist = 'Libby Larsen, Miklos Rozsa, Joan Tower, Tasha Warren'
+
+    it('keeps the row icon full size when the value is long', () => {
+      render(<MediaProjectMetadata project={{ ...fullMusic, music_artist_name: longArtist }} />)
+      const value = screen.getByText(longArtist)
+      expect(value).toBeInTheDocument()
+      const row = value.closest('.flex') as HTMLElement
+      expect(row).toHaveClass('items-start')
+      expect(row.querySelector('svg')).toHaveClass('shrink-0', 'w-5', 'h-5')
+      expect(value.parentElement).toHaveClass('min-w-0')
+    })
+
+    it('keeps every row icon from shrinking', () => {
+      const { container } = render(<MediaProjectMetadata project={fullAudioPost} />)
+      const icons = container.querySelectorAll('svg')
+      expect(icons.length).toBeGreaterThan(0)
+      icons.forEach(icon => expect(icon).toHaveClass('shrink-0'))
+    })
+
+    describe('release dates in a timezone behind UTC', () => {
+      const originalTz = process.env.TZ
+      beforeEach(() => {
+        process.env.TZ = 'America/New_York'
+      })
+      afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+      })
+
+      it('shows 2009-01-01 as January 1, 2009 for a music project', () => {
+        render(
+          <MediaProjectMetadata project={{ ...fullMusic, music_release_date: '2009-01-01' }} />
+        )
+        expect(screen.getByText('January 1, 2009')).toBeInTheDocument()
+      })
+
+      it('shows 2009-01-01 as January 1, 2009 for an audio post project', () => {
+        render(
+          <MediaProjectMetadata project={{ ...fullAudioPost, audio_release_date: '2009-01-01' }} />
+        )
+        expect(screen.getByText('January 1, 2009')).toBeInTheDocument()
+      })
     })
   })
 })
