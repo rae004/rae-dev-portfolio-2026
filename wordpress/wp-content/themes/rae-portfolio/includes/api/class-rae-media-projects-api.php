@@ -227,6 +227,9 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 			'music_credits'        => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_credits' ),
 			'music_equipment_used' => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_equipment_used' ),
 			'music_studios'        => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_studios' ),
+			'music_producer'       => get_post_meta( $post_id, '_music_producer', true )
+				? get_post_meta( $post_id, '_music_producer', true )
+				: null,
 			'music_collaborators'  => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_collaborators' ),
 			'music_online_links'   => Rae_Media_Project_Details::get_streaming_links( $post_id ),
 		);
@@ -259,6 +262,7 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 			'audio_credits'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_credits' ),
 			'audio_equipment_used'     => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_equipment_used' ),
 			'audio_studios'            => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_studios' ),
+			'audio_producers'          => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_producers' ),
 			'audio_collaborators'      => RAE_Meta_Utilities::get_list_meta( $post_id, '_audio_collaborators' ),
 		);
 	}

@@ -84,6 +84,20 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Sam Strings')).toBeInTheDocument()
     })
 
+    it('shows the producer in its own section directly above collaborators (#417)', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      const headings = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
+      expect(headings.indexOf('Producer')).toBeGreaterThanOrEqual(0)
+      expect(headings.indexOf('Collaborators')).toBe(headings.indexOf('Producer') + 1)
+    })
+
+    it('leaves the Producer section out when no producer is set', () => {
+      render(<MediaProjectMetadata project={{ ...fullMusic, music_producer: null }} />)
+
+      expect(screen.queryByRole('heading', { level: 3, name: 'Producer' })).not.toBeInTheDocument()
+    })
+
     it('renders streaming links when the project has them', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
 
