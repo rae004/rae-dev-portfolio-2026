@@ -142,6 +142,54 @@ describe('MediaProjectMetadata', () => {
       }
     })
 
+    it('leaves an album out of Albums when it repeats the Album row', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullMusic,
+            music_album_title: 'To the Fallen, Vol. 1',
+            music_album_names: ['To the Fallen, Vol. 1'],
+            music_songs_list: [],
+          }}
+        />
+      )
+
+      expect(screen.getAllByText('To the Fallen, Vol. 1')).toHaveLength(1)
+      expect(screen.queryByRole('heading', { level: 3, name: 'Albums' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Vol. 1')).not.toBeInTheDocument()
+    })
+
+    it('still lists albums that differ from the Album row', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullMusic,
+            music_album_title: 'First Light',
+            music_album_names: ['First Light', 'Second Wind'],
+          }}
+        />
+      )
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Albums' })).toBeInTheDocument()
+      expect(screen.getByText('Second Wind')).toHaveClass('badge')
+      expect(screen.getAllByText('First Light')).toHaveLength(1)
+    })
+
+    it('shows album text with HTML entities decoded', () => {
+      render(
+        <MediaProjectMetadata
+          project={{
+            ...fullMusic,
+            music_album_title: 'Final&eacute;: Act One',
+            music_album_names: ['Final&eacute;: Act One', 'Rock &amp; Roll'],
+          }}
+        />
+      )
+
+      expect(screen.getAllByText('Finalé: Act One')).toHaveLength(1)
+      expect(screen.getByText('Rock & Roll')).toHaveClass('badge')
+    })
+
     it('shows the album title, role, credits, studios and equipment (#420)', () => {
       render(
         <MediaProjectMetadata

@@ -2,6 +2,7 @@ import type { MediaProject, MusicProject, AudioPostProject } from '../types/word
 import { isMusicProject, isAudioPostProject } from '../types/wordpress'
 import StreamingLinks from './StreamingLinks'
 import { formatCalendarDate } from '../utils/mediaProjectUtils'
+import { decodeHtml } from '../utils/decodeHtml'
 
 interface MediaProjectMetadataProps {
   project: MediaProject
@@ -17,6 +18,17 @@ const splitNames = (value: string | string[] | null | undefined): string[] =>
     .flatMap(entry => entry.split(','))
     .map(name => name.trim())
     .filter(Boolean)
+
+// Album names to list under "Albums". An entry that repeats the Album row is
+// left out, compared before splitting so a title with a comma still matches.
+const extraAlbums = (project: MusicProject): string[] => {
+  const sameAsAlbum = (name: string) =>
+    decodeHtml(name).trim().toLowerCase() ===
+    decodeHtml(project.music_album_title).trim().toLowerCase()
+  return splitNames((project.music_album_names ?? []).filter(name => !sameAsAlbum(name))).map(
+    name => decodeHtml(name)
+  )
+}
 
 const producerHeading = (names: string[]) => (names.length > 1 ? 'Producers' : 'Producer')
 
@@ -173,7 +185,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         <div className='space-y-3'>
           <DetailRow
             label='Album'
-            value={musicProject.music_album_title}
+            value={decodeHtml(musicProject.music_album_title)}
             icon='album'
             tone='primary'
           />
@@ -257,14 +269,14 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       </div>
 
       {/* Albums and Songs */}
-      {(splitNames(musicProject.music_album_names).length > 0 ||
+      {(extraAlbums(musicProject).length > 0 ||
         splitNames(musicProject.music_songs_list).length > 0) && <div className='divider'></div>}
 
-      {splitNames(musicProject.music_album_names).length > 0 && (
+      {extraAlbums(musicProject).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Albums</h3>
           <div className='flex flex-wrap gap-2'>
-            {splitNames(musicProject.music_album_names).map((album, index) => (
+            {extraAlbums(musicProject).map((album, index) => (
               <span key={index} className='badge badge-grow badge-primary'>
                 {album}
               </span>
