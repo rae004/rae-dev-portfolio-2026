@@ -7,12 +7,13 @@ interface MediaProjectMetadataProps {
   layout?: 'detailed' | 'compact'
 }
 
-// Producer fields are typed as free text ("Ann Lee, Bo Diaz" or "Ann Lee & Bo
-// Diaz"), so split them into individual names: one badge each, and a heading
-// that reads "Producer" for one name and "Producers" for several.
+// Producer fields are typed as free text, comma-separated ("Ann Lee, Bo Diaz"),
+// so split them into individual names: one badge each, and a heading that
+// reads "Producer" for one name and "Producers" for several. Only commas
+// split: "Jimmy Jam & Terry Lewis" is one credit and stays whole.
 const splitNames = (value: string | string[] | null | undefined): string[] =>
   (Array.isArray(value) ? value : [value ?? ''])
-    .flatMap(entry => entry.split(/\s*(?:,|&|\band\b)\s*/i))
+    .flatMap(entry => entry.split(','))
     .map(name => name.trim())
     .filter(Boolean)
 
