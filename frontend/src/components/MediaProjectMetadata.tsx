@@ -1,6 +1,7 @@
 import type { MediaProject, MusicProject, AudioPostProject } from '../types/wordpress'
 import { isMusicProject, isAudioPostProject } from '../types/wordpress'
 import StreamingLinks from './StreamingLinks'
+import { formatCalendarDate } from '../utils/mediaProjectUtils'
 
 interface MediaProjectMetadataProps {
   project: MediaProject
@@ -26,9 +27,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         {/* Basic Info */}
         <div className='space-y-3'>
           {musicProject.music_artist_name && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -40,7 +41,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Artist:</span>
                 <div className='font-medium'>{musicProject.music_artist_name}</div>
               </div>
@@ -48,9 +49,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {musicProject.music_genre && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -62,7 +63,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2h3a1 1 0 011 1v3a1 1 0 01-1 1h-1v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9H4a1 1 0 01-1-1V5a1 1 0 011-1h3z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Genre:</span>
                 <div className='font-medium'>{musicProject.music_genre}</div>
               </div>
@@ -70,9 +71,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {musicProject.music_record_label && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -84,7 +85,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Label:</span>
                 <div className='font-medium'>{musicProject.music_record_label}</div>
               </div>
@@ -92,9 +93,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {musicProject.music_release_date && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -106,14 +107,10 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Release Date:</span>
                 <div className='font-medium'>
-                  {new Date(musicProject.music_release_date).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                  {formatCalendarDate(musicProject.music_release_date)}
                 </div>
               </div>
             </div>
@@ -123,9 +120,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         {/* Additional Info */}
         <div className='space-y-3'>
           {musicProject.music_duration && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -137,7 +134,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Duration:</span>
                 <div className='font-medium'>{musicProject.music_duration}</div>
               </div>
@@ -145,9 +142,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {musicProject.music_studio && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -159,7 +156,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Studio:</span>
                 <div className='font-medium'>{musicProject.music_studio}</div>
               </div>
@@ -167,9 +164,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {musicProject.music_artist_website && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-primary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-primary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -181,7 +178,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Artist Website:</span>
                 <div>
                   <a
@@ -268,9 +265,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         {/* Basic Info */}
         <div className='space-y-3'>
           {audioProject.audio_project_name && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -282,7 +279,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2h3a1 1 0 011 1v3a1 1 0 01-1 1h-1v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9H4a1 1 0 01-1-1V5a1 1 0 011-1h3z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Project Name:</span>
                 <div className='font-medium'>{audioProject.audio_project_name}</div>
               </div>
@@ -290,9 +287,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {audioProject.audio_director && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -304,7 +301,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Director:</span>
                 <div className='font-medium'>{audioProject.audio_director}</div>
               </div>
@@ -312,9 +309,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {audioProject.audio_genre && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -326,7 +323,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2h3a1 1 0 011 1v3a1 1 0 01-1 1h-1v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9H4a1 1 0 01-1-1V5a1 1 0 011-1h3z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Genre:</span>
                 <div className='font-medium'>{audioProject.audio_genre}</div>
               </div>
@@ -334,9 +331,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {audioProject.audio_project_type && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -348,7 +345,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Type:</span>
                 <div className='font-medium'>{audioProject.audio_project_type}</div>
               </div>
@@ -359,9 +356,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         {/* Additional Info */}
         <div className='space-y-3'>
           {audioProject.audio_release_date && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -373,23 +370,19 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Release Date:</span>
                 <div className='font-medium'>
-                  {new Date(audioProject.audio_release_date).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                  {formatCalendarDate(audioProject.audio_release_date)}
                 </div>
               </div>
             </div>
           )}
 
           {audioProject.audio_duration && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -401,7 +394,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Duration:</span>
                 <div className='font-medium'>{audioProject.audio_duration}</div>
               </div>
@@ -409,9 +402,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {audioProject.audio_language && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -423,7 +416,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Language:</span>
                 <div className='font-medium'>{audioProject.audio_language}</div>
               </div>
@@ -431,9 +424,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           )}
 
           {audioProject.audio_awards && (
-            <div className='flex items-center gap-2'>
+            <div className='flex items-start gap-2'>
               <svg
-                className='w-5 h-5 text-secondary'
+                className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -445,7 +438,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                   d='M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'
                 />
               </svg>
-              <div>
+              <div className='min-w-0'>
                 <span className='text-sm text-base-content/80'>Awards:</span>
                 <div className='font-medium'>{audioProject.audio_awards}</div>
               </div>
@@ -520,9 +513,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
           <div className='divider'></div>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             {audioProject.audio_engineer && (
-              <div className='flex items-center gap-2'>
+              <div className='flex items-start gap-2'>
                 <svg
-                  className='w-5 h-5 text-secondary'
+                  className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                   fill='none'
                   stroke='currentColor'
                   viewBox='0 0 24 24'
@@ -534,7 +527,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                     d='M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3'
                   />
                 </svg>
-                <div>
+                <div className='min-w-0'>
                   <span className='text-sm text-base-content/80'>Audio Engineer:</span>
                   <div className='font-medium'>{audioProject.audio_engineer}</div>
                 </div>
@@ -542,9 +535,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
             )}
 
             {audioProject.audio_sound_designer && (
-              <div className='flex items-center gap-2'>
+              <div className='flex items-start gap-2'>
                 <svg
-                  className='w-5 h-5 text-secondary'
+                  className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
                   fill='none'
                   stroke='currentColor'
                   viewBox='0 0 24 24'
@@ -556,7 +549,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                     d='M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z'
                   />
                 </svg>
-                <div>
+                <div className='min-w-0'>
                   <span className='text-sm text-base-content/80'>Sound Designer:</span>
                   <div className='font-medium'>{audioProject.audio_sound_designer}</div>
                 </div>
@@ -570,9 +563,9 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       {audioProject.audio_distribution && (
         <>
           <div className='divider'></div>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-start gap-2'>
             <svg
-              className='w-5 h-5 text-secondary'
+              className='w-5 h-5 mt-0.5 shrink-0 text-secondary'
               fill='none'
               stroke='currentColor'
               viewBox='0 0 24 24'
@@ -584,7 +577,7 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
                 d='M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9'
               />
             </svg>
-            <div>
+            <div className='min-w-0'>
               <span className='text-sm text-base-content/80'>Distribution:</span>
               <div className='font-medium'>{audioProject.audio_distribution}</div>
             </div>
