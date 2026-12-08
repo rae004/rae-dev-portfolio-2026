@@ -158,18 +158,28 @@ describe('ResumeDetailPage', () => {
   it('links to the neighbouring items in job-date order, not publish-date order', () => {
     render(<ResumeDetailPage />)
 
-    expect(screen.getByRole('link', { name: /newest role/i })).toHaveAttribute('href', '/resume/3')
-    expect(screen.getByRole('link', { name: /oldest role/i })).toHaveAttribute('href', '/resume/1')
+    // Previous is the earlier job, Next is the later one.
+    expect(screen.getByRole('link', { name: /Previous\s*Oldest Role/ })).toHaveAttribute(
+      'href',
+      '/resume/1'
+    )
+    expect(screen.getByRole('link', { name: /Next →\s*Newest Role/ })).toHaveAttribute(
+      'href',
+      '/resume/3'
+    )
   })
 
-  it('has no previous link on the newest item', () => {
+  it('has no next link on the newest item', () => {
     useParams.mockReturnValue({ resumeId: '3' })
     useResumeItem.mockReturnValue(queryResult({ data: newest }))
 
     render(<ResumeDetailPage />)
 
-    expect(screen.getByRole('link', { name: /middle role/i })).toHaveAttribute('href', '/resume/2')
-    expect(screen.queryByRole('link', { name: /oldest role/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Previous\s*Middle Role/ })).toHaveAttribute(
+      'href',
+      '/resume/2'
+    )
+    expect(screen.queryByRole('link', { name: /Next →/ })).not.toBeInTheDocument()
   })
 
   it('still renders the item while the list used for navigation is unavailable', () => {
