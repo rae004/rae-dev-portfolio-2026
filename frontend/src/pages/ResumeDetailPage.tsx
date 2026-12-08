@@ -9,6 +9,7 @@ import {
 import SkillsGroup from '../components/SkillsGroup'
 import ProjectPagination from '../components/ProjectPagination'
 import { decodeHtml } from '../utils/decodeHtml'
+import { sortResumeItems } from '../utils/resumeSorting'
 
 const ResumeDetailPage: React.FC = () => {
   const { resumeId } = useParams({ from: '/resume/$resumeId' })
@@ -50,13 +51,9 @@ const ResumeDetailPage: React.FC = () => {
   const resumeSkills = getResumeSkills(resumeItem, allSkills || [])
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(resumeSkills))
 
-  // Find previous and next resume items (chronologically by date)
-  const sortedResumes =
-    allResumeItems?.slice().sort((a, b) => {
-      const aDate = new Date(a.date)
-      const bDate = new Date(b.date)
-      return bDate.getTime() - aDate.getTime() // Newest first
-    }) || []
+  // Find previous and next resume items, in the same order as the resume list
+  // page (employment dates, not WordPress publish date).
+  const sortedResumes = allResumeItems?.slice().sort(sortResumeItems) || []
 
   const currentIndex = sortedResumes.findIndex(item => item.id === resumeItem.id)
   const previousResume = currentIndex > 0 ? sortedResumes[currentIndex - 1] : null

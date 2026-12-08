@@ -70,4 +70,29 @@ describe('sortResumeItems', () => {
     const sorted = [principal, consulting, moo].sort(sortResumeItems)
     expect(sorted.map(i => i.id)).toEqual([1, 2, 3])
   })
+
+  it('ignores WordPress publish date: a newly published older role stays in employment order (#415)', () => {
+    const current = {
+      ...makeItem(124, 'Current', { end_date: 'Present', start_date_raw: '2026-01-05' }),
+      date: '2026-09-27T23:44:09',
+    }
+    const phpDev = {
+      ...makeItem(130, 'PHP Developer', { end_date: 'March 2017', end_date_raw: '2017-02-28' }),
+      date: '2026-09-27T23:44:09',
+    }
+    // Published later than every other entry, but the role ended in 2015.
+    const serviceManager = {
+      ...makeItem(649, 'Customer Service Manager', {
+        end_date: 'October 2015',
+        end_date_raw: '2015-10-01',
+      }),
+      date: '2026-12-07T19:14:42',
+    }
+    const freelance = {
+      ...makeItem(131, 'Freelance', { end_date: 'March 2013', end_date_raw: '2013-03-31' }),
+      date: '2026-09-27T23:44:09',
+    }
+    const sorted = [serviceManager, current, freelance, phpDev].sort(sortResumeItems)
+    expect(sorted.map(i => i.id)).toEqual([124, 130, 649, 131])
+  })
 })
