@@ -244,11 +244,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       )}
 
       {/* Collaborators */}
-      {musicProject.music_collaborators && musicProject.music_collaborators.length > 0 && (
+      {splitNames(musicProject.music_collaborators).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Collaborators</h3>
           <div className='flex flex-wrap gap-2'>
-            {musicProject.music_collaborators.map((collaborator, index) => (
+            {splitNames(musicProject.music_collaborators).map((collaborator, index) => (
               <span key={index} className='badge badge-grow badge-neutral'>
                 {collaborator}
               </span>
@@ -453,11 +453,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         audioProject.audio_actors?.length ||
         audioProject.audio_studios?.length) && <div className='divider'></div>}
 
-      {audioProject.audio_writers && audioProject.audio_writers.length > 0 && (
+      {splitNames(audioProject.audio_writers).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Writers</h3>
           <div className='flex flex-wrap gap-2'>
-            {audioProject.audio_writers.map((writer, index) => (
+            {splitNames(audioProject.audio_writers).map((writer, index) => (
               <span key={index} className='badge badge-grow badge-primary'>
                 {writer}
               </span>
@@ -481,11 +481,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         </div>
       )}
 
-      {audioProject.audio_actors && audioProject.audio_actors.length > 0 && (
+      {splitNames(audioProject.audio_actors).length > 0 && (
         <div>
           <h3 className='font-semibold mb-2'>Cast</h3>
           <div className='flex flex-wrap gap-2'>
-            {audioProject.audio_actors.map((actor, index) => (
+            {splitNames(audioProject.audio_actors).map((actor, index) => (
               <span key={index} className='badge badge-grow badge-accent'>
                 {actor}
               </span>
