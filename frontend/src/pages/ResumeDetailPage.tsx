@@ -19,8 +19,13 @@ const ResumeDetailPage: React.FC = () => {
   // Get the specific resume item
   const { data: resumeItem, isLoading: resumeLoading, error: resumeError } = useResumeItem(id)
 
-  // Get all resume items for navigation
-  const { data: allResumeItems } = useResumeItems({ per_page: 100 })
+  // Get all resume items for navigation, in the same job-date order as the
+  // resume list page (current role first, then most recently ended).
+  const { data: allResumeItems } = useResumeItems({
+    status: 'publish',
+    orderby: 'job_date',
+    per_page: 100,
+  })
 
   // Get all skills for content-based matching fallback
   const { data: allSkills } = useSkills({ per_page: 100 })
@@ -54,13 +59,9 @@ const ResumeDetailPage: React.FC = () => {
   const resumeSkills = getResumeSkills(resumeItem, allSkills || [])
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(resumeSkills))
 
-  // Find previous and next resume items (chronologically by date)
-  const sortedResumes =
-    allResumeItems?.slice().sort((a, b) => {
-      const aDate = new Date(a.date)
-      const bDate = new Date(b.date)
-      return bDate.getTime() - aDate.getTime() // Newest first
-    }) || []
+  // Find previous and next resume items. The API already returns job-date
+  // order; sorting here by publish date put newly added older roles first.
+  const sortedResumes = allResumeItems || []
 
   const currentIndex = sortedResumes.findIndex(item => item.id === resumeItem.id)
   const previousResume = currentIndex > 0 ? sortedResumes[currentIndex - 1] : null

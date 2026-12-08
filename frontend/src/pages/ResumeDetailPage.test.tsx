@@ -16,8 +16,10 @@ vi.mock('../hooks/useWordPress', () => ({
 
 import ResumeDetailPage from './ResumeDetailPage'
 
+// Publish dates deliberately disagree with job order: the middle role was added
+// to WordPress last, as happens when an older job is written up later (#415).
 const newest = makeResume({ id: 3, title: { rendered: 'Newest Role' }, date: '2024-06-01' })
-const middle = makeResume({ id: 2, title: { rendered: 'Middle Role' }, date: '2022-06-01' })
+const middle = makeResume({ id: 2, title: { rendered: 'Middle Role' }, date: '2026-12-07' })
 const oldest = makeResume({ id: 1, title: { rendered: 'Oldest Role' }, date: '2020-06-01' })
 
 describe('ResumeDetailPage', () => {
@@ -25,8 +27,8 @@ describe('ResumeDetailPage', () => {
     vi.clearAllMocks()
     useParams.mockReturnValue({ resumeId: '2' })
     useResumeItem.mockReturnValue(queryResult({ data: middle }))
-    // Deliberately out of order: the page must sort before picking neighbours.
-    useResumeItems.mockReturnValue(queryResult({ data: [oldest, newest, middle] }))
+    // Job-date order, as the API returns it: the page must keep it as is.
+    useResumeItems.mockReturnValue(queryResult({ data: [newest, middle, oldest] }))
     useSkills.mockReturnValue(queryResult({ data: [] }))
   })
 
@@ -147,7 +149,13 @@ describe('ResumeDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Related Skills' })).not.toBeInTheDocument()
   })
 
-  it('links to the neighbouring items in newest-first order', () => {
+  it('asks for the navigation list in job-date order', () => {
+    render(<ResumeDetailPage />)
+
+    expect(useResumeItems).toHaveBeenCalledWith(expect.objectContaining({ orderby: 'job_date' }))
+  })
+
+  it('links to the neighbouring items in job-date order, not publish-date order', () => {
     render(<ResumeDetailPage />)
 
     expect(screen.getByRole('link', { name: /newest role/i })).toHaveAttribute('href', '/resume/3')
