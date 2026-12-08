@@ -63,10 +63,14 @@ const ResumeDetailPage: React.FC = () => {
   // order; sorting here by publish date put newly added older roles first.
   const sortedResumes = allResumeItems || []
 
+  // The list runs newest first, so the previous job (earlier in time) is the
+  // entry after this one and the next job (later in time) is the one before.
   const currentIndex = sortedResumes.findIndex(item => item.id === resumeItem.id)
-  const previousResume = currentIndex > 0 ? sortedResumes[currentIndex - 1] : null
-  const nextResume =
-    currentIndex < sortedResumes.length - 1 ? sortedResumes[currentIndex + 1] : null
+  const previousResume =
+    currentIndex !== -1 && currentIndex < sortedResumes.length - 1
+      ? sortedResumes[currentIndex + 1]
+      : null
+  const nextResume = currentIndex > 0 ? sortedResumes[currentIndex - 1] : null
 
   return (
     <div className='container mx-auto px-4 py-8'>
