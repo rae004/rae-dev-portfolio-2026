@@ -56,6 +56,11 @@ export const handmade = {
       music_studio: 'Sample Sound Studios',
       music_producer: 'Alex Producer',
       music_collaborators: ['Jamie Drums', 'Sam Bass', 'Riley Keys'],
+      music_album_title: 'Sample Album',
+      music_role: 'Engineer, Digital Editing',
+      music_credits: ['Pat Mastering'],
+      music_studios: ['Second Room Studios'],
+      music_equipment_used: ['Tape Machine', 'Plate Reverb'],
       gallery,
     }),
     // Audio post production projects, fully filled in and a sparse one.
@@ -76,6 +81,11 @@ export const handmade = {
       audio_sound_designer: 'Drew Designer',
       audio_awards: 'Best Sound, Sample Film Festival',
       audio_distribution: 'Theatrical and streaming',
+      audio_production_company: 'Sample Pictures',
+      audio_role: 'Re-recording Mixer',
+      audio_collaborators: ['Lee Foley'],
+      audio_credits: ['Kim Dialogue'],
+      audio_equipment_used: ['Mixing Desk'],
       gallery,
     }),
     post(9003, 'sample-short', 'Sample Short', {

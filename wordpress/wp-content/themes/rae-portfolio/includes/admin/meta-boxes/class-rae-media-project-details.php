@@ -36,6 +36,60 @@ class Rae_Media_Project_Details {
 	}
 
 	/**
+	 * Music fields: form field name to post meta key. Every one is returned by
+	 * RAE_Media_Projects_API under the form field name.
+	 *
+	 * @var array<string, string>
+	 */
+	public const MUSIC_FIELDS = array(
+		'music_artist_name'    => '_music_artist_name',
+		'music_album_title'    => '_music_album_title',
+		'music_album_names'    => '_music_album_names',
+		'music_songs_list'     => '_music_songs_list',
+		'music_release_date'   => '_music_release_date',
+		'music_artist_website' => '_music_artist_website',
+		'music_genre'          => '_music_genre',
+		'music_record_label'   => '_music_record_label',
+		'music_duration'       => '_music_duration',
+		'music_studio'         => '_music_studio',
+		'music_studios'        => '_music_studios',
+		'music_role'           => '_music_role',
+		'music_producer'       => '_music_producer',
+		'music_collaborators'  => '_music_collaborators',
+		'music_credits'        => '_music_credits',
+		'music_equipment_used' => '_music_equipment_used',
+	);
+
+	/**
+	 * Audio post production fields: form field name to post meta key. Every one
+	 * is returned by RAE_Media_Projects_API under the form field name.
+	 *
+	 * @var array<string, string>
+	 */
+	public const AUDIO_FIELDS = array(
+		'audio_project_name'       => '_audio_project_name',
+		'audio_director'           => '_audio_director',
+		'audio_writers'            => '_audio_writers',
+		'audio_producers'          => '_audio_producers',
+		'audio_actors'             => '_audio_actors',
+		'audio_studios'            => '_audio_studios',
+		'audio_production_company' => '_audio_production_company',
+		'audio_genre'              => '_audio_genre',
+		'audio_release_date'       => '_audio_release_date',
+		'audio_project_type'       => '_audio_project_type',
+		'audio_duration'           => '_audio_duration',
+		'audio_language'           => '_audio_language',
+		'audio_role'               => '_audio_role',
+		'audio_engineer'           => '_audio_engineer',
+		'audio_sound_designer'     => '_audio_sound_designer',
+		'audio_collaborators'      => '_audio_collaborators',
+		'audio_credits'            => '_audio_credits',
+		'audio_equipment_used'     => '_audio_equipment_used',
+		'audio_awards'             => '_audio_awards',
+		'audio_distribution'       => '_audio_distribution',
+	);
+
+	/**
 	 * Allowed values for a streaming link's type.
 	 *
 	 * @var string[]
@@ -431,6 +485,61 @@ class Rae_Media_Project_Details {
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><label for="music_album_title">Album Title</label></th>
+				<td>
+					<input type="text"
+							id="music_album_title"
+							name="music_album_title"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_album_title' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Title of the album this project is about</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="music_role">My Role</label></th>
+				<td>
+					<input type="text"
+							id="music_role"
+							name="music_role"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_role' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Your role on the project (e.g., "Engineer, Digital Editing")</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="music_studios">Additional Studios</label></th>
+				<td>
+					<input type="text"
+							id="music_studios"
+							name="music_studios"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_studios' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Other studios used (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="music_credits">Credits</label></th>
+				<td>
+					<input type="text"
+							id="music_credits"
+							name="music_credits"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_credits' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Other credits (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="music_equipment_used">Equipment Used</label></th>
+				<td>
+					<input type="text"
+							id="music_equipment_used"
+							name="music_equipment_used"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_equipment_used' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Notable equipment (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row">Streaming Links</th>
 				<td>
 					<div id="rae-streaming-links" class="rae-streaming-links">
@@ -791,6 +900,60 @@ class Rae_Media_Project_Details {
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><label for="audio_production_company">Production Company</label></th>
+				<td>
+					<input type="text"
+							id="audio_production_company"
+							name="audio_production_company"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_audio_production_company' ) ); ?>"
+							style="width: 100%;" />
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="audio_role">My Role</label></th>
+				<td>
+					<input type="text"
+							id="audio_role"
+							name="audio_role"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_audio_role' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Your role on the project</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="audio_collaborators">Collaborators</label></th>
+				<td>
+					<input type="text"
+							id="audio_collaborators"
+							name="audio_collaborators"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_audio_collaborators' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Other collaborators (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="audio_credits">Credits</label></th>
+				<td>
+					<input type="text"
+							id="audio_credits"
+							name="audio_credits"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_audio_credits' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Other credits (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="audio_equipment_used">Equipment Used</label></th>
+				<td>
+					<input type="text"
+							id="audio_equipment_used"
+							name="audio_equipment_used"
+							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_audio_equipment_used' ) ); ?>"
+							style="width: 100%;" />
+					<p class="description">Notable equipment (comma-separated)</p>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><label for="audio_awards">Awards</label></th>
 				<td>
 					<input type="text"
@@ -814,6 +977,25 @@ class Rae_Media_Project_Details {
 			</tr>
 		</table>
 		<?php
+	}
+
+	/**
+	 * Read a stored field for a text input. A list stored as an array (the
+	 * format the REST API also accepts) is shown as one comma-separated line.
+	 *
+	 * @param int    $post_id  The post ID.
+	 * @param string $meta_key The meta key to read.
+	 *
+	 * @return string
+	 */
+	private static function get_field_value( int $post_id, string $meta_key ): string {
+		$value = get_post_meta( $post_id, $meta_key, true );
+
+		if ( is_array( $value ) ) {
+			return implode( ', ', array_filter( array_map( 'strval', $value ) ) );
+		}
+
+		return is_string( $value ) ? $value : '';
 	}
 
 	/**
@@ -854,21 +1036,7 @@ class Rae_Media_Project_Details {
 		}
 
 		// Save music project fields
-		$music_fields = array(
-			'music_artist_name'    => '_music_artist_name',
-			'music_album_names'    => '_music_album_names',
-			'music_songs_list'     => '_music_songs_list',
-			'music_release_date'   => '_music_release_date',
-			'music_artist_website' => '_music_artist_website',
-			'music_genre'          => '_music_genre',
-			'music_record_label'   => '_music_record_label',
-			'music_duration'       => '_music_duration',
-			'music_studio'         => '_music_studio',
-			'music_producer'       => '_music_producer',
-			'music_collaborators'  => '_music_collaborators',
-		);
-
-		foreach ( $music_fields as $field => $meta_key ) {
+		foreach ( self::MUSIC_FIELDS as $field => $meta_key ) {
 			if ( isset( $_POST[ $field ] ) ) {
 				$value = sanitize_text_field( wp_unslash( $_POST[ $field ] ) );
 				if ( 'music_artist_website' === $field && ! empty( $value ) ) {
@@ -898,25 +1066,7 @@ class Rae_Media_Project_Details {
 		}
 
 		// Save audio post production fields
-		$audio_fields = array(
-			'audio_project_name'   => '_audio_project_name',
-			'audio_director'       => '_audio_director',
-			'audio_writers'        => '_audio_writers',
-			'audio_producers'      => '_audio_producers',
-			'audio_actors'         => '_audio_actors',
-			'audio_studios'        => '_audio_studios',
-			'audio_genre'          => '_audio_genre',
-			'audio_release_date'   => '_audio_release_date',
-			'audio_project_type'   => '_audio_project_type',
-			'audio_duration'       => '_audio_duration',
-			'audio_language'       => '_audio_language',
-			'audio_engineer'       => '_audio_engineer',
-			'audio_sound_designer' => '_audio_sound_designer',
-			'audio_awards'         => '_audio_awards',
-			'audio_distribution'   => '_audio_distribution',
-		);
-
-		foreach ( $audio_fields as $field => $meta_key ) {
+		foreach ( self::AUDIO_FIELDS as $field => $meta_key ) {
 			if ( isset( $_POST[ $field ] ) ) {
 				$value = sanitize_text_field( wp_unslash( $_POST[ $field ] ) );
 				if ( ! empty( $value ) ) {
