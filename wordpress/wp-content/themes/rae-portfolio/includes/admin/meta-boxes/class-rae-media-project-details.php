@@ -43,8 +43,6 @@ class Rae_Media_Project_Details {
 	 */
 	public const MUSIC_FIELDS = array(
 		'music_artist_name'    => '_music_artist_name',
-		'music_album_title'    => '_music_album_title',
-		'music_album_names'    => '_music_album_names',
 		'music_songs_list'     => '_music_songs_list',
 		'music_release_date'   => '_music_release_date',
 		'music_artist_website' => '_music_artist_website',
@@ -352,7 +350,6 @@ class Rae_Media_Project_Details {
 	public function music_project_details_meta_box_callback( WP_Post $post ): void {
 		// Get current values
 		$artist_name     = get_post_meta( $post->ID, '_music_artist_name', true );
-		$album_names     = get_post_meta( $post->ID, '_music_album_names', true );
 		$songs_list      = get_post_meta( $post->ID, '_music_songs_list', true );
 		$release_date    = get_post_meta( $post->ID, '_music_release_date', true );
 		$artist_website  = get_post_meta( $post->ID, '_music_artist_website', true );
@@ -375,17 +372,6 @@ class Rae_Media_Project_Details {
 							value="<?php echo esc_attr( $artist_name ); ?>"
 							style="width: 100%;" />
 					<p class="description">Name of the artist or band</p>
-				</td>
-			</tr>
-			<tr>
-				<th scope="row"><label for="music_album_names">Album Names</label></th>
-				<td>
-					<input type="text"
-							id="music_album_names"
-							name="music_album_names"
-							value="<?php echo esc_attr( $album_names ); ?>"
-							style="width: 100%;" />
-					<p class="description">Album names (comma-separated if multiple)</p>
 				</td>
 			</tr>
 			<tr>
@@ -482,17 +468,6 @@ class Rae_Media_Project_Details {
 							value="<?php echo esc_attr( $collaborators ); ?>"
 							style="width: 100%;" />
 					<p class="description">Other collaborators (comma-separated)</p>
-				</td>
-			</tr>
-			<tr>
-				<th scope="row"><label for="music_album_title">Album Title</label></th>
-				<td>
-					<input type="text"
-							id="music_album_title"
-							name="music_album_title"
-							value="<?php echo esc_attr( self::get_field_value( $post->ID, '_music_album_title' ) ); ?>"
-							style="width: 100%;" />
-					<p class="description">Title of the album this project is about</p>
 				</td>
 			</tr>
 			<tr>

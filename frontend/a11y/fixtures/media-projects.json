@@ -41,7 +41,6 @@
     "music_genre": "Folk, World, and Country Style",
     "music_record_label": "Silver Meteor Records",
     "music_release_date": "2006-01-05",
-    "music_album_title": "Traveling Light",
     "music_role": "Engineer, Digital Editing",
     "music_credits": [],
     "music_equipment_used": [],
@@ -203,9 +202,6 @@
     ],
     "project_type": "Music",
     "music_artist_name": "The Sample Band",
-    "music_album_names": [
-      "Sample Album"
-    ],
     "music_songs_list": [
       "Opening Track",
       "Second Song",
@@ -240,7 +236,6 @@
       "Sam Bass",
       "Riley Keys"
     ],
-    "music_album_title": "Sample Album",
     "music_role": "Engineer, Digital Editing",
     "music_credits": [
       "Pat Mastering"

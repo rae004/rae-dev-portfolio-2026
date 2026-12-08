@@ -210,8 +210,6 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 	private function get_music_project_data( int $post_id ): array {
 		return array(
 			'music_artist_name'    => $this->get_text_meta( $post_id, '_music_artist_name' ),
-			'music_album_title'    => $this->get_text_meta( $post_id, '_music_album_title' ),
-			'music_album_names'    => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_album_names' ),
 			'music_songs_list'     => RAE_Meta_Utilities::get_list_meta( $post_id, '_music_songs_list' ),
 			'music_release_date'   => $this->get_text_meta( $post_id, '_music_release_date' ),
 			'music_artist_website' => $this->get_text_meta( $post_id, '_music_artist_website' ),

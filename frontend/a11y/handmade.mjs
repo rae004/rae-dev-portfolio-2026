@@ -41,7 +41,6 @@ export const handmade = {
     post(9001, 'sample-album', 'Sample Album', {
       project_type: 'Music',
       music_artist_name: 'The Sample Band',
-      music_album_names: ['Sample Album'],
       music_songs_list: ['Opening Track', 'Second Song', 'Closing Track'],
       music_release_date: '2019-05-17',
       music_artist_website: 'https://band.example.test/',
@@ -56,7 +55,6 @@ export const handmade = {
       music_studio: 'Sample Sound Studios',
       music_producer: 'Alex Producer',
       music_collaborators: ['Jamie Drums', 'Sam Bass', 'Riley Keys'],
-      music_album_title: 'Sample Album',
       music_role: 'Engineer, Digital Editing',
       music_credits: ['Pat Mastering'],
       music_studios: ['Second Room Studios'],

@@ -2,7 +2,6 @@ import type { MediaProject, MusicProject, AudioPostProject } from '../types/word
 import { isMusicProject, isAudioPostProject } from '../types/wordpress'
 import StreamingLinks from './StreamingLinks'
 import { formatCalendarDate } from '../utils/mediaProjectUtils'
-import { decodeHtml } from '../utils/decodeHtml'
 
 interface MediaProjectMetadataProps {
   project: MediaProject
@@ -19,22 +18,9 @@ const splitNames = (value: string | string[] | null | undefined): string[] =>
     .map(name => name.trim())
     .filter(Boolean)
 
-// Album names to list under "Albums". An entry that repeats the Album row is
-// left out, compared before splitting so a title with a comma still matches.
-const extraAlbums = (project: MusicProject): string[] => {
-  const sameAsAlbum = (name: string) =>
-    decodeHtml(name).trim().toLowerCase() ===
-    decodeHtml(project.music_album_title).trim().toLowerCase()
-  return splitNames((project.music_album_names ?? []).filter(name => !sameAsAlbum(name))).map(
-    name => decodeHtml(name)
-  )
-}
-
 const producerHeading = (names: string[]) => (names.length > 1 ? 'Producers' : 'Producer')
 
 const ICON_PATHS = {
-  album:
-    'M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3',
   role: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
   company:
     'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
@@ -183,12 +169,6 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
         {/* Additional Info */}
         <div className='space-y-3'>
-          <DetailRow
-            label='Album'
-            value={decodeHtml(musicProject.music_album_title)}
-            icon='album'
-            tone='primary'
-          />
           <DetailRow label='Role' value={musicProject.music_role} icon='role' tone='primary' />
 
           {musicProject.music_duration && (
@@ -268,22 +248,8 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
         </div>
       </div>
 
-      {/* Albums and Songs */}
-      {(extraAlbums(musicProject).length > 0 ||
-        splitNames(musicProject.music_songs_list).length > 0) && <div className='divider'></div>}
-
-      {extraAlbums(musicProject).length > 0 && (
-        <div>
-          <h3 className='font-semibold mb-2'>Albums</h3>
-          <div className='flex flex-wrap gap-2'>
-            {extraAlbums(musicProject).map((album, index) => (
-              <span key={index} className='badge badge-grow badge-primary'>
-                {album}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Songs */}
+      {splitNames(musicProject.music_songs_list).length > 0 && <div className='divider'></div>}
 
       {splitNames(musicProject.music_songs_list).length > 0 && (
         <div>

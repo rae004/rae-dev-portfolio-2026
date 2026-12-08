@@ -103,8 +103,6 @@ export interface MediaProject extends WordPressPost {
 
   // Music-specific fields
   music_artist_name?: string | null
-  music_album_title?: string | null
-  music_album_names?: string[] | null
   music_songs_list?: string[] | null
   music_release_date?: string | null
   music_artist_website?: string | null
