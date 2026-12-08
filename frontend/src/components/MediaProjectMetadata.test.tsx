@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import MediaProjectMetadata from './MediaProjectMetadata'
 import { makeMediaProject } from '../test/fixtures'
@@ -352,13 +352,13 @@ describe('MediaProjectMetadata', () => {
     })
 
     describe('release dates in a timezone behind UTC', () => {
-      const originalTz = process.env.TZ
+      // vi.stubEnv sets process.env.TZ without naming the Node global, which
+      // the app's browser-only TypeScript config does not know about.
       beforeEach(() => {
-        process.env.TZ = 'America/New_York'
+        vi.stubEnv('TZ', 'America/New_York')
       })
       afterEach(() => {
-        if (originalTz === undefined) delete process.env.TZ
-        else process.env.TZ = originalTz
+        vi.unstubAllEnvs()
       })
 
       it('shows 2009-01-01 as January 1, 2009 for a music project', () => {
