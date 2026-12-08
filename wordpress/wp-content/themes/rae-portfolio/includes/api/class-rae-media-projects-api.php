@@ -170,6 +170,12 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 			'gallery'            => RAE_Media_Gallery_Meta_Box::get_gallery( $post->ID ),
 		);
 
+		// A small version of the featured image for list pages (WordPress's
+		// built-in 300px size). For an image smaller than that, WordPress
+		// returns the original.
+		$thumbnail_url                        = $featured_image_id ? wp_get_attachment_image_url( $featured_image_id, 'medium' ) : null;
+		$item['featured_image_thumbnail_url'] = $thumbnail_url ? $thumbnail_url : null;
+
 		// Add project-specific metadata based on type
 		if ( 'Music' === $project_type ) {
 			$item = array_merge( $item, $this->get_music_project_data( $post->ID ) );

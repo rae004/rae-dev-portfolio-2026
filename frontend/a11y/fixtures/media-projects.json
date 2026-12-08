@@ -16,6 +16,7 @@
       "protected": false
     },
     "featured_image_url": "/__a11y/img/640x360.svg",
+    "featured_image_thumbnail_url": "/__a11y/img/300x300.svg",
     "project_type": "Music",
     "gallery": [
       {
@@ -179,6 +180,7 @@
     "template": "",
     "meta": [],
     "featured_image_url": "/__a11y/img/640x360.svg",
+    "featured_image_thumbnail_url": "/__a11y/img/300x300.svg",
     "related_skills": [],
     "gallery": [
       {
@@ -276,6 +278,7 @@
     "template": "",
     "meta": [],
     "featured_image_url": "/__a11y/img/640x360.svg",
+    "featured_image_thumbnail_url": "/__a11y/img/300x300.svg",
     "related_skills": [],
     "gallery": [
       {
@@ -364,6 +367,7 @@
     "template": "",
     "meta": [],
     "featured_image_url": "/__a11y/img/640x360.svg",
+    "featured_image_thumbnail_url": "/__a11y/img/300x300.svg",
     "related_skills": [],
     "gallery": [],
     "project_type": "Audio_Post_Production",
