@@ -5,6 +5,8 @@
  * for three environments: local, development, and production.
  */
 
+import { WP_API_BASES } from './apiOrigins'
+
 export type Environment = 'local' | 'development' | 'production'
 
 export interface EnvironmentConfig {
@@ -24,6 +26,11 @@ export interface EnvironmentConfig {
     threshold: number
     badgePosition: 'bottomright' | 'bottomleft' | 'inline'
   }
+  analytics: {
+    // Google Analytics 4 measurement ID (public value). An empty string
+    // turns analytics off: no Google script is loaded and nothing is sent.
+    measurementId: string
+  }
 }
 
 /**
@@ -42,11 +49,11 @@ const ENVIRONMENT_CONFIGS: Record<
   //     --query "Stacks[0].Outputs[?OutputKey=='ContactApiUrl'].OutputValue" \
   //     --output text
   // If it changed, update BOTH `local` and `development` entries and ship a
-  // frontend rebuild. See infrastructure/DEPLOYMENT.md for full context.
+  // frontend rebuild. See documentation/AWS_DEPLOYMENT_GUIDE.md -> "Contact form API URL".
 
   local: {
     name: 'local',
-    wpApiBase: 'http://localhost:8080',
+    wpApiBase: WP_API_BASES.local,
     // Local dev points at the deployed dev Lambda (CORS allows
     // localhost:5173/5174).
     contactApiUrl: 'https://hk9hc83vc3.execute-api.us-east-1.amazonaws.com/contact',
@@ -55,20 +62,22 @@ const ENVIRONMENT_CONFIGS: Record<
       threshold: 0.1,
       badgePosition: 'bottomright',
     },
+    analytics: { measurementId: '' }, // Off: only real visitors are counted.
   },
   development: {
     name: 'development',
-    wpApiBase: 'https://api-dev.rae-dev.com',
+    wpApiBase: WP_API_BASES.development,
     contactApiUrl: 'https://hk9hc83vc3.execute-api.us-east-1.amazonaws.com/contact',
     recaptcha: {
       enabled: true, // Will be dynamically loaded from WordPress
       threshold: 0.1, // Default, will be overridden by WordPress settings
       badgePosition: 'bottomright',
     },
+    analytics: { measurementId: '' }, // Off: only real visitors are counted.
   },
   production: {
     name: 'production',
-    wpApiBase: 'https://api.rae-dev.com',
+    wpApiBase: WP_API_BASES.production,
     // `ContactApiUrl` output of the RaePortfolioProd stack (deployed 2026-09-27).
     contactApiUrl: 'https://9h15swpj41.execute-api.us-east-1.amazonaws.com/contact',
     recaptcha: {
@@ -76,6 +85,10 @@ const ENVIRONMENT_CONFIGS: Record<
       threshold: 0.1, // Default, will be overridden by WordPress settings
       badgePosition: 'bottomright',
     },
+    // GA4 web data stream for https://rae-dev.com. In that stream's Enhanced
+    // measurement settings, "Page changes based on browser history events" is
+    // off: the app sends each page view itself (src/utils/analytics.ts).
+    analytics: { measurementId: 'G-LY8DLY31Y5' },
   },
 }
 
@@ -148,6 +161,11 @@ export const getReCaptchaConfig = () => config.recaptcha
  * Check if reCAPTCHA is enabled in current environment
  */
 export const isReCaptchaEnabled = () => config.recaptcha.enabled
+
+/**
+ * Google Analytics 4 measurement ID for current environment ('' when off)
+ */
+export const getAnalyticsMeasurementId = () => config.analytics.measurementId
 
 /**
  * Get reCAPTCHA badge position for current environment

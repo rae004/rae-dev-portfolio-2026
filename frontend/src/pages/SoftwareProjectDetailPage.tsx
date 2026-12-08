@@ -11,6 +11,8 @@ import {
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 const SoftwareProjectDetailPage: React.FC = () => {
   const { projectId } = useParams({ from: '/projects/$projectId' })
@@ -29,6 +31,8 @@ const SoftwareProjectDetailPage: React.FC = () => {
     orderby: 'date',
     order: 'desc',
   })
+  useDocumentTitle(softwareProject ? decodeHtml(softwareProject.title.rendered) : undefined)
+  useNoIndex(!projectLoading && (!!projectError || !softwareProject))
 
   if (projectLoading) {
     return (
@@ -58,7 +62,11 @@ const SoftwareProjectDetailPage: React.FC = () => {
               d='M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'
             />
           </svg>
-          <span>{projectError?.message || 'Software project not found.'}</span>
+          <span>
+            {projectError && projectError.status !== 404
+              ? projectError.message
+              : 'Software project not found.'}
+          </span>
         </div>
         <div className='mt-6'>
           <Link to='/projects' className='btn btn-outline'>
@@ -95,7 +103,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
               </Link>
             </li>
             <li>
-              <span className='text-base-content/70'>
+              <span className='text-base-content/80'>
                 {decodeHtml(softwareProject.title.rendered)}
               </span>
             </li>
@@ -219,7 +227,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
                           params={{ projectId: previousProject.id.toString() }}
                           className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
                         >
-                          <div className='text-sm text-base-content/70'>← Previous</div>
+                          <div className='text-sm text-base-content/80'>← Previous</div>
                           <div className='font-medium'>
                             {decodeHtml(previousProject.title.rendered)}
                           </div>
@@ -231,7 +239,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
                           params={{ projectId: nextProject.id.toString() }}
                           className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
                         >
-                          <div className='text-sm text-base-content/70'>Next →</div>
+                          <div className='text-sm text-base-content/80'>Next →</div>
                           <div className='font-medium'>
                             {decodeHtml(nextProject.title.rendered)}
                           </div>

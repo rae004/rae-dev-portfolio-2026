@@ -23,6 +23,7 @@ import MediaProjectTabs from '../components/MediaProjectTabs'
 import SkillsGroup from '../components/SkillsGroup'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import type { MusicProject, AudioPostProject, SkillItem } from '../types/wordpress'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const EnhancedMediaPage: React.FC = () => {
   // State for active tab
@@ -170,13 +171,15 @@ const EnhancedMediaPage: React.FC = () => {
     return sortSkillsInCategories(groupedSkills)
   }, [projectsData, allSkills])
 
+  useDocumentTitle('Media Projects')
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
         {/* Page Header */}
         <div className='mb-8'>
           <h1 className='text-4xl font-bold mb-4'>Media Projects</h1>
-          <p className='text-lg text-base-content/70 max-w-3xl'>
+          <p className='text-lg text-base-content/80 max-w-3xl'>
             From recording and mixing albums to managing world-class studios, my journey in the
             music industry provided foundational skills in project management, attention to detail,
             and creative problem-solving.
@@ -233,7 +236,7 @@ const EnhancedMediaPage: React.FC = () => {
               <div className='card bg-base-100 shadow-xl mt-12'>
                 <div className='card-body'>
                   <h2 className='card-title text-2xl'>Skills Developed</h2>
-                  <p className='text-base-content/70 mb-4'>
+                  <p className='text-base-content/80 mb-4'>
                     Skills utilized across all media projects, grouped by category.
                   </p>
                   <div className='divider'></div>
@@ -250,7 +253,7 @@ const EnhancedMediaPage: React.FC = () => {
             <div className='card-body text-center py-12'>
               <div className='text-6xl mb-4'>🎵</div>
               <h2 className='text-2xl font-bold mb-4'>No Media Projects Found</h2>
-              <p className='text-base-content/70 mb-6'>
+              <p className='text-base-content/80 mb-6'>
                 It looks like there are no media projects in the system yet. Add some projects in
                 WordPress to get started!
               </p>

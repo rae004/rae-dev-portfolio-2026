@@ -1,20 +1,55 @@
-import React from 'react'
-import { useResumeItems, useSkills } from '../hooks/useWordPress'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useResumeItemPages, useSkills } from '../hooks/useWordPress'
 import { groupSkillsByCategory, sortSkillsInCategories } from '../utils/skillMatching'
-import { sortResumeItems } from '../utils/resumeSorting'
 import SkillsGroup from '../components/SkillsGroup'
 import ResumeItemCard from '../components/ResumeItemCard'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+
+// How far below the viewport the next entries start loading.
+const LOAD_AHEAD = '800px'
 
 const ResumePage: React.FC = () => {
+  // Ten entries at a time, already in job-date order (current role first).
   const {
-    data: resumeItems,
+    data: resumePages,
     isLoading,
-    error,
-  } = useResumeItems({
-    status: 'publish',
-    orderby: 'date',
-    order: 'desc',
-  })
+    error: resumeError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useResumeItemPages()
+
+  const resumeItems = useMemo(() => resumePages?.pages.flat(), [resumePages])
+
+  // Nothing could be loaded at all. A later page failing leaves the entries
+  // already shown in place and is reported below them.
+  const error = resumeError && !resumeItems?.length ? resumeError : null
+  const laterPageFailed = !!resumeError && !error
+
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage()
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+
+  // Load the next entries as the end of the list approaches the viewport. The
+  // button below does the same job for keyboards and for browsers without
+  // IntersectionObserver.
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          loadMore()
+        }
+      },
+      { rootMargin: `0px 0px ${LOAD_AHEAD} 0px` }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [sentinel, loadMore])
 
   const {
     data: skills = [],
@@ -27,6 +62,13 @@ const ResumePage: React.FC = () => {
 
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(skills))
 
+  // Each experience entry shows a row of skills, so the list waits for the
+  // skills request as well. Drawing the entries first and adding their skill
+  // rows afterwards made every entry grow and pushed the ones below it down.
+  const experienceLoading = isLoading || (skillsLoading && !error)
+
+  useDocumentTitle('Resume')
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
@@ -37,10 +79,24 @@ const ResumePage: React.FC = () => {
             <h2 className='card-title text-2xl'>Professional Experience</h2>
             <div className='divider'></div>
 
-            {isLoading && (
-              <div className='flex justify-center items-center py-8'>
-                <span className='loading loading-spinner loading-lg'></span>
-                <span className='ml-3'>Loading resume data...</span>
+            {experienceLoading && (
+              // As tall as the screen, so the Skills card below starts off
+              // screen and the page does not jump when the list arrives.
+              <div className='min-h-screen space-y-8' role='status'>
+                <span className='sr-only'>Loading resume data...</span>
+                {[0, 1, 2, 3].map(placeholder => (
+                  <div
+                    key={placeholder}
+                    className='border-l-4 border-base-300 pl-6 pb-6 space-y-3'
+                    aria-hidden='true'
+                  >
+                    <div className='skeleton h-7 w-2/3'></div>
+                    <div className='skeleton h-4 w-full'></div>
+                    <div className='skeleton h-4 w-full'></div>
+                    <div className='skeleton h-4 w-5/6'></div>
+                    <div className='skeleton h-6 w-1/2'></div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -63,9 +119,9 @@ const ResumePage: React.FC = () => {
               </div>
             )}
 
-            {resumeItems && resumeItems.length > 0 ? (
+            {experienceLoading ? null : resumeItems && resumeItems.length > 0 ? (
               <div className='space-y-8'>
-                {resumeItems.sort(sortResumeItems).map(item => (
+                {resumeItems.map(item => (
                   <ResumeItemCard
                     key={item.id}
                     resumeItem={item}
@@ -75,10 +131,34 @@ const ResumePage: React.FC = () => {
                     maxSkillsPreview={4}
                   />
                 ))}
+
+                {hasNextPage && !laterPageFailed && (
+                  <div className='flex flex-col items-center gap-3'>
+                    <div ref={setSentinel} aria-hidden='true' />
+                    <button
+                      type='button'
+                      className='btn btn-outline'
+                      onClick={loadMore}
+                      disabled={isFetchingNextPage}
+                    >
+                      {isFetchingNextPage ? 'Loading earlier roles...' : 'Load earlier roles'}
+                    </button>
+                  </div>
+                )}
+
+                {/* A later page failed after earlier ones loaded: keep the list, offer a retry. */}
+                {laterPageFailed && (
+                  <div role='alert' className='alert alert-warning'>
+                    <span>Earlier roles could not be loaded.</span>
+                    <button type='button' className='btn btn-sm' onClick={() => fetchNextPage()}>
+                      Try again
+                    </button>
+                  </div>
+                )}
               </div>
             ) : resumeItems && resumeItems.length === 0 ? (
               <div className='text-center py-8'>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   No resume items found. Please add some content in WordPress.
                 </p>
               </div>
@@ -88,17 +168,17 @@ const ResumePage: React.FC = () => {
             {error && (
               <div className='space-y-6 opacity-60'>
                 <div>
-                  <h3 className='text-xl font-semibold'>Cloud Engineer</h3>
-                  <p className='text-base-content/70'>Cloud Engineering • Current</p>
+                  <h3 className='text-xl font-semibold'>AI Platform Engineer</h3>
+                  <p className='text-base-content/80'>AI Platform Engineering • Current</p>
                   <p className='mt-2'>
-                    Certified cloud engineer deploying workloads to AWS using Infrastructure as Code
-                    (IaC) and CI/CD best practices with TypeScript and Python.
+                    Leading generative AI governance and enablement on AWS: guardrails across 700+
+                    accounts, usage tracking, and onboarding for application teams.
                   </p>
                 </div>
 
                 <div>
                   <h3 className='text-xl font-semibold'>Software Engineer</h3>
-                  <p className='text-base-content/70'>Web Development • PHP & JavaScript</p>
+                  <p className='text-base-content/80'>Web Development • PHP & JavaScript</p>
                   <p className='mt-2'>
                     Developed e-commerce solutions using Magento, Shopify, and WordPress, building
                     custom features and integrations.
@@ -107,7 +187,7 @@ const ResumePage: React.FC = () => {
 
                 <div>
                   <h3 className='text-xl font-semibold'>Team Lead</h3>
-                  <p className='text-base-content/70'>Customer Service Management</p>
+                  <p className='text-base-content/80'>Customer Service Management</p>
                   <p className='mt-2'>
                     Led teams of customer service representatives in call center environments,
                     focusing on operational excellence and team development.
@@ -116,7 +196,7 @@ const ResumePage: React.FC = () => {
 
                 <div>
                   <h3 className='text-xl font-semibold'>Audio Engineer</h3>
-                  <p className='text-base-content/70'>Music Industry</p>
+                  <p className='text-base-content/80'>Music Industry</p>
                   <p className='mt-2'>
                     Recorded and mixed albums and singles for artists and labels, managed
                     world-class recording studios.
@@ -167,7 +247,7 @@ const ResumePage: React.FC = () => {
               />
             ) : !skillsLoading && !skillsError ? (
               <div className='text-center py-8'>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   No skills found. Please add some skills in WordPress.
                 </p>
               </div>

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import Turntable from './Turntable'
 import { resetOnboardingVisitDecision } from './useOnboardingEligibility'
 import { BRAND_RING_TEXT } from './recordLabel'
@@ -7,7 +7,9 @@ import type { Song } from './songs'
 
 const youtubeMock = vi.hoisted(() => ({
   isReady: true,
+  isCued: true,
   containerRef: { current: null },
+  preload: vi.fn(),
   cue: vi.fn(),
   play: vi.fn(),
   pause: vi.fn(),
@@ -73,6 +75,135 @@ describe('Turntable', () => {
     resetOnboardingVisitDecision()
     youtubeMock.getProgress.mockReturnValue({ currentTime: 0, duration: 100 })
     useYouTubePlayerMock.mockReturnValue(youtubeMock)
+  })
+
+  describe('loading the YouTube player', () => {
+    it('asks for nothing from the player on mount', () => {
+      render(<Turntable songs={songs} />)
+
+      expect(youtubeMock.preload).not.toHaveBeenCalled()
+      expect(youtubeMock.cue).not.toHaveBeenCalled()
+      expect(youtubeMock.play).not.toHaveBeenCalled()
+      expect(youtubeMock.pause).not.toHaveBeenCalled()
+      expect(youtubeMock.stop).not.toHaveBeenCalled()
+    })
+
+    it('starts loading when a mouse moves over the turntable', () => {
+      const { container } = render(<Turntable songs={songs} />)
+
+      fireEvent.pointerEnter(container.firstElementChild!, { pointerType: 'mouse' })
+
+      expect(youtubeMock.preload).toHaveBeenCalled()
+    })
+
+    it('does not start loading on a touch, which is usually a scroll past', () => {
+      const { container } = render(<Turntable songs={songs} />)
+
+      fireEvent.pointerEnter(container.firstElementChild!, { pointerType: 'touch' })
+
+      expect(youtubeMock.preload).not.toHaveBeenCalled()
+    })
+
+    it('keeps Play disabled, and says why, until the player has the track loaded', () => {
+      useYouTubePlayerMock.mockReturnValue({ ...youtubeMock, isReady: false, isCued: false })
+      const { rerender } = render(<Turntable songs={songs} />)
+
+      act(() => fireEvent.click(screen.getByRole('radio', { name: /Song A/ })))
+      const cueOnComplete = animationMock.cueRecord.mock.calls[0][0] as () => void
+      act(() => cueOnComplete())
+
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
+      expect(screen.getByRole('status')).toHaveTextContent(/Loading the player for Song A/)
+
+      useYouTubePlayerMock.mockReturnValue(youtubeMock)
+      rerender(<Turntable songs={songs} />)
+
+      expect(screen.getByRole('button', { name: 'Play' })).not.toBeDisabled()
+      expect(screen.getByRole('status')).toHaveTextContent(/Ready to play Song A/)
+    })
+
+    it('starts loading when keyboard focus moves into the turntable', () => {
+      render(<Turntable songs={songs} />)
+
+      fireEvent.focus(screen.getByRole('radio', { name: /Song A/ }))
+
+      expect(youtubeMock.preload).toHaveBeenCalled()
+    })
+  })
+
+  describe('loading the album covers', () => {
+    // jsdom never loads images, so the test drives a stand-in.
+    class FakeImage {
+      static instances: FakeImage[] = []
+      src = ''
+      decoding = ''
+      complete = false
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      constructor() {
+        FakeImage.instances.push(this)
+      }
+    }
+    const withCovers: Song[] = songs.map(song => ({
+      ...song,
+      albumArt: { url: `/covers/${song.id}.webp`, alt: '' },
+    }))
+    const requested = () => FakeImage.instances.map(img => img.src)
+
+    beforeEach(() => {
+      FakeImage.instances = []
+      vi.stubGlobal('Image', FakeImage)
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    })
+
+    it('requests no covers on mount', () => {
+      render(<Turntable songs={withCovers} />)
+
+      expect(requested()).toEqual([])
+    })
+
+    it('requests every cover when a mouse moves over the turntable', () => {
+      const { container } = render(<Turntable songs={withCovers} />)
+
+      fireEvent.pointerEnter(container.firstElementChild!, { pointerType: 'mouse' })
+
+      expect(requested()).toEqual(['/covers/a.webp', '/covers/b.webp'])
+    })
+
+    it('requests every cover when a track is chosen without any warning (touch)', () => {
+      render(<Turntable songs={withCovers} />)
+
+      act(() => fireEvent.click(screen.getByRole('radio', { name: /Song A/ })))
+
+      expect(requested()).toContain('/covers/b.webp')
+    })
+
+    it('holds the record delivery until the chosen cover has loaded', () => {
+      render(<Turntable songs={withCovers} />)
+
+      act(() => fireEvent.click(screen.getByRole('radio', { name: /Song A/ })))
+      expect(youtubeMock.cue).toHaveBeenCalledWith('aaa')
+      expect(deliverRecordMock).not.toHaveBeenCalled()
+
+      const chosen = FakeImage.instances.filter(img => img.src === '/covers/a.webp')
+      act(() => chosen.forEach(img => img.onload?.()))
+
+      expect(deliverRecordMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('delivers with the plain jacket if the cover takes longer than a second', () => {
+      vi.useFakeTimers()
+      render(<Turntable songs={withCovers} />)
+
+      act(() => fireEvent.click(screen.getByRole('radio', { name: /Song A/ })))
+      expect(deliverRecordMock).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1000))
+
+      expect(deliverRecordMock).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('walks through the full select → cue → play → pause → play → stop flow', () => {

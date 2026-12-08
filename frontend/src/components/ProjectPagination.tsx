@@ -10,8 +10,10 @@ interface ProjectPaginationProps {
   backToPath: string
   backToLabel: string
   itemTypePath: 'resume' | 'media'
-  paginationWrapperClasses?: string[]
 }
+
+const sideButtonClasses =
+  'btn btn-outline btn-primary h-auto min-h-12 w-full min-w-0 flex-col gap-0 py-2 normal-case md:w-auto md:max-w-xs'
 
 const ProjectPagination = ({
   previousItem,
@@ -19,88 +21,38 @@ const ProjectPagination = ({
   backToPath,
   backToLabel,
   itemTypePath,
-  paginationWrapperClasses,
 }: ProjectPaginationProps) => {
-  const defaultClasses = 'flex justify-between items-center'
-  const propClassNames = paginationWrapperClasses?.join(' ')
-  const paginationClasses = propClassNames ? propClassNames : defaultClasses
+  const getItemRoute = (item: PaginationItem) =>
+    itemTypePath === 'resume'
+      ? { to: '/resume/$resumeId' as const, params: { resumeId: item.id.toString() } }
+      : { to: '/media/$mediaId' as const, params: { mediaId: item.id.toString() } }
 
-  const getItemRoute = (item: PaginationItem) => {
-    if (itemTypePath === 'resume') {
-      return {
-        to: '/resume/$resumeId' as const,
-        params: { resumeId: item.id.toString() },
-      }
-    } else {
-      return {
-        to: '/media/$mediaId' as const,
-        params: { mediaId: item.id.toString() },
-      }
-    }
+  const renderSideLink = (item: PaginationItem, direction: 'previous' | 'next') => {
+    const title = decodeHtml(item.title.rendered)
+    return (
+      <Link
+        {...getItemRoute(item)}
+        className={`${sideButtonClasses} ${direction === 'previous' ? 'order-1' : 'order-2'} md:order-none`}
+        title={title}
+      >
+        <span className='text-xs'>{direction === 'previous' ? '← Previous' : 'Next →'}</span>
+        <span className='min-w-0 max-w-full break-words md:truncate'>{title}</span>
+      </Link>
+    )
   }
 
+  // Phones stack Previous, Next, Back; from md up the row is Previous, Back, Next.
   return (
-    <>
-      {/* Navigation with both previous and next */}
-      {previousItem && nextItem && (
-        <div className={paginationClasses}>
-          <div>
-            <Link {...getItemRoute(previousItem)} className='btn btn-outline btn-primary'>
-              ← Previous: {decodeHtml(previousItem.title.rendered)}
-            </Link>
-          </div>
-
-          <Link to={backToPath} className='btn btn-primary'>
-            {backToLabel}
-          </Link>
-
-          <div>
-            <Link {...getItemRoute(nextItem)} className='btn btn-outline btn-primary'>
-              Next: {decodeHtml(nextItem.title.rendered)} →
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Navigation with only previous */}
-      {previousItem && !nextItem && (
-        <div className={paginationClasses}>
-          <div>
-            <Link {...getItemRoute(previousItem)} className='btn btn-outline btn-primary'>
-              ← Previous: {decodeHtml(previousItem.title.rendered)}
-            </Link>
-          </div>
-
-          <Link to={backToPath} className='btn btn-primary'>
-            {backToLabel}
-          </Link>
-        </div>
-      )}
-
-      {/* Navigation with only next */}
-      {nextItem && !previousItem && (
-        <div className={paginationClasses}>
-          <Link to={backToPath} className='btn btn-primary'>
-            {backToLabel}
-          </Link>
-
-          <div>
-            <Link {...getItemRoute(nextItem)} className='btn btn-outline btn-primary'>
-              Next: {decodeHtml(nextItem.title.rendered)} →
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Navigation with no items (only back button) */}
-      {!nextItem && !previousItem && (
-        <div className='flex justify-center items-center'>
-          <Link to={backToPath} className='btn btn-primary'>
-            {backToLabel}
-          </Link>
-        </div>
-      )}
-    </>
+    <div className='flex flex-col items-stretch gap-3 md:flex-row md:items-center md:justify-center md:gap-6'>
+      {previousItem && renderSideLink(previousItem, 'previous')}
+      <Link
+        to={backToPath}
+        className='btn btn-primary order-3 h-auto min-h-12 w-full py-2 md:order-none md:w-auto'
+      >
+        {backToLabel}
+      </Link>
+      {nextItem && renderSideLink(nextItem, 'next')}
+    </div>
   )
 }
 

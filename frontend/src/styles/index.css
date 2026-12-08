@@ -1,3 +1,86 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Outline primary buttons keep the theme's primary colour for their border
+ * but use the normal text colour for their label. DaisyUI colours the label
+ * with the primary colour too, and in several themes (acid, corporate, cmyk,
+ * bumblebee, cyberpunk, retro, black) that colour is too faint to read on the
+ * page background (as low as 1.7:1; WCAG AA needs 4.5:1). Hover and active
+ * states are left alone: there the button fills with the primary colour and
+ * DaisyUI switches the label to its matching content colour.
+ */
+.btn-outline.btn-primary:not(:hover):not(.btn-active):not(:disabled) {
+  color: var(--fallback-bc, oklch(var(--bc) / 1));
+  border-color: var(--fallback-p, oklch(var(--p) / 1));
+}
+
+/*
+ * Table headings: DaisyUI draws them at 60% of the text colour, which falls
+ * short of WCAG AA contrast (4.5:1) in the retro and coffee themes. 80% passes
+ * in every theme on offer.
+ */
+.table thead,
+.table tfoot {
+  color: var(--fallback-bc, oklch(var(--bc) / 0.8));
+}
+
+/*
+ * Buttons do not shrink while pressed. Most DaisyUI themes scale a pressed
+ * button to 95% (--btn-focus-scale: 0.95), which pulls its edges out from
+ * under the pointer: a press in the outer 2.5% ends with the mouse-up landing
+ * outside the button, so no click fires and nothing happens. The wide
+ * Previous/Next links on detail pages lost about 8px on each side. Set on the
+ * button itself so it beats the value every theme sets on the root element.
+ * Hover and pressed colours are untouched.
+ */
+.btn {
+  --btn-focus-scale: 1;
+}
+
+/*
+ * Badges that hold text of unknown length (skill names, technologies). DaisyUI
+ * gives .badge a fixed height and lets the text wrap, so a long name on a
+ * narrow screen spilled out of the pill. This class makes the height a minimum
+ * instead (one-line pills keep their usual size), lets a longer name wrap
+ * inside a taller pill, and breaks a single over-long word at the pill edge so
+ * it can never push the page wider than the screen.
+ */
+.badge-grow {
+  height: auto;
+  min-height: 1.25rem;
+  max-width: 100%;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.badge-grow.badge-sm {
+  min-height: 1rem;
+}
+.badge-grow.badge-lg {
+  min-height: 1.5rem;
+}
+
+/*
+ * Breadcrumb links are 20px tall by default, under the 24px minimum target
+ * size (WCAG 2.5.8). Giving them a 24px minimum height keeps the text where it
+ * was: the list items already centre their content.
+ */
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+/*
+ * Form error messages. The DaisyUI error colour is a fill colour; as 12px text
+ * it falls below WCAG AA contrast (4.5:1) on several light themes (3.8:1 on
+ * acid). Mix it with the theme's text colour so the message stays red-ish but
+ * gets as dark (or, on dark themes, as light) as the theme needs.
+ */
+.form-error-text {
+  color: color-mix(in oklab, oklch(var(--er)) 55%, oklch(var(--bc)));
+}

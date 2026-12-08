@@ -9,16 +9,29 @@
             "email": "robert.engel@apollidon.com"
         }
     ],
-    "require": {},
+    "require": {
+        "php": ">=8.2",
+        "aws/aws-sdk-php": "^3.300"
+    },
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
-        }
+        },
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
     },
     "scripts": {
         "phpcs": "vendor/bin/phpcs --standard=./ruleset.xml --extensions=php --ignore=./assests,./styles,.vendor/,./node_modules -ps .",
         "phpcs:fix": "vendor/bin/phpcbf --standard=./ruleset.xml --extensions=php --ignore=./assests,./styles,.vendor/,./node_modules -ps .",
         "phpcs:standards": "vendor/bin/phpcs -i",
-        "phpcs:wordpress:rules": "vendor/bin/phpcs -e --standard=WordPress"
+        "phpcs:wordpress:rules": "vendor/bin/phpcs -e --standard=WordPress",
+        "pre-autoload-dump": "Aws\\Script\\Composer\\Composer::removeUnusedServices"
+    },
+    "extra": {
+        "aws/aws-sdk-php": [
+            "CloudFront"
+        ]
     }
 }

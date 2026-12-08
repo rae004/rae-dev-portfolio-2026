@@ -32,7 +32,7 @@ export interface Song {
 // Covers live in the WordPress media library (uploaded as WebP) of whichever
 // environment we're built for — dev's for dev, prod's for prod — at the same
 // upload path in both (the migration preserves it; see
-// documentation/production_deployment_plan.md, Phase 2). Local dev has no
+// documentation/archive/production_deployment_plan.md, Phase 2). Local dev has no
 // media library of its own, so it borrows dev's. Once song data comes from
 // the media-projects API the URL will arrive with the song instead.
 const COVER_ART_HOST = config.isLocal ? 'https://api-dev.rae-dev.com' : config.wpApiBase
@@ -47,7 +47,7 @@ const cover = (file: string, title: string, artist: string): AlbumArt => ({
 const DEFAULT_LABEL = 'Independent'
 
 // Prototype data only — hardcoded until the WordPress media-projects API
-// actually returns `_music_online_links` (see documentation/portfolio_content_plan.md
+// actually returns `_music_online_links` (see documentation/archive/portfolio_content_plan.md
 // and the media-projects REST controller). Swap this for a real data fetch
 // once that plumbing is fixed.
 export const TURNTABLE_SONGS: Song[] = [

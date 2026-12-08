@@ -9,6 +9,11 @@ import {
 } from '../utils/skillMatching'
 import SkillPill from './SkillPill'
 import { decodeHtml } from '../utils/decodeHtml'
+import {
+  getMediaProjectDate,
+  formatMediaProjectDate,
+  parseCalendarDate,
+} from '../utils/mediaProjectUtils'
 
 interface MediaProjectCardProps {
   project: MediaProject
@@ -34,17 +39,6 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
   const skillsPreview = getSkillPreview(projectSkills, maxSkillsPreview)
   const remainingCount = getRemainingSkillsCount(projectSkills, maxSkillsPreview)
 
-  // Helper function to get release date for display
-  const getReleaseDate = (): string | null => {
-    if (isMusicProject(project)) {
-      return project.music_release_date || null
-    }
-    if (isAudioPostProject(project)) {
-      return project.audio_release_date || null
-    }
-    return null
-  }
-
   // Helper function to get project type badge
   const getProjectTypeBadge = () => {
     if (isMusicProject(project)) {
@@ -58,7 +52,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
 
   // Helper function to render music project metadata
   const renderMusicMetadata = (musicProject: MusicProject) => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {musicProject.music_artist_name && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -103,7 +97,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
 
   // Helper function to render audio post metadata
   const renderAudioPostMetadata = (audioProject: AudioPostProject) => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {audioProject.audio_director && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -146,7 +140,8 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
     </div>
   )
 
-  const releaseDate = getReleaseDate()
+  const displayDate = getMediaProjectDate(project)
+  const displayMonth = formatMediaProjectDate(project, 'short')
 
   return (
     <div
@@ -171,22 +166,15 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
             </h3>
             <div className='flex items-center gap-2'>
               {getProjectTypeBadge()}
-              {releaseDate && (
-                <div className='badge badge-outline badge-sm'>
-                  {new Date(releaseDate).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                  })}
-                </div>
-              )}
+              {displayMonth && <div className='badge badge-outline badge-sm'>{displayMonth}</div>}
             </div>
           </div>
 
-          {releaseDate && (
+          {displayDate && (
             <div
-              className={`text-base-content/70 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
+              className={`text-base-content/80 ${isDetailed ? 'text-lg' : 'text-sm'} whitespace-nowrap`}
             >
-              {new Date(releaseDate).getFullYear()}
+              {parseCalendarDate(displayDate).getFullYear()}
             </div>
           )}
         </div>
@@ -210,7 +198,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
         {/* Skills Preview */}
         {showSkills && skillsPreview.length > 0 && (
           <div className='flex flex-wrap gap-2 items-center'>
-            <span className='text-sm text-base-content/60 font-medium'>Skills:</span>
+            <span className='text-sm text-base-content/80 font-medium'>Skills:</span>
             {skillsPreview.map(skill => (
               <SkillPill
                 key={skill.id}
@@ -221,7 +209,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
               />
             ))}
             {remainingCount > 0 && (
-              <span className='text-sm text-base-content/60'>+{remainingCount} more</span>
+              <span className='text-sm text-base-content/80'>+{remainingCount} more</span>
             )}
           </div>
         )}

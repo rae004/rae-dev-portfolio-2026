@@ -2,10 +2,14 @@ import React from 'react'
 import { Link } from '@tanstack/react-router'
 import { useBlogPosts, useSoftwareProjects, useMediaProjects } from '../hooks/useWordPress'
 import { decodeHtml } from '../utils/decodeHtml'
+import { stripHtml } from '../utils/stripHtml'
 import Turntable, { TURNTABLE_SONGS } from '../components/Turntable'
 import { FEATURES } from '../config/features'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const HomePage: React.FC = () => {
+  useDocumentTitle(undefined)
+
   // Get recent blog posts for featured content
   const { data: recentPosts, isLoading: postsLoading } = useBlogPosts(
     {
@@ -39,7 +43,7 @@ const HomePage: React.FC = () => {
           <div className='max-w-3xl'>
             <h1 className='text-5xl font-bold'>Hello there</h1>
             <p className='py-6'>
-              Welcome my portfolio! Showcasing a unique journey from music production to cloud
+              Welcome to my portfolio! Showcasing a unique journey from music production to cloud
               engineering. Pick a track from my engineering credits and hit play.
             </p>
             <Link to='/resume' className='btn btn-primary'>
@@ -55,8 +59,8 @@ const HomePage: React.FC = () => {
           <div className='max-w-4xl mx-auto'>
             <h2 className='text-3xl font-bold text-center mb-8'>About</h2>
             <p className='text-lg text-center mb-8'>
-              Software Engineer, life long learner, and adventurer with a diverse background in
-              music industry, customer service leadership, e-commerce development, and cloud
+              AI Platform Engineer, lifelong learner, and adventurer with a diverse background in
+              the music industry, customer service leadership, e-commerce development, and cloud
               engineering.
             </p>
 
@@ -103,15 +107,15 @@ const HomePage: React.FC = () => {
                     <div key={post.id || index} className='card bg-base-200 shadow-lg'>
                       <div className='card-body'>
                         <h3 className='card-title text-lg'>{decodeHtml(post.title.rendered)}</h3>
-                        <p className='text-sm text-base-content/70'>
+                        <p className='text-sm text-base-content/80'>
                           {post.excerpt.rendered
-                            ? post.excerpt.rendered.replace(/<[^>]*>/g, '').substring(0, 100) +
-                              '...'
+                            ? stripHtml(post.excerpt.rendered).substring(0, 100) + '...'
                             : 'Read this latest blog post...'}
                         </p>
                         <div className='card-actions justify-end'>
                           <Link to='/blog' className='btn btn-primary btn-sm'>
-                            Read More
+                            Read More{' '}
+                            <span className='sr-only'>about {decodeHtml(post.title.rendered)}</span>
                           </Link>
                         </div>
                       </div>
@@ -154,16 +158,21 @@ const HomePage: React.FC = () => {
                               <h4 className='card-title text-lg'>
                                 {decodeHtml(project.title.rendered)}
                               </h4>
-                              <p className='text-sm text-base-content/70'>
+                              <p className='text-sm text-base-content/80'>
                                 {project.excerpt.rendered
-                                  ? project.excerpt.rendered
-                                      .replace(/<[^>]*>/g, '')
-                                      .substring(0, 120) + '...'
+                                  ? stripHtml(project.excerpt.rendered).substring(0, 120) + '...'
                                   : 'Explore this software project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link to='/projects' className='btn btn-primary btn-sm'>
-                                  Learn More
+                                <Link
+                                  to='/projects/$projectId'
+                                  params={{ projectId: project.id.toString() }}
+                                  className='btn btn-primary btn-sm'
+                                >
+                                  Learn More{' '}
+                                  <span className='sr-only'>
+                                    about {decodeHtml(project.title.rendered)}
+                                  </span>
                                 </Link>
                               </div>
                             </div>
@@ -189,16 +198,21 @@ const HomePage: React.FC = () => {
                               <h4 className='card-title text-lg'>
                                 {decodeHtml(project.title.rendered)}
                               </h4>
-                              <p className='text-sm text-base-content/70'>
+                              <p className='text-sm text-base-content/80'>
                                 {project.excerpt.rendered
-                                  ? project.excerpt.rendered
-                                      .replace(/<[^>]*>/g, '')
-                                      .substring(0, 120) + '...'
+                                  ? stripHtml(project.excerpt.rendered).substring(0, 120) + '...'
                                   : 'Discover this media project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link to='/media' className='btn btn-primary btn-sm'>
-                                  Learn More
+                                <Link
+                                  to='/media/$mediaId'
+                                  params={{ mediaId: project.id.toString() }}
+                                  className='btn btn-primary btn-sm'
+                                >
+                                  Learn More{' '}
+                                  <span className='sr-only'>
+                                    about {decodeHtml(project.title.rendered)}
+                                  </span>
                                 </Link>
                               </div>
                             </div>
@@ -219,7 +233,9 @@ const HomePage: React.FC = () => {
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto text-center'>
             <h2 className='text-3xl font-bold mb-8'>Explore My Work</h2>
-            <div className='grid md:grid-cols-2 lg:grid-cols-4 gap-4'>
+            {/* Flex rather than a fixed-column grid so the row stays centred
+                whether or not the Photos link is present. */}
+            <div className='flex flex-wrap justify-center gap-4'>
               <Link to='/resume' className='btn btn-outline btn-lg'>
                 Resume
               </Link>
@@ -229,6 +245,11 @@ const HomePage: React.FC = () => {
               <Link to='/media' className='btn btn-outline btn-lg'>
                 Media Projects
               </Link>
+              {FEATURES.photos && (
+                <Link to='/photos' className='btn btn-outline btn-lg'>
+                  Photos
+                </Link>
+              )}
               <Link to='/contact' className='btn btn-outline btn-lg'>
                 Contact
               </Link>
@@ -240,7 +261,7 @@ const HomePage: React.FC = () => {
       <footer className='py-6 bg-base-200 border-t border-base-300'>
         <div className='container mx-auto px-4 text-center'>
           <span
-            className='badge badge-ghost text-xs text-base-content/60'
+            className='badge badge-ghost text-xs text-base-content/80'
             aria-label='Frontend build version and environment'
           >
             v{__APP_VERSION__} · {shortEnvLabel(__APP_ENV__)}

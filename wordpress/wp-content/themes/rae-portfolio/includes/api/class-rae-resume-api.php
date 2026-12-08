@@ -23,6 +23,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class RAE_Resume_API extends RAE_API_Base {
 
 	/**
+	 * The `orderby` value for job-date order, which is also the default:
+	 * current roles first, then the role that ended most recently.
+	 */
+	const ORDERBY_JOB_DATE = 'job_date';
+
+	/**
 	 * Constructor
 	 */
 	public function __construct() {
@@ -51,7 +57,7 @@ class RAE_Resume_API extends RAE_API_Base {
 						'sanitize_callback' => 'absint',
 					),
 					'orderby'  => array(
-						'default'           => 'date',
+						'default'           => self::ORDERBY_JOB_DATE,
 						'sanitize_callback' => 'sanitize_text_field',
 					),
 					'order'    => array(
@@ -89,10 +95,11 @@ class RAE_Resume_API extends RAE_API_Base {
 	 * @return WP_Error|WP_REST_Response|WP_HTTP_Response
 	 */
 	public function get_items( WP_REST_Request $request ): WP_Error|WP_REST_Response|WP_HTTP_Response {
-		$params = $this->get_sanitized_params( $request );
-		$args   = $this->format_query_args( 'resume', $params );
+		$params = $this->get_sanitized_params( $request, array( 'orderby' => self::ORDERBY_JOB_DATE ) );
 
-		$posts = get_posts( $args );
+		$posts = self::ORDERBY_JOB_DATE === $params['orderby']
+			? $this->get_posts_by_job_date( $params )
+			: get_posts( $this->format_query_args( 'resume', $params ) );
 		$data  = array();
 
 		foreach ( $posts as $post ) {
@@ -100,6 +107,73 @@ class RAE_Resume_API extends RAE_API_Base {
 		}
 
 		return rest_ensure_response( $data );
+	}
+
+	/**
+	 * Sort fields a resume list may use: job date, plus the usual ones.
+	 *
+	 * @return string[]
+	 */
+	protected function allowed_orderby(): array {
+		return array_merge( array( self::ORDERBY_JOB_DATE ), RAE_API_Params::DEFAULT_ORDERBY );
+	}
+
+	/**
+	 * One page of resume posts in job-date order.
+	 *
+	 * The dates are post meta and a current role has no end date, so the
+	 * whole list is ordered here (see RAE_Resume_Order) and the page is cut
+	 * from it. Only the posts on the page are loaded in full. The list is the
+	 * same on every request, which a visitor reading it a page at a time
+	 * relies on: no entry is repeated or skipped between pages.
+	 *
+	 * @param array $params Sanitized list parameters.
+	 *
+	 * @return WP_Post[]
+	 */
+	private function get_posts_by_job_date( array $params ): array {
+		$ids = get_posts(
+			array(
+				'post_type'      => 'resume',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'orderby'        => 'ID',
+				'order'          => 'DESC',
+			)
+		);
+		update_postmeta_cache( $ids );
+
+		$entries = array();
+		foreach ( $ids as $id ) {
+			$entries[] = array(
+				'id'      => (int) $id,
+				'current' => '1' === get_post_meta( $id, '_resume_currently_employed', true )
+					|| 'Present' === get_post_meta( $id, '_resume_end_date', true ),
+				'start'   => (string) get_post_meta( $id, '_resume_start_date_raw', true ),
+				'end'     => (string) get_post_meta( $id, '_resume_end_date_raw', true ),
+			);
+		}
+
+		$ordered_ids = array_column( RAE_Resume_Order::sort( $entries ), 'id' );
+		if ( 'asc' === $params['order'] ) {
+			$ordered_ids = array_reverse( $ordered_ids );
+		}
+
+		$page_ids = array_slice( $ordered_ids, ( $params['page'] - 1 ) * $params['per_page'], $params['per_page'] );
+		if ( empty( $page_ids ) ) {
+			return array();
+		}
+
+		return get_posts(
+			array(
+				'post_type'      => 'resume',
+				'post_status'    => 'publish',
+				'post__in'       => $page_ids,
+				'orderby'        => 'post__in',
+				'posts_per_page' => count( $page_ids ),
+			)
+		);
 	}
 
 	/**

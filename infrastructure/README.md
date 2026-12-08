@@ -1,63 +1,54 @@
 # infrastructure
 
-AWS CDK v2 (TypeScript) app for the Rae Dev portfolio. Defines two stacks — `RaePortfolioDev` and `RaePortfolioProd` — both produced by the single `RaePortfolioStack` construct in `lib/rae-portfolio-stack.ts`. Only the dev stack is currently deployed.
+AWS CDK v2 (TypeScript) app. One stack class, `RaePortfolioStack` in `lib/rae-portfolio-stack.ts`, is created twice: `RaePortfolioDev` and `RaePortfolioProd`. Both are deployed.
 
-For the full deployment workflow (including the manual WordPress URL/HTTPS reconciliation steps), see `../documentation/AWS_DEPLOYMENT_GUIDE.md` and `./DEPLOYMENT.md`.
-
-## What the stack creates
-
-- **S3** website bucket (`rae-portfolio-<env>-<account>`), private, OAC-locked
-- **CloudFront** distribution for the SPA, aliased to `<env>.<domain>` (e.g. `dev.rae-dev.com`)
-- **Lightsail** WordPress instance + static IP, with a `StaticIpAttachment` custom resource backed by a Lambda that ensures the IP stays attached
-- **CloudFront** distribution for WordPress, aliased to `api-<env>.<domain>` (e.g. `api-dev.rae-dev.com`), with a custom CORS response-headers policy
-- **Lambda** `WordPressConfigFunction` custom resource for post-deploy URL/HTTPS configuration on the Lightsail instance
-- **Route 53** A-aliases for both CloudFront distributions in the existing hosted zone
+- What the stacks contain: [`../documentation/infrastructure.md`](../documentation/infrastructure.md).
+- Procedures: [`../documentation/AWS_DEPLOYMENT_GUIDE.md`](../documentation/AWS_DEPLOYMENT_GUIDE.md).
+- How a change is deployed: [`../documentation/release_flow.md`](../documentation/release_flow.md).
 
 ## Configuration
 
-`bin/infrastructure.ts` reads from `.env` (via `dotenv`). Copy `.env.example` and fill in:
+`bin/infrastructure.ts` reads `.env` (not committed). Copy `.env.example` and fill it in:
 
 ```
-DEV_CERTIFICATE_ARN=arn:aws:acm:us-east-1:<account>:certificate/<id>   # us-east-1, wildcard for the domain
+DEV_CERTIFICATE_ARN=arn:aws:acm:us-east-1:<account>:certificate/<id>
 DEV_DOMAIN=rae-dev.com
-PROD_CERTIFICATE_ARN=...
+PROD_CERTIFICATE_ARN=arn:aws:acm:us-east-1:<account>:certificate/<id>
 PROD_DOMAIN=rae-dev.com
-# Set to false only during the Vercel → AWS cutover window (see
-# documentation/production_deployment_plan.md); omit otherwise.
-# PROD_MANAGE_APEX_DNS=false
+SSH_ALLOWED_CIDRS=<your-ip>          # comma-separated; empty closes SSH on the next deploy
 CDK_DEFAULT_ACCOUNT=<account>
 CDK_DEFAULT_REGION=us-east-1
 ```
 
-The certificate must live in `us-east-1` (CloudFront requirement).
+Each stack also reads the SSM parameter `/rae-portfolio/<env>/origin-verify-secret` at deploy time. It is created once with `wordpress/scripts/origin-secret.sh <env>`.
+
+**Check `.env` before any `cdk diff` or `cdk deploy`.** A missing value makes the diff propose removing DNS records and CloudFront names, or closing SSH.
 
 ## Commands
 
-The package uses PNPM. The `cdk` script in `package.json` pins `--profile rae_dev`; pass `-- --profile <other>` to override.
+Use pnpm, not npm. `cdk` uses the default AWS profile; log in with `aws sso login`.
 
 ```bash
 pnpm install
-pnpm build           # tsc
+pnpm test                          # Jest assertions on the synthesized templates
 pnpm cdk:synth RaePortfolioDev
 pnpm cdk:diff  RaePortfolioDev
-pnpm cdk:deploy RaePortfolioDev
-pnpm cdk:destroy RaePortfolioDev   # S3 bucket retained when envName === 'prod'
-pnpm test            # jest (currently no project tests)
+pnpm cdk:deploy RaePortfolioDev    # normally run by the release, not by hand
 ```
 
-## Stack outputs (dev)
+Synthesize into the default `cdk.out`: another output folder changes every Lambda's asset hash.
 
-After `cdk deploy RaePortfolioDev` the stack exposes:
+## Layout
 
-- `WebsiteBucketName`, `FrontendDistributionId`, `FrontendDistributionDomainName`, `WebsiteURL`
-- `WordPressInstanceName`, `WordPressPublicIP`, `WordPressAdminURL`, `WordPressHealthCheckURL`
-- `WordPressDistributionId`, `WordPressDistributionDomainName`, `WordPressAPIURL`
+| Path | Holds |
+|---|---|
+| `bin/infrastructure.ts` | Creates the two stacks from `.env` |
+| `lib/rae-portfolio-stack.ts` | Every resource |
+| `lib/app-routes.ts` | The list of page URLs CloudFront answers with the app |
+| `lambda/contact-form/` | Sends contact form mail through SES |
+| `lambda/lightsail-automation/` | Attaches the static IP during a deploy |
+| `lambda/wordpress-config/` | Waits for a new instance to become healthy |
+| `scripts/` | Read `cdk diff` output and change sets for CI |
+| `test/` | Jest tests |
 
-## Lambda code
-
-`lambda/` contains the handlers used by the custom resources:
-
-- `lightsail-automation/` — attaches/detaches the static IP idempotently
-- `wordpress-config/` — drives the post-deploy WordPress URL/HTTPS configuration on the running Lightsail instance
-
-Both are bundled with the stack and have minimal runtime dependencies.
+The Lambdas are bundled from their `index.ts` at synth time. Their `package.json` files are there for Dependabot and type-checking only.

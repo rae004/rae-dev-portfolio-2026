@@ -1,0 +1,275 @@
+name: Release
+
+# Release flow (see documentation/release_flow.md):
+#
+#   squash-merge a PR → that commit is tagged vX.Y.Z (when it warrants one)
+#     → deploy the tag to dev   (automatic)
+#     → deploy the tag to prod  (builds, then the deploy job pauses for the
+#                                `prod` Environment's required reviewer)
+#
+# The WordPress instance settings (wordpress/scripts/configure-instance-remote.sh)
+# follow the same path through configure-instance.yml. The script is embedded
+# in an SSM document by CDK, so a changed script only reaches an instance
+# after `cdk deploy` of that environment's stack; until then the job fails
+# with a message saying so. An instance already on the current script does
+# nothing, so this runs on every release. Prod waits for the `prod`
+# Environment's required reviewer like the other prod jobs.
+#
+# Both the frontend and the WordPress theme follow that path. A theme deploy
+# is a no-op when the theme has not changed since the build already on the
+# instance. The prod theme deploy stays off until the repository variable
+# THEME_DEPLOY_PROD is set to 'true' (after the prod instance has been
+# registered with SSM), so it does not ask for an approval it cannot use.
+#
+# Prod only ever ships a tag that has already been built and smoke tested on
+# dev. Each frontend deploy is two jobs (see deploy-frontend.yml): the build
+# runs with no credentials and, for prod, starts at once; only the deploy job
+# waits for the `prod` Environment's reviewer.
+#
+# Infrastructure (the CDK stacks) is part of the same flow and goes first.
+# `infra-plan` compares what the tag would deploy with what is deployed, using
+# the read-only infra-diff role. A stack that differs is deployed by
+# infra-deploy-stack.yml before anything else in that environment: dev
+# automatically, prod after the `infra-prod` Environment's reviewer approves
+# (a second approval, only on releases that change prod infrastructure). A
+# change set that removes or replaces a resource stops the release there. A
+# stack that does not differ is skipped and the release is as before.
+#
+# The tag is cut by the shared workflow in rae004/.github from the squash
+# commit's Conventional Commit type (feat -> minor, fix/perf -> patch,
+# anything else -> no release; breaking changes bump the minor while on 0.x).
+# No release PR, no release commit. Rules and docs:
+# https://github.com/rae004/.github#releases
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: rae004/.github/.github/workflows/release.yml@45a58161ae49b052955564a5a6e8d2b86a64c041 # v0.3.1
+
+  # What would this tag change in each stack? Read-only: the infra-diff role
+  # may only fetch the two deployed templates. Runs code from the tag on
+  # main, never a pull request's.
+  infra-plan:
+    name: Infrastructure plan
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: infra-diff
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      dev: ${{ steps.plan.outputs.dev }}
+      prod: ${{ steps.plan.outputs.prod }}
+    env:
+      CDK_DEFAULT_ACCOUNT: ${{ vars.CDK_DEFAULT_ACCOUNT }}
+      CDK_DEFAULT_REGION: ${{ vars.CDK_DEFAULT_REGION }}
+      DEV_DOMAIN: ${{ vars.DEV_DOMAIN }}
+      PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+      DEV_CERTIFICATE_ARN: ${{ vars.DEV_CERTIFICATE_ARN }}
+      PROD_CERTIFICATE_ARN: ${{ vars.PROD_CERTIFICATE_ARN }}
+      PROD_MANAGE_APEX_DNS: ${{ vars.PROD_MANAGE_APEX_DNS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: infrastructure/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: infrastructure/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: ./infrastructure
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the configuration and mask the SSH addresses
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          node infrastructure/scripts/infra-diff-report.mjs masks
+          node infrastructure/scripts/infra-diff-report.mjs validate
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DIFF_ROLE_ARN }}
+          aws-region: ${{ vars.CDK_DEFAULT_REGION }}
+          role-session-name: infra-plan-${{ github.run_id }}
+
+      # Same commands as the pull request diff (infra-diff.yml). The diff
+      # itself is not printed; only whether each stack differs.
+      - name: Compare each stack with what is deployed
+        id: plan
+        working-directory: ./infrastructure
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          set -uo pipefail
+          for pair in "dev:RaePortfolioDev" "prod:RaePortfolioProd"; do
+            name="${pair%%:*}"
+            stack="${pair#*:}"
+            aws cloudformation get-template \
+              --stack-name "$stack" \
+              --template-stage Original \
+              --query TemplateBody \
+              --output json > "$RUNNER_TEMP/deployed-$name.json" || exit 1
+            if ! pnpm exec cdk diff "$stack" \
+                --template "$RUNNER_TEMP/deployed-$name.json" \
+                --method template \
+                --no-color --no-notices --no-version-reporting \
+                > "$RUNNER_TEMP/$name.diff" 2>&1; then
+              echo "::error::cdk diff failed for $stack"
+              exit 1
+            fi
+            changed="$(node scripts/infra-diff-report.mjs changed "$RUNNER_TEMP/$name.diff")" || exit 1
+            echo "$name=$changed" >> "$GITHUB_OUTPUT"
+            echo "$stack: infrastructure differs from what is deployed: $changed" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+  infra-dev:
+    name: Infrastructure dev
+    needs: [release, infra-plan]
+    if: needs.release.outputs.tag != '' && needs.infra-plan.outputs.dev == 'true'
+    concurrency:
+      group: infra-deploy-dev
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/infra-deploy-stack.yml
+    with:
+      environment: infra-dev
+      stack: RaePortfolioDev
+    secrets:
+      SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+
+  # After everything on dev succeeded. Waits for the infra-prod reviewer.
+  infra-prod:
+    name: Infrastructure prod
+    needs: [release, infra-plan, infra-dev, deploy-frontend-dev, deploy-theme-dev, configure-instance-dev]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' && needs.infra-plan.outputs.prod == 'true' &&
+      (needs.infra-dev.result == 'success' || (needs.infra-dev.result == 'skipped' && needs.infra-plan.outputs.dev != 'true')) &&
+      needs.deploy-frontend-dev.result == 'success' &&
+      needs.deploy-theme-dev.result == 'success' &&
+      needs.configure-instance-dev.result == 'success' }}
+    concurrency:
+      group: infra-deploy-prod
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/infra-deploy-stack.yml
+    with:
+      environment: infra-prod
+      stack: RaePortfolioProd
+    secrets:
+      SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+
+  deploy-frontend-dev:
+    needs: [release, infra-plan, infra-dev]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' &&
+      (needs.infra-dev.result == 'success' || (needs.infra-dev.result == 'skipped' && needs.infra-plan.outputs.dev != 'true')) }}
+    permissions:
+      id-token: write   # OIDC token exchange in the called workflow
+      contents: read
+    uses: ./.github/workflows/deploy-frontend.yml
+    with:
+      environment: dev
+      ref: ${{ needs.release.outputs.tag }}
+      version: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  deploy-frontend-prod:
+    needs: [release, infra-plan, deploy-frontend-dev, infra-prod]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' &&
+      needs.deploy-frontend-dev.result == 'success' &&
+      (needs.infra-prod.result == 'success' || (needs.infra-prod.result == 'skipped' && needs.infra-plan.outputs.prod != 'true')) }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-frontend.yml
+    with:
+      environment: prod
+      ref: ${{ needs.release.outputs.tag }}
+      version: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  deploy-theme-dev:
+    needs: [release, infra-plan, infra-dev]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' &&
+      (needs.infra-dev.result == 'success' || (needs.infra-dev.result == 'skipped' && needs.infra-plan.outputs.dev != 'true')) }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-theme.yml
+    with:
+      environment: dev
+      ref: ${{ needs.release.outputs.tag }}
+      version: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  deploy-theme-prod:
+    needs: [release, infra-plan, deploy-theme-dev, infra-prod]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' && vars.THEME_DEPLOY_PROD == 'true' &&
+      needs.deploy-theme-dev.result == 'success' &&
+      (needs.infra-prod.result == 'success' || (needs.infra-prod.result == 'skipped' && needs.infra-plan.outputs.prod != 'true')) }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-theme.yml
+    with:
+      environment: prod
+      ref: ${{ needs.release.outputs.tag }}
+      version: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  configure-instance-dev:
+    needs: [release, infra-plan, infra-dev]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' &&
+      (needs.infra-dev.result == 'success' || (needs.infra-dev.result == 'skipped' && needs.infra-plan.outputs.dev != 'true')) }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/configure-instance.yml
+    with:
+      environment: dev
+      ref: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  configure-instance-prod:
+    needs: [release, infra-plan, configure-instance-dev, infra-prod]
+    if: >-
+      ${{ !cancelled() && needs.release.outputs.tag != '' && needs.infra-plan.result == 'success' &&
+      needs.configure-instance-dev.result == 'success' &&
+      (needs.infra-prod.result == 'success' || (needs.infra-prod.result == 'skipped' && needs.infra-plan.outputs.prod != 'true')) }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/configure-instance.yml
+    with:
+      environment: prod
+      ref: ${{ needs.release.outputs.tag }}
+    secrets: inherit

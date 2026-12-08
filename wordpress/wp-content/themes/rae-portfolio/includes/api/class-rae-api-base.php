@@ -31,18 +31,24 @@ class RAE_API_Base {
 	 * @return array Sanitized parameters
 	 */
 	protected function get_sanitized_params( $request, $defaults = array() ): array {
-		$params = array();
+		return RAE_API_Params::sanitize(
+			$request->get_param( 'per_page' ),
+			$request->get_param( 'page' ),
+			$request->get_param( 'orderby' ),
+			$request->get_param( 'order' ),
+			$defaults,
+			$this->allowed_orderby()
+		);
+	}
 
-		// Common parameters
-		$per_page_param     = $request->get_param( 'per_page' );
-		$params['per_page'] = absint( $per_page_param ? $per_page_param : ( $defaults['per_page'] ?? 10 ) );
-		$params['page']     = absint( $request->get_param( 'page' ) ? $request->get_param( 'page' ) : ( $defaults['page'] ?? 1 ) );
-		$orderby_param      = $request->get_param( 'orderby' );
-		$params['orderby']  = sanitize_text_field( $orderby_param ? $orderby_param : ( $defaults['orderby'] ?? 'date' ) );
-		$order_param        = $request->get_param( 'order' );
-		$params['order']    = sanitize_text_field( $order_param ? $order_param : ( $defaults['order'] ?? 'desc' ) );
-
-		return $params;
+	/**
+	 * Sort fields a list request may use. Override in a controller that
+	 * orders by something else.
+	 *
+	 * @return string[]
+	 */
+	protected function allowed_orderby(): array {
+		return RAE_API_Params::DEFAULT_ORDERBY;
 	}
 
 	/**

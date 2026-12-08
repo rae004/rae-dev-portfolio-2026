@@ -1,11 +1,63 @@
 /// <reference types="vitest" />
-import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+import { buildRobotsTxt, buildSitemapXml } from './src/config/seoFiles'
+import { buildApiPreconnectTag } from './src/config/apiOrigins'
+import { buildEarlyApiScriptTag } from './src/config/earlyApi'
+import { buildRoutePreloadScriptTag, findSplitPageFiles } from './src/config/routePreload'
 
-const pkg = JSON.parse(readFileSync('./package.json', 'utf-8')) as {
-  version: string
-}
+// The release version lives in git tags only; package.json carries a 0.0.0
+// placeholder. Deploys pass the tag in as APP_VERSION (see
+// .github/workflows/deploy-frontend.yml). Local builds show the placeholder.
+const appVersion = process.env.APP_VERSION || '0.0.0'
+
+// Writes robots.txt (and, for production, sitemap.xml) into the build. Without
+// real files the host answers those URLs with the app's index.html, which
+// crawlers read as an invalid robots.txt.
+const seoFiles = (appEnv: string): Plugin => ({
+  name: 'seo-files',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobotsTxt(appEnv) })
+    if (appEnv === 'production') {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemapXml() })
+    }
+  },
+})
+
+// Adds a preconnect hint for this build's WordPress host to index.html, so the
+// browser opens that connection while the app's JavaScript is still loading.
+const apiPreconnect = (appEnv: string): Plugin => ({
+  name: 'api-preconnect',
+  transformIndexHtml: html =>
+    html.replace('</title>', `</title>\n    ${buildApiPreconnectTag(appEnv)}`),
+})
+
+// Adds the inline script that starts a page's first API call from index.html,
+// straight after the preconnect hint (see src/config/earlyApi.ts).
+const earlyApi = (appEnv: string): Plugin => ({
+  name: 'early-api',
+  transformIndexHtml: {
+    order: 'post',
+    handler: html =>
+      html.replace(/(<link rel="preconnect"[^>]*>)/, `$1\n    ${buildEarlyApiScriptTag(appEnv)}`),
+  },
+})
+
+// Adds the inline script that preloads the current page's own chunk, for the
+// pages split out of the main script (see src/config/routePreload.ts).
+const routePreload = (): Plugin => ({
+  name: 'route-preload',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, ctx) => {
+      const tag = buildRoutePreloadScriptTag(findSplitPageFiles(ctx.bundle))
+      return tag ? html.replace(/(<link rel="preconnect"[^>]*>)/, `$1\n    ${tag}`) : html
+    },
+  },
+})
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -40,7 +92,7 @@ export default defineConfig(({ mode }) => {
   console.log(`[Vite] Mode: ${mode}, NODE_ENV: ${process.env.NODE_ENV}`)
 
   return {
-    plugins: [react()],
+    plugins: [react(), seoFiles(appEnv), apiPreconnect(appEnv), earlyApi(appEnv), routePreload()],
 
     // Environment variables configuration
     envPrefix: ['VITE_'],
@@ -49,10 +101,10 @@ export default defineConfig(({ mode }) => {
     define: {
       // App environment for runtime detection
       __APP_ENV__: JSON.stringify(appEnv),
-      // Frontend package version (release-please bumps this on every release).
-      // Preview builds append a suffix like "-rc.142.a1b2c3d" so the footer
-      // badge on dev says exactly which PR/commit is live there.
-      __APP_VERSION__: JSON.stringify(`${pkg.version}${process.env.APP_VERSION_SUFFIX ?? ''}`),
+      // Release version from the deploy (the git tag). Preview builds append
+      // a suffix like "-rc.142.a1b2c3d" so the footer badge on dev says
+      // exactly which PR/commit is live there.
+      __APP_VERSION__: JSON.stringify(`${appVersion}${process.env.APP_VERSION_SUFFIX ?? ''}`),
       // Legacy support
       __DEV__: JSON.stringify(process.env.NODE_ENV === 'development'),
     },

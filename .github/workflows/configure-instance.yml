@@ -1,0 +1,214 @@
+name: Configure Instance
+
+# Reusable workflow that applies the server settings (Apache and OS
+# configuration, the origin lock, Apache hardening) to ONE environment's
+# WordPress instance through AWS Systems Manager Run Command. No SSH and no
+# long-lived keys: the job assumes the environment's OIDC deploy role and asks
+# SSM to run one fixed document on the instance. That document embeds
+# wordpress/scripts/configure-instance-remote.sh, which the instance runs as
+# root. The instance reads the origin-verify secret from SSM Parameter Store
+# itself, so the secret is never a command parameter, a log line or a
+# workflow value.
+#
+# Environment-specific values come from the GitHub Environment named by
+# `environment`:
+#
+#   vars.INSTANCE_CONFIG_DOCUMENT   e.g. rae-portfolio-configure-instance-dev
+#   secrets.AWS_DEPLOY_ROLE_ARN     the same deploy role the frontend uses
+#
+# The variable is the stack output InstanceConfigDocumentName. An environment
+# without it is skipped with a notice rather than failed, so this workflow can
+# be merged before the stack has been deployed.
+#
+# The document, not the git ref, decides what runs: CDK embeds the script in
+# it, so changing the script takes a `cdk deploy` of each stack. This job
+# sends the SHA-256 of the script at the ref it was given, and the document
+# refuses to run (exit 3) when it holds a different version. Order for a
+# script change: merge, `cdk deploy` dev and prod, then the release job (or a
+# manual run) applies it. An instance that already records this script's
+# SHA-256 does nothing, so running on every release is cheap.
+#
+# There is deliberately NO pull_request trigger: a PR cannot change what the
+# document runs (that takes a `cdk deploy`), so a PR run would only test the
+# script that is already live.
+#
+# The instance is found by tag (Project=RaePortfolio, Environment=<env>);
+# the deploy role may only send this document, and the theme deploy document,
+# to instances carrying those tags. See infrastructure/lib/rae-portfolio-stack.ts.
+#
+# What it does NOT do: the checks from outside the instance (direct request
+# to its address) that configure-instance.sh makes over SSH, and any
+# CloudFront invalidation a change needs. See
+# documentation/AWS_DEPLOYMENT_GUIDE.md -> "Server settings through SSM".
+#
+# Trigger modes:
+#   - workflow_call: from release.yml (tag -> dev -> prod, prod after approval).
+#   - workflow_dispatch: manual run of any ref. Tick force to apply again an
+#     instance that already records this script version.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "GitHub Environment to configure (dev | prod)"
+        required: true
+        type: string
+      ref:
+        description: "Git ref whose script version to apply (tag, branch, or SHA)"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "Apply even if this script version is already recorded on the instance"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      result:
+        description: "applied | skipped (environment not configured)"
+        value: ${{ jobs.configure-instance.outputs.result }}
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "GitHub Environment to configure"
+        required: true
+        type: choice
+        options: [dev, prod]
+        default: dev
+      ref:
+        description: "Git ref whose script version to apply (defaults to current main)"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "Apply even if this script version is already recorded on the instance"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  SCRIPT_PATH: wordpress/scripts/configure-instance-remote.sh
+
+jobs:
+  configure-instance:
+    name: Configure ${{ inputs.environment }} instance
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # One configuration run per environment at a time. Not cancel-in-progress:
+    # the command keeps running on the instance whether or not this job watches.
+    concurrency: configure-instance-${{ inputs.environment }}
+    permissions:
+      id-token: write   # required for OIDC token exchange
+      contents: read
+    outputs:
+      result: ${{ steps.config.outputs.enabled == 'true' && 'applied' || 'skipped' }}
+    steps:
+      - name: Check the environment is set up for instance configuration
+        id: config
+        env:
+          DOCUMENT: ${{ vars.INSTANCE_CONFIG_DOCUMENT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$DOCUMENT" ]; then
+            echo "::notice::Instance configuration skipped: the '$ENVIRONMENT' environment has no INSTANCE_CONFIG_DOCUMENT variable. See documentation/AWS_DEPLOYMENT_GUIDE.md -> Server settings through SSM."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Supply chain hardening: all third-party Actions are pinned by SHA.
+      # See documentation/supply_chain_hardening.md.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          ref: ${{ inputs.ref }}
+
+      # What the document is told to expect: the script as committed at the
+      # ref. The document compares it with the version CDK embedded.
+      - name: Identify the script version
+        id: script
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          sha256=$(sha256sum "$SCRIPT_PATH" | cut -d ' ' -f 1)
+          commit=$(git rev-parse HEAD)
+          {
+            echo "sha256=$sha256"
+            echo "commit=$commit"
+          } >> "$GITHUB_OUTPUT"
+          echo "Script $SCRIPT_PATH: sha256 $sha256 at commit ${commit:0:7}"
+
+      - name: Configure AWS credentials via OIDC
+        if: steps.config.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Run the configuration on the instance
+        id: apply
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DOCUMENT: ${{ vars.INSTANCE_CONFIG_DOCUMENT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          SHA256: ${{ steps.script.outputs.sha256 }}
+          COMMIT: ${{ steps.script.outputs.commit }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+
+          command_id=$(aws ssm send-command \
+            --document-name "$DOCUMENT" \
+            --targets "Key=tag:Project,Values=RaePortfolio" "Key=tag:Environment,Values=$ENVIRONMENT" \
+            --parameters "ExpectedSha256=$SHA256,Commit=$COMMIT,Force=$FORCE" \
+            --comment "Instance config from ${GITHUB_REPOSITORY}@${COMMIT:0:7} (run $GITHUB_RUN_ID)" \
+            --query 'Command.CommandId' --output text)
+          echo "SSM command: $command_id"
+
+          # Wait for the instance to pick the command up and finish it. The
+          # document allows 15 minutes; wait up to about 16.
+          status=""
+          instance_id=""
+          for _ in $(seq 1 320); do
+            sleep 3
+            read -r instance_id status < <(aws ssm list-command-invocations \
+              --command-id "$command_id" \
+              --query 'CommandInvocations[0].[InstanceId,Status]' --output text) || true
+            case "$status" in
+              Success|Failed|Cancelled|TimedOut|Undeliverable|Terminated) break ;;
+            esac
+          done
+
+          if [ -z "$instance_id" ] || [ "$instance_id" = "None" ]; then
+            echo "::error::No managed instance tagged Project=RaePortfolio, Environment=$ENVIRONMENT received the command. Is the instance registered with SSM? (wordpress/scripts/register-ssm.sh)"
+            exit 1
+          fi
+
+          # The script's own log, as it ran on the instance (stdout, then stderr).
+          output=$(aws ssm get-command-invocation \
+            --command-id "$command_id" --instance-id "$instance_id" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text || true)
+          echo "----- configure-instance-remote.sh on $instance_id -----"
+          echo "$output"
+          echo "---------------------------------------------------------"
+
+          {
+            echo "### Instance configuration on \`$ENVIRONMENT\`: $status"
+            echo
+            echo "Commit \`${COMMIT:0:7}\`, script SHA-256 \`$SHA256\`, instance \`$instance_id\`."
+            echo
+            echo '```'
+            echo "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$status" != "Success" ]; then
+            if printf '%s' "$output" | grep -q 'The document is updated by cdk deploy'; then
+              echo "::error::The SSM document on '$ENVIRONMENT' holds an older version of the script than this ref. Run cdk deploy for this environment's stack, then re-run this job."
+            fi
+            echo "::error::Instance configuration ended with status '$status'. If the log above says 'rolled back', the origin-verify rule is off again and the site is serving as before."
+            exit 1
+          fi

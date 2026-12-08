@@ -82,6 +82,48 @@ describe('ContactPage submit flow', () => {
     )
   })
 
+  it('keeps the button full size with a spinner and label, and ignores a second submit, while sending', async () => {
+    let issueToken: (token: string) => void = () => {}
+    getTokenMock.mockReturnValue(
+      new Promise<string | null>(resolve => {
+        issueToken = resolve
+      })
+    )
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), { status: 200 })
+    )
+
+    render(<ContactPage />)
+    await fillAndSubmit()
+
+    const button = await screen.findByRole('button', { name: /sending/i })
+    // The spinner sits inside the button; DaisyUI v4's `loading` class on the
+    // button itself would shrink the whole button to a 1.5rem spinner.
+    expect(button).not.toHaveClass('loading')
+    expect(button.querySelector('.loading.loading-spinner')).toBeInTheDocument()
+    // Not natively disabled (that fades the button), but announced as busy.
+    expect(button).toBeEnabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAttribute('aria-busy', 'true')
+
+    // Clicking again, or pressing Enter in a field, must not send twice.
+    fireEvent.click(button)
+    fireEvent.submit(button.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(getTokenMock).toHaveBeenCalledTimes(1))
+
+    issueToken('valid-token')
+
+    await waitFor(() => {
+      expect(screen.getByText(/message sent successfully/i)).toBeInTheDocument()
+    })
+    expect(getTokenMock).toHaveBeenCalledTimes(1)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+
+    const idleButton = screen.getByRole('button', { name: /send message/i })
+    expect(idleButton).toHaveAttribute('aria-busy', 'false')
+    expect(idleButton.querySelector('.loading')).not.toBeInTheDocument()
+  })
+
   it('shows captcha_failed when getToken returns null', async () => {
     getTokenMock.mockResolvedValue(null)
 
@@ -132,5 +174,51 @@ describe('ContactPage submit flow', () => {
     await waitFor(() => {
       expect(screen.getByText(/failed to send message/i)).toBeInTheDocument()
     })
+  })
+})
+
+describe('ContactPage accessibility', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('links each label to its field and marks the fields required', () => {
+    render(<ContactPage />)
+    for (const label of [/^name/i, /^email/i, /^subject/i, /^message/i]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
+    }
+    expect(screen.getByLabelText(/^name/i)).toHaveAttribute('id', 'name')
+  })
+
+  it('associates a validation error with its field and announces it', () => {
+    render(<ContactPage />)
+    const name = screen.getByLabelText(/^name/i)
+    expect(name).not.toHaveAttribute('aria-invalid')
+    expect(name).not.toHaveAttribute('aria-describedby')
+
+    fireEvent.change(name, { target: { value: 'J' } })
+    fireEvent.blur(name)
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(/at least 2 characters/i)
+    expect(alert).toHaveAttribute('id', 'name-error')
+    // Theme-proof text colour (plain text-error is too faint on light themes).
+    expect(alert).toHaveClass('form-error-text')
+    expect(alert).not.toHaveClass('text-error')
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    expect(name).toHaveAttribute('aria-describedby', 'name-error')
+  })
+
+  it('moves focus to the first invalid field when submit fails validation', async () => {
+    render(<ContactPage />)
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: 'Jane Tester' } })
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^email/i)).toHaveFocus()
+    })
+    expect(screen.getByLabelText(/^email/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 })

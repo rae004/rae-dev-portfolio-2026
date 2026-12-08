@@ -1,73 +1,54 @@
+import type { CSSProperties, ReactNode } from 'react'
 import type { StreamingLink } from '../types/wordpress'
 import {
   SpotifyIcon,
   AppleMusicIcon,
   YouTubeIcon,
   SoundCloudIcon,
+  AmazonMusicIcon,
+  BandcampIcon,
+  TidalIcon,
+  DeezerIcon,
   GenericMusicIcon,
 } from './icons/SocialIcons'
 import { MusicIcon, VideoIcon } from './icons'
+import { detectProvider, type StreamingProviderId } from '../utils/streamingProvider'
 
 interface StreamingLinksProps {
   links: StreamingLink[]
   title?: string
 }
 
-// The grid below goes to three columns at `lg`, which leaves no room for the
-// platform name beside the icon until `2xl`. In that band the buttons are
-// icon-only and centred; everywhere else the label shows and content is
-// left-aligned with the video marker pushed to the right.
-const LABEL_VISIBLE = 'inline lg:hidden 2xl:inline'
-const BUTTON_ALIGN = 'justify-start lg:justify-center 2xl:justify-start'
-const VIDEO_MARKER_ALIGN = 'ml-auto lg:ml-0 2xl:ml-auto'
+// Brand background and the icon colour on top of it. Each pair keeps at least
+// 3:1 contrast (the WCAG minimum for graphics). Unknown providers use the
+// theme's primary colour.
+const PROVIDER_STYLE: Record<StreamingProviderId, { bg: string; fg: string } | null> = {
+  spotify: { bg: '#1DB954', fg: '#000000' },
+  apple: { bg: '#000000', fg: '#FFFFFF' },
+  youtube: { bg: '#FF0000', fg: '#FFFFFF' },
+  soundcloud: { bg: '#FF5500', fg: '#000000' },
+  amazon: { bg: '#00A8E1', fg: '#000000' },
+  bandcamp: { bg: '#1DA0C3', fg: '#000000' },
+  tidal: { bg: '#000000', fg: '#FFFFFF' },
+  deezer: { bg: '#A238FF', fg: '#FFFFFF' },
+  generic: null,
+}
+
+const PROVIDER_ICON: Record<StreamingProviderId, ReactNode> = {
+  spotify: <SpotifyIcon size='md' />,
+  apple: <AppleMusicIcon size='md' />,
+  youtube: <YouTubeIcon size='md' />,
+  soundcloud: <SoundCloudIcon size='md' />,
+  amazon: <AmazonMusicIcon size='md' />,
+  bandcamp: <BandcampIcon size='md' />,
+  tidal: <TidalIcon size='md' />,
+  deezer: <DeezerIcon size='md' />,
+  generic: <GenericMusicIcon size='md' />,
+}
 
 const StreamingLinks = ({ links, title = 'Listen Online' }: StreamingLinksProps) => {
   if (!links || links.length === 0) {
     return null
-  }
-
-  // Platform-specific icons and styling
-  const getPlatformInfo = (platform: string) => {
-    const platformLower = platform.toLowerCase()
-
-    if (platformLower.includes('spotify')) {
-      return {
-        icon: <SpotifyIcon size='md' />,
-        className: 'btn-success',
-        color: 'text-green-600',
-      }
-    }
-
-    if (platformLower.includes('apple') || platformLower.includes('itunes')) {
-      return {
-        icon: <AppleMusicIcon size='md' />,
-        className: 'btn-neutral',
-        color: 'text-gray-600',
-      }
-    }
-
-    if (platformLower.includes('youtube')) {
-      return {
-        icon: <YouTubeIcon size='md' />,
-        className: 'btn-error',
-        color: 'text-red-600',
-      }
-    }
-
-    if (platformLower.includes('soundcloud')) {
-      return {
-        icon: <SoundCloudIcon size='md' />,
-        className: 'btn-warning',
-        color: 'text-orange-600',
-      }
-    }
-
-    // Default for other platforms
-    return {
-      icon: <GenericMusicIcon size='md' />,
-      className: 'btn-primary',
-      color: 'text-primary',
-    }
   }
 
   return (
@@ -76,9 +57,15 @@ const StreamingLinks = ({ links, title = 'Listen Online' }: StreamingLinksProps)
         <h2 className='card-title text-xl mb-4'>{title}</h2>
         <div className='divider'></div>
 
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3'>
+        <div className='flex flex-wrap gap-3'>
           {links.map((link, index) => {
-            const platformInfo = getPlatformInfo(link.platform)
+            const provider = detectProvider(link.url, link.platform)
+            const style = PROVIDER_STYLE[provider.id]
+            const isVideo = link.type === 'video'
+            const label = `Listen on ${provider.name}${isVideo ? ' (video)' : ''}`
+            const buttonStyle: CSSProperties | undefined = style
+              ? { backgroundColor: style.bg, color: style.fg, borderColor: style.bg }
+              : undefined
 
             return (
               <a
@@ -86,17 +73,28 @@ const StreamingLinks = ({ links, title = 'Listen Online' }: StreamingLinksProps)
                 href={link.url}
                 target='_blank'
                 rel='noopener noreferrer'
-                className={`btn ${platformInfo.className} btn-outline flex flex-nowrap items-center gap-2 ${BUTTON_ALIGN}`}
+                aria-label={label}
+                title={label}
+                style={buttonStyle}
+                className={`btn relative h-12 min-h-12 w-12 p-0 hover:brightness-110 ${
+                  style ? '' : 'btn-primary'
+                }`}
               >
-                <span className={platformInfo.color}>{platformInfo.icon}</span>
-                <span className={`${LABEL_VISIBLE} truncate`}>{link.platform}</span>
-                {link.type === 'video' && <VideoIcon className={VIDEO_MARKER_ALIGN} size='sm' />}
+                {PROVIDER_ICON[provider.id]}
+                {isVideo && (
+                  <span
+                    aria-hidden='true'
+                    className='absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-base-100 text-base-content shadow'
+                  >
+                    <VideoIcon size='sm' />
+                  </span>
+                )}
               </a>
             )
           })}
         </div>
 
-        <div className='mt-4 text-sm text-base-content/60'>
+        <div className='mt-4 text-sm text-base-content/80'>
           {links.filter(link => link.type === 'audio').length > 0 && (
             <div className='flex items-center gap-1'>
               <MusicIcon size='sm' />

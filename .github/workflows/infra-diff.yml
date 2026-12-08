@@ -1,0 +1,264 @@
+name: Infrastructure diff
+
+# Shows what a pull request would change in AWS: `cdk diff` for both stacks,
+# written to the job summary. Part 1 of issue #341. Nothing is deployed.
+#
+# Runs only for a same-repo, non-draft, non-Dependabot PR that touches the
+# infrastructure (including the two scripts CDK embeds in the stack).
+#
+# Security (documentation/supply_chain_hardening.md): `pull_request`, never
+# `pull_request_target`. A PR runs ITS OWN copy of this file and ITS OWN code,
+# so the AWS role is read-only and the two halves are split:
+#
+#   fetch-templates  holds the AWS role (`infra-diff` Environment, OIDC),
+#                    runs no PR code, and may only call
+#                    cloudformation:GetTemplate on the two stacks. It never
+#                    reads DescribeStacks, which would resolve the
+#                    origin-verify secret. It checks out the BASE branch only,
+#                    for the redaction script.
+#   diff             installs dependencies and runs the PR's CDK code, with NO
+#                    AWS credentials and no Environment. `cdk diff --template`
+#                    compares against the downloaded file and makes no AWS call.
+#
+# Configuration comes from repository variables (account, region, domains,
+# certificate ARNs) and the repository secret SSH_ALLOWED_CIDRS (an address in
+# a public log is not acceptable, so it is masked and the summary is scrubbed).
+# The deployed templates hold that allow-list too, and artifacts of a public
+# repository are downloadable by anyone, so fetch-templates swaps the
+# addresses for tokens before uploading and the diff job swaps them back.
+#
+# Until `vars.AWS_DIFF_ROLE_ARN` is set on the `infra-diff` Environment the
+# workflow only prints a notice. One-time setup:
+# documentation/AWS_DEPLOYMENT_GUIDE.md, "Infrastructure diff on pull requests".
+
+on:
+  pull_request:
+    # `edited` so a corrected title is checked again (see the last step).
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    paths:
+      - "infrastructure/**"
+      # Both scripts are embedded in the stack (SSM documents), so a change
+      # to them is a change to the template.
+      - "wordpress/scripts/deploy-theme.sh"
+      - "wordpress/scripts/configure-instance-remote.sh"
+      - ".github/workflows/infra-diff.yml"
+
+concurrency:
+  group: infra-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Stack ids as passed to `new RaePortfolioStack(app, '<id>', ...)` in
+  # infrastructure/bin/infrastructure.ts (a test keeps the two in step).
+  DEV_STACK: RaePortfolioDev
+  PROD_STACK: RaePortfolioProd
+
+jobs:
+  fetch-templates:
+    name: Fetch deployed templates
+    # Not a draft, not Dependabot, and the branch lives in this repository
+    # (a fork gets no OIDC token and no secrets).
+    if: >-
+      github.event.pull_request.draft == false &&
+      !startsWith(github.head_ref, 'dependabot/') &&
+      github.actor != 'dependabot[bot]' &&
+      github.actor != 'github-actions[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: infra-diff
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - name: Check the one-time setup
+        id: config
+        env:
+          AWS_DIFF_ROLE_ARN: ${{ vars.AWS_DIFF_ROLE_ARN }}
+        run: |
+          if [ -z "$AWS_DIFF_ROLE_ARN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Infrastructure diff is not set up::The infra-diff Environment has no AWS_DIFF_ROLE_ARN variable, so nothing was compared. See documentation/AWS_DEPLOYMENT_GUIDE.md, 'Infrastructure diff on pull requests'."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The base branch, not the PR: this step's script runs while the AWS
+      # role is in the environment, so it must be reviewed code.
+      - name: Check out the redaction script from the base branch
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: infrastructure/scripts
+          persist-credentials: false
+
+      - name: Check the configuration
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          CDK_DEFAULT_ACCOUNT: ${{ vars.CDK_DEFAULT_ACCOUNT }}
+          CDK_DEFAULT_REGION: ${{ vars.CDK_DEFAULT_REGION }}
+          DEV_DOMAIN: ${{ vars.DEV_DOMAIN }}
+          PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+          DEV_CERTIFICATE_ARN: ${{ vars.DEV_CERTIFICATE_ARN }}
+          PROD_CERTIFICATE_ARN: ${{ vars.PROD_CERTIFICATE_ARN }}
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          node infrastructure/scripts/infra-diff-report.mjs masks
+          node infrastructure/scripts/infra-diff-report.mjs validate
+
+      - name: Configure AWS credentials via OIDC
+        if: steps.config.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DIFF_ROLE_ARN }}
+          aws-region: ${{ vars.CDK_DEFAULT_REGION }}
+          role-session-name: infra-diff-${{ github.run_id }}
+
+      # TemplateBody of the Original stage is the template as CDK uploaded it.
+      - name: Fetch and redact the deployed templates
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/raw" templates
+          for pair in "dev:$DEV_STACK" "prod:$PROD_STACK"; do
+            name="${pair%%:*}"
+            stack="${pair#*:}"
+            aws cloudformation get-template \
+              --stack-name "$stack" \
+              --template-stage Original \
+              --query TemplateBody \
+              --output json > "$RUNNER_TEMP/raw/deployed-$name.json"
+            node infrastructure/scripts/infra-diff-report.mjs redact \
+              "$RUNNER_TEMP/raw/deployed-$name.json" "templates/deployed-$name.json"
+          done
+
+      - name: Upload the templates for the diff job
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: infra-diff-templates
+          path: templates/
+          retention-days: 1
+          if-no-files-found: error
+
+  diff:
+    name: cdk diff
+    needs: fetch-templates
+    if: needs.fetch-templates.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    # No `environment` and no `id-token`: this job runs the PR's code and has
+    # no way to reach AWS.
+    permissions:
+      contents: read
+    env:
+      CDK_DEFAULT_ACCOUNT: ${{ vars.CDK_DEFAULT_ACCOUNT }}
+      CDK_DEFAULT_REGION: ${{ vars.CDK_DEFAULT_REGION }}
+      DEV_DOMAIN: ${{ vars.DEV_DOMAIN }}
+      PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+      DEV_CERTIFICATE_ARN: ${{ vars.DEV_CERTIFICATE_ARN }}
+      PROD_CERTIFICATE_ARN: ${{ vars.PROD_CERTIFICATE_ARN }}
+      PROD_MANAGE_APEX_DNS: ${{ vars.PROD_MANAGE_APEX_DNS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: infrastructure/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: infrastructure/pnpm-lock.yaml
+
+      # SSH_ALLOWED_CIDRS is given only to the steps below that need it, not
+      # to the install.
+      - name: Install dependencies
+        working-directory: ./infrastructure
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the deployed templates
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: infra-diff-templates
+          path: ${{ runner.temp }}/templates
+
+      # Fails fast. A missing value does not mean "skip": the diff would
+      # propose closing SSH (no SSH_ALLOWED_CIDRS) or destroying DNS records
+      # and CloudFront aliases (no domain or certificate).
+      - name: Check the configuration and mask the SSH addresses
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          node infrastructure/scripts/infra-diff-report.mjs masks
+          node infrastructure/scripts/infra-diff-report.mjs validate
+
+      # --method template with --template compares the synthesized stack with
+      # the downloaded file and makes no AWS call. Differences are not a
+      # failure (no --fail); a synthesis error is.
+      # Both streams go to one file: with CI=true the CDK CLI writes the diff
+      # to stdout, otherwise to stderr.
+      - name: cdk diff
+        working-directory: ./infrastructure
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/diff"
+          mkdir -p "$out"
+          failed=0
+          for pair in "dev:$DEV_STACK" "prod:$PROD_STACK"; do
+            name="${pair%%:*}"
+            stack="${pair#*:}"
+            node scripts/infra-diff-report.mjs restore \
+              "$RUNNER_TEMP/templates/deployed-$name.json" "$out/deployed-$name.json" || exit 1
+            if ! pnpm exec cdk diff "$stack" \
+                --template "$out/deployed-$name.json" \
+                --method template \
+                --no-color --no-notices --no-version-reporting \
+                > "$out/$name.diff" 2>&1; then
+              failed=1
+              stop="stop-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+              echo "::error::cdk diff failed for $stack"
+              echo "::stop-commands::$stop"
+              cat "$out/$name.diff"
+              echo "::$stop::"
+            fi
+          done
+          exit "$failed"
+
+      # Last-resort scrub: the report command refuses to print anything that
+      # still contains an SSH address.
+      - name: Write the job summary
+        working-directory: ./infrastructure
+        env:
+          SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/diff"
+          node scripts/infra-diff-report.mjs report \
+            "$DEV_STACK:$out/dev.diff" "$PROD_STACK:$out/prod.diff" > "$out/summary.md"
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Infrastructure is deployed by the release (release.yml), and only a
+      # fix:, feat: or perf: title cuts one. The title is passed through the
+      # environment, never interpolated into the script.
+      - name: Require a releasing title when infrastructure changes
+        working-directory: ./infrastructure
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node scripts/infra-diff-report.mjs title-check \
+            "$RUNNER_TEMP/diff/dev.diff" "$RUNNER_TEMP/diff/prod.diff"

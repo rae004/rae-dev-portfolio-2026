@@ -1,0 +1,63 @@
+name: Infrastructure deploy
+
+# Manual `cdk deploy` of both stacks from main: dev, then prod after the
+# `infra-prod` Environment's reviewer approves. Part 2 of issue #341.
+#
+# The normal path is the release (release.yml), which runs the same per-stack
+# workflow as its first step whenever a release changes the infrastructure.
+# Start this one by hand for a changed SSH address (update the
+# SSH_ALLOWED_CIDRS secret first) or to deploy without cutting a release.
+#
+# A change set that removes or replaces a resource is never executed here: the
+# job fails and the deploy is run by hand (replacing the Lightsail instance,
+# for one, destroys the server).
+#
+# Security (documentation/supply_chain_hardening.md): never `pull_request` or
+# `pull_request_target`: the roles used here can change anything in the
+# account. `infra-dev` and `infra-prod` are limited to the main branch in the
+# repository settings, so a pull request that copies this file still cannot
+# obtain the roles.
+#
+# One-time setup and the by-hand procedure:
+# documentation/AWS_DEPLOYMENT_GUIDE.md, "Infrastructure deploys from main".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    name: Dev
+    if: github.ref == 'refs/heads/main'
+    # One deploy per stack at a time. A newer run waits for this one.
+    concurrency:
+      group: infra-deploy-dev
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/infra-deploy-stack.yml
+    with:
+      environment: infra-dev
+      stack: RaePortfolioDev
+    secrets:
+      SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}
+
+  prod:
+    name: Prod
+    needs: dev
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: infra-deploy-prod
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/infra-deploy-stack.yml
+    with:
+      environment: infra-prod
+      stack: RaePortfolioProd
+    secrets:
+      SSH_ALLOWED_CIDRS: ${{ secrets.SSH_ALLOWED_CIDRS }}

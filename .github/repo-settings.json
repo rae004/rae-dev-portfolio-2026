@@ -1,0 +1,28 @@
+{
+  "required_status_checks": [
+    "Frontend lint + build",
+    "Frontend tests",
+    "WordPress PHPCS",
+    "CDK synth",
+    "CDK assertion tests",
+    "Dependency review (PR only)",
+    "title / Conventional title"
+  ],
+  "labels": [
+    {
+      "name": "github-actions",
+      "color": "bfd4f2",
+      "description": "Workflows and GitHub Actions"
+    },
+    {
+      "name": "lambdas",
+      "color": "ff9900",
+      "description": "Lambda functions"
+    },
+    {
+      "name": "wordpress",
+      "color": "21759b",
+      "description": "WordPress theme and plugins"
+    }
+  ]
+}

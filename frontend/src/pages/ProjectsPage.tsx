@@ -2,6 +2,7 @@ import React, { useMemo } from 'react'
 import { useSoftwareProjects } from '../hooks/useWordPress'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import { sortSoftwareProjectsByReleaseDate } from '../utils/softwareProjectUtils'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const ProjectsPage: React.FC = () => {
   const {
@@ -21,6 +22,8 @@ const ProjectsPage: React.FC = () => {
     () => (softwareProjects ? sortSoftwareProjectsByReleaseDate(softwareProjects, 'desc') : []),
     [softwareProjects]
   )
+
+  useDocumentTitle('Software Projects')
 
   return (
     <div className='container mx-auto px-4 py-8'>
@@ -65,13 +68,13 @@ const ProjectsPage: React.FC = () => {
               <div className='text-center py-12'>
                 <div className='text-6xl mb-4'>🚀</div>
                 <h2 className='text-2xl font-semibold mb-2'>No projects yet</h2>
-                <p className='text-base-content/70'>
+                <p className='text-base-content/80'>
                   Software projects will appear here once they're added to the CMS.
                 </p>
               </div>
             ) : (
               <div className='space-y-8'>
-                <div className='text-sm text-base-content/70 mb-6'>
+                <div className='text-sm text-base-content/80 mb-6'>
                   Showing {softwareProjects.length} project
                   {softwareProjects.length !== 1 ? 's' : ''}
                 </div>

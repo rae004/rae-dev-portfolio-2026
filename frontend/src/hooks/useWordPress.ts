@@ -1,6 +1,15 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+  type UseQueryOptions,
+} from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { wordpressApi, WordPressAPIError } from '../services/wordpress'
+import { PHOTOS_PER_PAGE } from '../config/earlyApi'
 import type {
   ResumeItem,
   SoftwareProject,
@@ -8,6 +17,8 @@ import type {
   MediaProjectQueryParams,
   MusicProject,
   AudioPostProject,
+  PhotoCollection,
+  PhotoPage,
   SkillItem,
   SocialLinksQueryParams,
   SocialLinksResponse,
@@ -27,6 +38,8 @@ export const queryKeys = {
     all: ['resume'] as const,
     lists: () => [...queryKeys.resume.all, 'list'] as const,
     list: (params?: WordPressQueryParams) => [...queryKeys.resume.lists(), params] as const,
+    // Under lists(), so a detail page can start from an entry loaded here.
+    pages: (perPage: number) => [...queryKeys.resume.lists(), 'pages', perPage] as const,
     details: () => [...queryKeys.resume.all, 'detail'] as const,
     detail: (id: number) => [...queryKeys.resume.details(), id] as const,
   },
@@ -64,7 +77,58 @@ export const queryKeys = {
     details: () => [...queryKeys.blog.all, 'detail'] as const,
     detail: (id: number) => [...queryKeys.blog.details(), id] as const,
   },
+  photos: {
+    all: ['photos'] as const,
+    collections: () => [...queryKeys.photos.all, 'collections'] as const,
+    collection: (slug: string) => [...queryKeys.photos.all, 'collection', slug] as const,
+    pages: (collectionId: number, perPage: number) =>
+      [...queryKeys.photos.all, 'pages', collectionId, perPage] as const,
+  },
   health: ['wordpress-health'] as const,
+}
+
+/**
+ * An item the visitor has already received as part of a list.
+ *
+ * A list and a single-item request return the same object for an item, so a
+ * detail page opened from a list can show it at once instead of a spinner.
+ * The item keeps the age of the list it came from: it is refreshed as soon as
+ * it is older than `staleTime`, exactly as if it had been fetched on its own.
+ */
+/**
+ * The items a cached list query holds: a plain list, or the pages loaded so
+ * far of a list that is fetched a page at a time.
+ */
+function cachedListItems<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[]
+  const pages = (data as { pages?: unknown } | undefined)?.pages
+  if (!Array.isArray(pages)) return []
+  return pages.flatMap(page => (Array.isArray(page) ? (page as T[]) : []))
+}
+
+function findInCachedLists<T extends { id: number }>(
+  queryClient: QueryClient,
+  listsKey: QueryKey,
+  id: number
+): { item: T; updatedAt: number } | undefined {
+  let newest: { item: T; updatedAt: number } | undefined
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: listsKey })) {
+    const { data, dataUpdatedAt } = query.state
+    const item = cachedListItems<T>(data).find(entry => entry.id === id)
+    if (item && (!newest || dataUpdatedAt > newest.updatedAt)) {
+      newest = { item, updatedAt: dataUpdatedAt }
+    }
+  }
+  return newest
+}
+
+/** `initialData` options that start a detail query from the cached lists. */
+function useListItemAsInitialData<T extends { id: number }>(listsKey: QueryKey, id: number) {
+  const queryClient = useQueryClient()
+  return {
+    initialData: () => findInCachedLists<T>(queryClient, listsKey, id)?.item,
+    initialDataUpdatedAt: () => findInCachedLists<T>(queryClient, listsKey, id)?.updatedAt,
+  }
 }
 
 // Resume hooks
@@ -79,14 +143,46 @@ export function useResumeItems(
   })
 }
 
+/** Resume entries per request on the Resume page. */
+export const RESUME_PER_PAGE = 10
+
+// The resume in job-date order (current role first), loaded a page at a time.
+// `data.pages` holds the pages fetched so far; call `fetchNextPage()` while
+// `hasNextPage` is true. The API returns a bare list with no total, so a full
+// page means there may be more: when the count is an exact multiple of the
+// page size, the last request comes back empty.
+export function useResumeItemPages(perPage: number = RESUME_PER_PAGE) {
+  return useInfiniteQuery<
+    ResumeItem[],
+    WordPressAPIError,
+    InfiniteData<ResumeItem[]>,
+    QueryKey,
+    number
+  >({
+    queryKey: queryKeys.resume.pages(perPage),
+    queryFn: ({ pageParam }) =>
+      wordpressApi.getResumeItems({
+        status: 'publish',
+        orderby: 'job_date',
+        page: pageParam,
+        per_page: perPage,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length >= perPage ? allPages.length + 1 : undefined,
+  })
+}
+
 export function useResumeItem(
   id: number,
   options?: Omit<UseQueryOptions<ResumeItem, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<ResumeItem>(queryKeys.resume.lists(), id)
   return useQuery({
     queryKey: queryKeys.resume.detail(id),
     queryFn: () => wordpressApi.getResumeItem(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }
@@ -107,10 +203,12 @@ export function useSoftwareProject(
   id: number,
   options?: Omit<UseQueryOptions<SoftwareProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<SoftwareProject>(queryKeys.softwareProjects.lists(), id)
   return useQuery({
     queryKey: queryKeys.softwareProjects.detail(id),
     queryFn: () => wordpressApi.getSoftwareProject(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }
@@ -131,10 +229,12 @@ export function useMediaProject(
   id: number,
   options?: Omit<UseQueryOptions<MediaProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
+  const fromList = useListItemAsInitialData<MediaProject>(queryKeys.mediaProjects.lists(), id)
   return useQuery({
     queryKey: queryKeys.mediaProjects.detail(id),
     queryFn: () => wordpressApi.getMediaProject(id),
     enabled: !!id,
+    ...fromList,
     ...options,
   })
 }
@@ -202,6 +302,69 @@ export function useBlogPost(
     queryFn: () => wordpressApi.getBlogPost(id),
     enabled: !!id,
     ...options,
+  })
+}
+
+// Photos hooks
+
+// Photos per request on a theme's wall (defined with the early request that uses it).
+export { PHOTOS_PER_PAGE }
+
+// Every theme on the Photos page, in the order set in WordPress
+export function usePhotoCollections(
+  options?: Omit<UseQueryOptions<PhotoCollection[], WordPressAPIError>, 'queryKey' | 'queryFn'>
+) {
+  return useQuery({
+    queryKey: queryKeys.photos.collections(),
+    queryFn: () => wordpressApi.getPhotoCollections(),
+    ...options,
+  })
+}
+
+// One theme by its URL slug. Data is null when no theme has that slug.
+export function usePhotoCollection(
+  slug: string,
+  options?: Omit<UseQueryOptions<PhotoCollection | null, WordPressAPIError>, 'queryKey' | 'queryFn'>
+) {
+  return useQuery({
+    queryKey: queryKeys.photos.collection(slug),
+    queryFn: () => wordpressApi.getPhotoCollectionBySlug(slug),
+    enabled: !!slug,
+    ...options,
+  })
+}
+
+export interface UseCollectionPhotosOptions {
+  perPage?: number
+  enabled?: boolean
+  /**
+   * The first page, when it arrived with the collection itself. Saves the
+   * request for it, provided it was cut at the same page size.
+   */
+  firstPage?: PhotoPage
+}
+
+// A theme's photos, loaded a page at a time. `data.pages` holds the pages
+// fetched so far; call `fetchNextPage()` while `hasNextPage` is true.
+export function useCollectionPhotos(
+  collectionId: number | undefined,
+  { perPage = PHOTOS_PER_PAGE, enabled = true, firstPage }: UseCollectionPhotosOptions = {}
+) {
+  const usableFirstPage =
+    firstPage && firstPage.page === 1 && firstPage.per_page === perPage ? firstPage : undefined
+
+  return useInfiniteQuery<PhotoPage, WordPressAPIError, InfiniteData<PhotoPage>, QueryKey, number>({
+    queryKey: queryKeys.photos.pages(collectionId ?? 0, perPage),
+    queryFn: ({ pageParam }) =>
+      wordpressApi.getCollectionPhotos(collectionId as number, {
+        page: pageParam,
+        per_page: perPage,
+      }),
+    initialPageParam: 1,
+    initialData: usableFirstPage ? { pages: [usableFirstPage], pageParams: [1] } : undefined,
+    getNextPageParam: lastPage =>
+      lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined,
+    enabled: enabled && !!collectionId,
   })
 }
 

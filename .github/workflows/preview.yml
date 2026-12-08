@@ -5,14 +5,22 @@ name: Preview (release candidate → dev)
 #
 # Only real changes mint an RC. All of the following must hold:
 #   - the PR is not a draft
-#   - the head branch is not dependabot/** or release-please--**
+#   - the head branch is not dependabot/**
 #   - the actor is not a bot (dependabot / github-actions)
-#   - the diff touches frontend/**  (nothing to preview otherwise)
+#   - the diff touches frontend/** or the WordPress theme (nothing to
+#     preview otherwise). Each half deploys only when its own files changed.
 #
 # Security (documentation/supply_chain_hardening.md): this uses
 # `pull_request`, never `pull_request_target`. The job runs the PR's own
-# code with a read-only token. Same-repo PRs may use the `dev` Environment's
-# OIDC role; PRs from forks receive no secrets and simply cannot deploy.
+# code with a read-only token. For the frontend, the PR's install and build run
+# in a job with no Environment and no AWS credentials; only the following
+# deploy job (which runs no PR code) uses the `dev` Environment's OIDC role.
+# PRs from forks receive no secrets and simply cannot deploy.
+#
+# A theme change runs the PR's PHP on the dev WordPress instance. The deploy
+# itself is a fixed script held in an SSM document, not code from the PR, and
+# it rolls the theme back if the dev API stops answering (see
+# deploy-theme.yml).
 #
 # Dev is a single shared environment: the most recent push across all open
 # PRs is what's live. The sticky PR comment says which RC is up.
@@ -22,6 +30,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "frontend/**"
+      - "wordpress/wp-content/themes/rae-portfolio/**"
 
 # A new push to any PR supersedes an RC build still in flight.
 concurrency:
@@ -38,11 +47,14 @@ jobs:
     if: >-
       github.event.pull_request.draft == false &&
       !startsWith(github.head_ref, 'dependabot/') &&
-      !startsWith(github.head_ref, 'release-please--') &&
       github.actor != 'dependabot[bot]' &&
       github.actor != 'github-actions[bot]'
+    permissions:
+      pull-requests: read
     outputs:
       version_suffix: ${{ steps.rc.outputs.version_suffix }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+      theme: ${{ steps.changes.outputs.theme }}
     steps:
       - id: rc
         run: |
@@ -52,8 +64,27 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
+      # Which halves does this PR touch? Asked of the API rather than a
+      # checkout so the gate never runs code from the PR.
+      - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename')
+          frontend=false
+          theme=false
+          if grep -q '^frontend/' <<<"$files"; then frontend=true; fi
+          if grep -q '^wordpress/wp-content/themes/rae-portfolio/' <<<"$files"; then theme=true; fi
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "theme=$theme" >> "$GITHUB_OUTPUT"
+          echo "frontend changed: $frontend, theme changed: $theme"
+
   deploy-rc:
     needs: gate
+    if: needs.gate.outputs.frontend == 'true'
     permissions:
       id-token: write
       contents: read
@@ -64,9 +95,22 @@ jobs:
       version_suffix: ${{ needs.gate.outputs.version_suffix }}
     secrets: inherit
 
+  deploy-theme-rc:
+    needs: gate
+    if: needs.gate.outputs.theme == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-theme.yml
+    with:
+      environment: dev
+      ref: ${{ github.event.pull_request.head.sha }}
+      version_suffix: ${{ needs.gate.outputs.version_suffix }}
+    secrets: inherit
+
   comment:
     name: Note the RC on the PR
-    needs: [gate, deploy-rc]
+    needs: [gate, deploy-rc, deploy-theme-rc]
     if: always() && needs.gate.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -76,18 +120,38 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.deploy-rc.result }}
+          THEME_RESULT: ${{ needs.deploy-theme-rc.result }}
+          THEME_OUTCOME: ${{ needs.deploy-theme-rc.outputs.result }}
           SUFFIX: ${{ needs.gate.outputs.version_suffix }}
           SHA: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ "$RESULT" = "success" ]; then
-            body="🎧 **Release candidate \`${SUFFIX#-}\` is live on dev** — https://dev.rae-dev.com
-          Built from \`${SHA:0:7}\`. The footer badge shows this version. ([run]($RUN_URL))"
-          else
-            body="⚠️ **Release candidate \`${SUFFIX#-}\` failed to deploy** (result: \`$RESULT\`). ([run]($RUN_URL))"
+          # One line per half that this PR touched; a skipped job means that
+          # half had no changes.
+          lines=()
+          case "$RESULT" in
+            success) lines+=("🎧 **Frontend release candidate \`${SUFFIX#-}\` is live on dev** — https://dev.rae-dev.com. The footer badge shows this version.") ;;
+            skipped) ;;
+            *) lines+=("⚠️ **Frontend release candidate \`${SUFFIX#-}\` failed to deploy** (result: \`$RESULT\`).") ;;
+          esac
+          case "$THEME_RESULT" in
+            success)
+              if [ "$THEME_OUTCOME" = "skipped" ]; then
+                lines+=("ℹ️ **Theme not deployed**: the dev environment is not set up for theme deploys.")
+              else
+                lines+=("🎛️ **Theme release candidate \`${SUFFIX#-}\` is live on dev** — https://api-dev.rae-dev.com")
+              fi ;;
+            skipped) ;;
+            *) lines+=("⚠️ **Theme release candidate \`${SUFFIX#-}\` failed to deploy** (result: \`$THEME_RESULT\`). If the run log says it rolled back, dev is serving its previous theme.") ;;
+          esac
+          if [ "${#lines[@]}" -eq 0 ]; then
+            echo "Nothing was deployed; no comment."
+            exit 0
           fi
+          body="$(printf '%s\n' "${lines[@]}")
+          Built from \`${SHA:0:7}\`. ([run]($RUN_URL))"
           # --edit-last keeps one comment per PR instead of one per push.
           gh pr comment "$PR" --repo "$REPO" --edit-last --body "$body" \
             || gh pr comment "$PR" --repo "$REPO" --body "$body"

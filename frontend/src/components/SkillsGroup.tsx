@@ -20,7 +20,7 @@ const SkillsGroup: React.FC<SkillsGroupProps> = ({
   if (categories.length === 0) {
     return (
       <div className='text-center py-4'>
-        <p className='text-base-content/70'>
+        <p className='text-base-content/80'>
           No skills found. Please add some skills in WordPress.
         </p>
       </div>

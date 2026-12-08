@@ -172,6 +172,60 @@ export function filterAudioPostProjects(
   })
 }
 
+// Date helpers: a media project is dated by its release date; the WordPress
+// publish date (`date`) is only a fallback for projects without one.
+export function getMediaProjectDate(project: MediaProject): string | null {
+  if (isMusicProject(project) && project.music_release_date) {
+    return project.music_release_date
+  }
+  if (isAudioPostProject(project) && project.audio_release_date) {
+    return project.audio_release_date
+  }
+  return project.date || null
+}
+
+// Parse the calendar day of a date string in local time. A bare "2006-10-24"
+// would otherwise be read as UTC midnight and format as the day before in
+// timezones west of UTC.
+export function parseCalendarDate(value: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  }
+  return new Date(value)
+}
+
+export function formatMediaProjectDate(
+  project: MediaProject,
+  month: 'long' | 'short' = 'long'
+): string | null {
+  const value = getMediaProjectDate(project)
+  if (!value) return null
+  const date = parseCalendarDate(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString('en-US', { year: 'numeric', month })
+}
+
+const mediaProjectTime = (project: MediaProject): number => {
+  const value = getMediaProjectDate(project)
+  const time = value ? parseCalendarDate(value).getTime() : NaN
+  return Number.isNaN(time) ? 0 : time
+}
+
+// The order of the "All Projects" list on /media: music, then audio post,
+// then uncategorized, each group newest release first.
+export function sortMediaProjectsForList(projects: MediaProject[]): MediaProject[] {
+  const { musicProjects, audioPostProjects, uncategorizedProjects } =
+    separateProjectsByType(projects)
+  const newestFirst = (a: MediaProject, b: MediaProject) =>
+    mediaProjectTime(b) - mediaProjectTime(a)
+  return [
+    ...[...musicProjects].sort(newestFirst),
+    ...[...audioPostProjects].sort(newestFirst),
+    ...[...uncategorizedProjects].sort(newestFirst),
+  ]
+}
+
 // Project sorting utilities
 export function sortProjectsByDate(projects: MediaProject[], order: 'asc' | 'desc' = 'desc') {
   return [...projects].sort((a, b) => {
@@ -246,6 +300,10 @@ export const mediaProjectUtils = {
   getAudioPostProjectFilters,
   filterMusicProjects,
   filterAudioPostProjects,
+  getMediaProjectDate,
+  parseCalendarDate,
+  formatMediaProjectDate,
+  sortMediaProjectsForList,
   sortProjectsByDate,
   sortMusicProjectsByReleaseDate,
   sortAudioPostProjectsByReleaseDate,

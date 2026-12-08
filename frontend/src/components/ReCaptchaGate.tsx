@@ -6,7 +6,8 @@
  * that handles all site-wide reCAPTCHA functionality.
  *
  * Key Features:
- * - Loads WordPress reCAPTCHA configuration
+ * - Loads WordPress reCAPTCHA configuration (the app renders meanwhile)
+ * - Loads Google's script (about 720 KB) only once the visitor first interacts
  * - Executes single page_view verification with 5-minute cache
  * - Blocks users with low scores by rendering BlockedPage
  * - Provides dynamic theme switching for reCAPTCHA badge
@@ -35,8 +36,10 @@ import {
   setRecaptchaClientId,
   type ReCaptchaConfig,
   type ThemeType,
+  type BadgePosition,
 } from '../utils/recaptcha'
 import BlockedPage from '../pages/BlockedPage'
+import { useFirstInteraction } from '../hooks/useFirstInteraction'
 
 interface ReCaptchaGateProps {
   children: React.ReactNode
@@ -63,23 +66,24 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   // State for reCAPTCHA functionality
   const [isInitialized, setIsInitialized] = useState(false)
   const [clientId, setClientId] = useState<number | null>(null)
-  const [currentTheme, setCurrentTheme] = useState<ThemeType>('light')
   const [verification, setVerification] = useState<VerificationCache | null>(null)
   const [isBlocked, setIsBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Google's script is heavy and nothing needs it before the visitor acts:
+  // the score check and the contact form both follow an interaction.
+  const hasInteracted = useFirstInteraction()
 
   // Refs for cleanup and monitoring
   const containerRef = useRef<HTMLElement | null>(null)
   const themeObserverRef = useRef<MutationObserver | null>(null)
+  // Read by the theme observer, whose callback outlives any single render
+  const currentThemeRef = useRef<ThemeType>('light')
+  const widgetRef = useRef<{ clientId: number; sitekey: string; badge: BadgePosition } | null>(null)
 
   /**
    * Load WordPress reCAPTCHA configuration
    */
-  const {
-    data: wpConfig,
-    isLoading: isConfigLoading,
-    error: configError,
-  } = useQuery({
+  const { data: wpConfig, error: configError } = useQuery({
     queryKey: ['recaptcha-config'],
     queryFn: fetchReCaptchaConfig,
     enabled: config.recaptcha.enabled,
@@ -112,6 +116,86 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   }, [])
 
   /**
+   * Re-render reCAPTCHA badge with new theme
+   *
+   * Called from the theme MutationObserver, which outlives the render that
+   * created it, so everything it needs is read from refs rather than from
+   * state captured in a closure.
+   */
+  const rerenderBadgeWithNewTheme = useCallback((newTheme: ThemeType): void => {
+    const widget = widgetRef.current
+    if (!widget) {
+      return
+    }
+
+    try {
+      // Reset the current widget
+      window.grecaptcha.reset(widget.clientId)
+
+      // Remove existing badge elements to force fresh render
+      removeBadgeElements()
+
+      // Remove and recreate container
+      if (containerRef.current?.parentNode) {
+        containerRef.current.parentNode.removeChild(containerRef.current)
+      }
+      containerRef.current = createBadgeContainer()
+
+      console.log('[reCAPTCHA] Re-rendering badge with new theme:', newTheme)
+
+      // Re-render with new theme
+      const newClientId = window.grecaptcha.render(containerRef.current, {
+        sitekey: widget.sitekey,
+        size: 'invisible',
+        badge: widget.badge,
+        theme: newTheme,
+      })
+
+      widgetRef.current = { ...widget, clientId: newClientId }
+      setClientId(newClientId)
+      setRecaptchaClientId(newClientId)
+      console.log('[reCAPTCHA] Badge re-rendered with clientId:', newClientId, 'theme:', newTheme)
+    } catch (error) {
+      console.error('[reCAPTCHA] Failed to re-render badge with new theme:', error)
+    }
+  }, [])
+
+  /**
+   * Start monitoring for theme changes
+   */
+  const startThemeMonitoring = useCallback((): void => {
+    if (themeObserverRef.current) {
+      return // Already monitoring
+    }
+
+    themeObserverRef.current = new MutationObserver(mutations => {
+      mutations.forEach(mutation => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
+          const newTheme = detectCurrentTheme()
+          if (newTheme !== currentThemeRef.current) {
+            console.log(
+              '[reCAPTCHA] Theme change detected:',
+              currentThemeRef.current,
+              '→',
+              newTheme
+            )
+            currentThemeRef.current = newTheme
+            rerenderBadgeWithNewTheme(newTheme)
+          }
+        }
+      })
+    })
+
+    // Start observing the html element for data-theme changes
+    themeObserverRef.current.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+
+    console.log('[reCAPTCHA] Started monitoring theme changes')
+  }, [rerenderBadgeWithNewTheme])
+
+  /**
    * Initialize reCAPTCHA service
    */
   const initializeReCaptcha = useCallback(async (): Promise<void> => {
@@ -132,17 +216,20 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       // Create container and render widget
       containerRef.current = createBadgeContainer()
       const theme = detectCurrentTheme()
-      setCurrentTheme(theme)
+      currentThemeRef.current = theme
 
       console.log('[reCAPTCHA] Rendering widget with theme:', theme)
 
+      const sitekey = wpConfig.site_keys.v3
+      const badge = wpConfig.badge_position || 'bottomright'
       const newClientId = window.grecaptcha.render(containerRef.current, {
-        sitekey: wpConfig.site_keys.v3!,
+        sitekey,
         size: 'invisible',
-        badge: wpConfig.badge_position || 'bottomright',
+        badge,
         theme: theme,
       })
 
+      widgetRef.current = { clientId: newClientId, sitekey, badge }
       setClientId(newClientId)
       setRecaptchaClientId(newClientId)
       setIsInitialized(true)
@@ -155,7 +242,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       console.error('[reCAPTCHA] Initialization failed:', error)
       setError('Failed to initialize reCAPTCHA service')
     }
-  }, [wpConfig])
+  }, [wpConfig, startThemeMonitoring])
 
   /**
    * Execute page_view verification
@@ -222,85 +309,13 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
   }, [isInitialized, clientId, wpConfig, verification, isCacheValid, getThreshold])
 
   /**
-   * Start monitoring for theme changes
-   */
-  const startThemeMonitoring = useCallback((): void => {
-    if (themeObserverRef.current) {
-      return // Already monitoring
-    }
-
-    themeObserverRef.current = new MutationObserver(mutations => {
-      mutations.forEach(mutation => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
-          const newTheme = detectCurrentTheme()
-          if (newTheme !== currentTheme) {
-            console.log('[reCAPTCHA] Theme change detected:', currentTheme, '→', newTheme)
-            setCurrentTheme(newTheme)
-            rerenderBadgeWithNewTheme(newTheme)
-          }
-        }
-      })
-    })
-
-    // Start observing the html element for data-theme changes
-    themeObserverRef.current.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    })
-
-    console.log('[reCAPTCHA] Started monitoring theme changes')
-  }, [currentTheme])
-
-  /**
-   * Re-render reCAPTCHA badge with new theme
-   */
-  const rerenderBadgeWithNewTheme = useCallback(
-    (newTheme: ThemeType): void => {
-      if (!isInitialized || clientId === null || !wpConfig) {
-        return
-      }
-
-      try {
-        // Reset the current widget
-        window.grecaptcha.reset(clientId)
-
-        // Remove existing badge elements to force fresh render
-        removeBadgeElements()
-
-        // Remove and recreate container
-        if (containerRef.current?.parentNode) {
-          containerRef.current.parentNode.removeChild(containerRef.current)
-        }
-        containerRef.current = createBadgeContainer()
-
-        console.log('[reCAPTCHA] Re-rendering badge with new theme:', newTheme)
-
-        // Re-render with new theme
-        const newClientId = window.grecaptcha.render(containerRef.current, {
-          sitekey: wpConfig.site_keys.v3!,
-          size: 'invisible',
-          badge: wpConfig.badge_position || 'bottomright',
-          theme: newTheme,
-        })
-
-        setClientId(newClientId)
-        setRecaptchaClientId(newClientId)
-        console.log('[reCAPTCHA] Badge re-rendered with clientId:', newClientId, 'theme:', newTheme)
-      } catch (error) {
-        console.error('[reCAPTCHA] Failed to re-render badge with new theme:', error)
-      }
-    },
-    [isInitialized, clientId, wpConfig]
-  )
-
-  /**
-   * Initialize when config loads
+   * Initialize once config has loaded and the visitor has interacted
    */
   useEffect(() => {
-    if (wpConfig && !isInitialized) {
+    if (wpConfig && hasInteracted && !isInitialized) {
       initializeReCaptcha()
     }
-  }, [wpConfig, isInitialized, initializeReCaptcha])
+  }, [wpConfig, hasInteracted, isInitialized, initializeReCaptcha])
 
   /**
    * Execute verification after initialization
@@ -344,14 +359,10 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
     }
   }, [])
 
-  // Handle loading state
-  if (isConfigLoading) {
-    return (
-      <div className='min-h-screen flex items-center justify-center'>
-        <div className='loading loading-spinner loading-lg'></div>
-      </div>
-    )
-  }
+  // The app renders while the configuration loads. Verification already runs
+  // behind the rendered app (see the last return), so holding the app back for
+  // the configuration protected nothing; it only made every page wait one
+  // extra round trip to WordPress before requesting its own content.
 
   // Handle errors
   if (error) {
@@ -360,8 +371,8 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
     return <>{children}</>
   }
 
-  // Handle disabled reCAPTCHA
-  if (!config.recaptcha.enabled || !wpConfig?.enabled) {
+  // Handle disabled reCAPTCHA (wpConfig is undefined while it is still loading)
+  if (!config.recaptcha.enabled || (wpConfig && !wpConfig.enabled)) {
     console.log('[reCAPTCHA] Service disabled, allowing access')
     return <>{children}</>
   }

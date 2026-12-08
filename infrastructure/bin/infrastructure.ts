@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
 import { RaePortfolioStack } from '../lib/rae-portfolio-stack';
+import { parseSshAllowedCidrs } from '../lib/ssh-allowed-cidrs';
 import * as dotenv from 'dotenv';
 
 // Load environment variables from .env file
@@ -18,11 +19,9 @@ const env = {
 const devCertificateArn = process.env.DEV_CERTIFICATE_ARN;
 const prodCertificateArn = process.env.PROD_CERTIFICATE_ARN;
 
-console.log('Environment configuration:');
-console.log('- AWS Account:', env.account || 'Not set');
-console.log('- AWS Region:', env.region);
-console.log('- Dev Certificate ARN:', devCertificateArn || 'Not set');
-console.log('- Prod Certificate ARN:', prodCertificateArn || 'Not set');
+// Addresses allowed to reach SSH on the WordPress instances. Kept in .env so
+// they stay out of the repo; unset means SSH is closed on the next deploy.
+const sshAllowedCidrs = parseSshAllowedCidrs(process.env.SSH_ALLOWED_CIDRS);
 
 // Development environment stack
 new RaePortfolioStack(app, 'RaePortfolioDev', {
@@ -30,10 +29,11 @@ new RaePortfolioStack(app, 'RaePortfolioDev', {
   envName: 'dev',
   domainName: process.env.DEV_DOMAIN || 'rae-dev.com',
   certificateArn: devCertificateArn,
+  sshAllowedCidrs,
   // Dev migrated off the deprecated Bitnami blueprint on 2026-10-24
   // (snapshot rae-portfolio-wp-dev-pre-ls10-migration-20261024): no
   // wordpressBlueprintId pin means the default `wordpress_ls_1_0`, same as
-  // prod. See documentation/production_deployment_plan.md, Phase 1b.
+  // prod. See documentation/archive/production_deployment_plan.md, Phase 1b.
 });
 
 // Production environment stack.
@@ -42,11 +42,12 @@ new RaePortfolioStack(app, 'RaePortfolioDev', {
 // records are still owned by the previous host (Vercel) — everything else
 // (api., media., the distributions) comes up, and the apex/www ALIAS records
 // are added on a later deploy once those manual records have been removed.
-// See documentation/production_deployment_plan.md, Phase 1 and Phase 4.
+// See documentation/archive/production_deployment_plan.md, Phase 1 and Phase 4.
 new RaePortfolioStack(app, 'RaePortfolioProd', {
   env,
   envName: 'prod',
   domainName: process.env.PROD_DOMAIN || 'rae-dev.com',
   certificateArn: prodCertificateArn,
+  sshAllowedCidrs,
   manageApexDns: process.env.PROD_MANAGE_APEX_DNS !== 'false',
 });

@@ -21,10 +21,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
+
+  # deploy-frontend.yml repeats the dist/ digest helper in its build and deploy
+  # jobs (the deploy job has no checkout). They must stay identical.
+  workflow-consistency:
+    name: Workflow consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the two tree-digest blocks match
+        run: .github/scripts/check-digest-blocks.sh
 
   frontend-lint:
     name: Frontend lint + build
@@ -33,14 +43,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           # Source of truth is the packageManager field in package.json,
           # which is integrity-pinned via Corepack-style sha512 hash.
           package_json_file: frontend/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: pnpm
@@ -73,12 +83,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: pnpm
@@ -100,6 +110,38 @@ jobs:
           flags: frontend
           fail_ci_if_error: false
 
+  # axe-core on every page type and theme, against recorded API fixtures (no
+  # live API, no external requests). Fails on any violation. Uses the Chrome
+  # that ships on the runner image. See frontend/README.md.
+  frontend-a11y:
+    name: Accessibility scan (axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Scan with axe-core
+        working-directory: ./frontend
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: pnpm test:a11y
+
   wordpress-phpcs:
     name: WordPress PHPCS
     runs-on: ubuntu-latest
@@ -107,7 +149,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2.37.2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
           php-version: "8.2"
           tools: composer:v2
@@ -121,6 +163,84 @@ jobs:
         working-directory: ./wordpress/wp-content/themes/rae-portfolio
         run: composer run phpcs
 
+  # Standalone PHP tests for theme code that has no WordPress dependency.
+  wordpress-theme-tests:
+    name: WordPress theme tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          extensions: gd, exif
+          coverage: none
+
+      # Removing GPS and other metadata from uploaded photos.
+      - name: Image metadata stripper
+        run: php wordpress/scripts/test-strip-image-metadata.php
+
+      # An image whose metadata cannot be removed is refused, not published.
+      - name: Upload privacy (fails closed)
+        run: php wordpress/scripts/test-upload-privacy.php
+
+      # Content-Length on REST responses, which CloudFront needs to compress them.
+      - name: REST Content-Length
+        run: php wordpress/scripts/test-rest-content-length.php
+
+      # Account names hidden from anonymous REST requests.
+      - name: User privacy
+        run: php wordpress/scripts/test-user-privacy.php
+
+      # Anonymous visitors see only the REST routes the frontend uses.
+      - name: Public surface
+        run: php wordpress/scripts/test-public-surface.php
+
+      # Which address a REST request is rate-limited as.
+      - name: Client IP
+        run: php wordpress/scripts/test-client-ip.php
+
+      # Action and hostname Google reports for a reCAPTCHA token.
+      - name: reCAPTCHA checks
+        run: php wordpress/scripts/test-recaptcha-checks.php
+
+      # Which origins the REST API sends CORS headers to.
+      - name: CORS origins
+        run: php wordpress/scripts/test-cors-origin.php
+
+      # Bounds on per_page, page, orderby and order.
+      - name: List parameters
+        run: php wordpress/scripts/test-api-params.php
+
+      # Which saves clear the cached API responses in CloudFront.
+      - name: Cache purge on save
+        run: php wordpress/scripts/test-cache-purge.php
+
+      # Job-date order of the resume list.
+      - name: Resume order
+        run: php wordpress/scripts/test-resume-order.php
+
+  # The script that installs a theme build on the WordPress instance, and
+  # rolls it back. Runs real deploys against a throwaway directory.
+  theme-deploy-script:
+    name: Theme deploy script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: ShellCheck
+        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh wordpress/scripts/import-photos.sh wordpress/scripts/regenerate-photo-sizes.sh wordpress/scripts/configure-instance.sh wordpress/scripts/configure-instance-remote.sh wordpress/scripts/origin-secret.sh
+
+      - name: Run the deploy script tests
+        run: bash wordpress/scripts/test-deploy-theme.sh
+
   cdk-synth:
     name: CDK synth
     runs-on: ubuntu-latest
@@ -128,12 +248,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: infrastructure/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: pnpm
@@ -161,12 +281,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: infrastructure/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: pnpm
@@ -179,3 +299,8 @@ jobs:
       - name: Run jest tests
         working-directory: ./infrastructure
         run: pnpm test
+
+      # The parsing and scrubbing behind the infra-diff workflow's job summary.
+      - name: Run the infra-diff script tests
+        working-directory: ./infrastructure
+        run: node --test scripts/infra-diff-report.test.mjs scripts/infra-deploy-check.test.mjs

@@ -8,6 +8,8 @@ import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as lightsail from 'aws-cdk-lib/aws-lightsail';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as cr from 'aws-cdk-lib/custom-resources';
@@ -15,6 +17,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as apigwv2int from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { Construct } from 'constructs';
+import { buildRewriteFunctionCode } from './app-routes';
 
 export interface RaePortfolioStackProps extends cdk.StackProps {
   envName: string;
@@ -30,9 +33,26 @@ export interface RaePortfolioStackProps extends cdk.StackProps {
   // REPLACES THE INSTANCE (and its database) — only do it as a planned
   // migration. Dev pins the legacy Bitnami `wordpress` until then.
   wordpressBlueprintId?: string;
+  // IPv4 CIDRs allowed to reach SSH (port 22) on the WordPress instance, e.g.
+  // ['203.0.113.7/32']. Empty or omitted means NO port 22 rule at all: SSH is
+  // closed, which fails safe when the setting is missing. Set from
+  // SSH_ALLOWED_CIDRS in infrastructure/.env (see bin/infrastructure.ts).
+  sshAllowedCidrs?: string[];
 }
 
 export const DEFAULT_WORDPRESS_BLUEPRINT = 'wordpress_ls_1_0';
+
+// Request header CloudFront adds on every request to the WordPress origin.
+// Apache on the instance refuses requests that lack the matching value
+// (wordpress/scripts/configure-instance-remote.sh), so the origin cannot be reached
+// around CloudFront. The value lives in SSM Parameter Store, never in the repo.
+// Id of the prod stack in bin/infrastructure.ts. The dev stack's diff role may
+// read this stack's template; a test checks the two stay in step.
+export const PROD_STACK_NAME = 'RaePortfolioProd';
+
+export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
+export const originVerifyParameterName = (envName: string): string =>
+  `/rae-portfolio/${envName}/origin-verify-secret`;
 
 export class RaePortfolioStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: RaePortfolioStackProps) {
@@ -44,6 +64,7 @@ export class RaePortfolioStack extends cdk.Stack {
       certificateArn,
       manageApexDns = true,
       wordpressBlueprintId = DEFAULT_WORDPRESS_BLUEPRINT,
+      sshAllowedCidrs = [],
     } = props;
 
     // S3 Bucket for hosting static website
@@ -70,6 +91,50 @@ export class RaePortfolioStack extends cdk.Stack {
     // Frontend CloudFront Distribution with Origin Access Control (OAC) - AWS Best Practice
     const apiFqdn = envName === 'prod' ? `api.${domainName}` : `api-dev.${domainName}`;
     const frontendFqdn = envName === 'prod' ? domainName : `${envName}.${domainName}`;
+    // Security headers on every frontend response. The Content-Security-Policy
+    // is deliberately narrow (no framing, no <base> hijack, no plugins): a
+    // script-src allow-list needs hashes for the inline scripts in index.html
+    // plus the reCAPTCHA and YouTube hosts, and is tracked separately.
+    // HSTS covers this host only: other rae-dev.com subdomains are not ours to
+    // promise HTTPS for from here.
+    const frontendSecurityHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'FrontendSecurityHeadersPolicy', {
+      responseHeadersPolicyName: `rae-portfolio-frontend-security-${envName}`,
+      comment: `Security response headers for the ${envName} frontend`,
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: cdk.Duration.days(365),
+          includeSubdomains: false,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+        contentSecurityPolicy: {
+          contentSecurityPolicy: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          override: true,
+        },
+      },
+      customHeadersBehavior: {
+        customHeaders: [{
+          header: 'Permissions-Policy',
+          value: 'camera=(), microphone=(), geolocation=()',
+          override: true,
+        }],
+      },
+    });
+
+    // Rewrites the URLs of real app pages to /index.html so they answer 200;
+    // anything else reaches S3 as a missing object and gets the 404 below.
+    // The page list lives in lib/app-routes.ts.
+    const appRouteFunction = new cloudfront.Function(this, 'AppRouteFunction', {
+      comment: `Rewrite app routes to /index.html (${envName})`,
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(buildRewriteFunctionCode()),
+    });
+
     const frontendDistribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(websiteBucket), // Modern OAC approach
@@ -79,6 +144,11 @@ export class RaePortfolioStack extends cdk.Stack {
         allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
         cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD,
         compress: true,
+        responseHeadersPolicy: frontendSecurityHeadersPolicy,
+        functionAssociations: [{
+          function: appRouteFunction,
+          eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+        }],
       },
       // Prod also answers on www.: the stack creates that CNAME, and
       // CloudFront 403s any hostname not listed here.
@@ -91,14 +161,14 @@ export class RaePortfolioStack extends cdk.Stack {
       defaultRootObject: 'index.html',
       errorResponses: [{
         httpStatus: 404,
-        responseHttpStatus: 200,
+        responseHttpStatus: 404,
         responsePagePath: '/index.html',
-        ttl: cdk.Duration.minutes(5),
+        ttl: cdk.Duration.seconds(60),
       }, {
         httpStatus: 403,
-        responseHttpStatus: 200,
+        responseHttpStatus: 404,
         responsePagePath: '/index.html',
-        ttl: cdk.Duration.minutes(5),
+        ttl: cdk.Duration.seconds(60),
       }],
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // US, Canada, Europe
       enabled: true,
@@ -123,6 +193,22 @@ export class RaePortfolioStack extends cdk.Stack {
     // shebang here is cosmetic and the script would otherwise run under dash
     // (which is exactly how the first prod deploy died: `set -o pipefail` is
     // illegal in dash → exit 2 at 0.6 s, silently, before any configuration).
+    // DO NOT EDIT the text of this script (or the user-data built from it)
+    // casually. CloudFormation REPLACES an AWS::Lightsail::Instance when its
+    // UserData changes, which destroys the live WordPress server. A test
+    // (`user-data guard`) pins a SHA-256 of the synthesized user-data per
+    // environment so such a change cannot slip through a review.
+    //
+    // In particular the /health-check.php written near the end of this script
+    // is the OLD, verbose version (it loads WordPress and reports the server
+    // address and URLs). It is only ever written on a first boot. The lean
+    // version (`{"status":"ok"}`, no WordPress load, no CORS header) is
+    // installed on running instances by wordpress/scripts/configure-instance.sh
+    // (step 7), which overwrites this file. A brand-new instance therefore
+    // needs that script run once after it boots, like the origin lock does.
+    // If the user-data really must change, plan the replacement deliberately
+    // (new instance, static IP re-attach, data migration) and update the
+    // pinned hashes in test/infrastructure.test.ts.
     const wordpressSetupScript = `#!/bin/bash
 set -euo pipefail
 # cloud-init's PATH lacks /usr/local/bin, where the Lightsail image installs wp-cli.
@@ -345,15 +431,24 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       // at 30+ min). Prod's micro passed its health gate first try.
       bundleId: 'micro_3_0',
       availabilityZone: `${this.region}a`,
-      // Declared explicitly: Lightsail-packaged blueprints restrict port 22 to
-      // Lightsail's own connect ranges by default, which would lock out
-      // seed.sh / rsync deploys. 80 must be world-open — CloudFront reaches
-      // the origin over plain HTTP at <static-ip>.nip.io.
+      // Declared explicitly, because Lightsail's default firewall for this
+      // blueprint is not what we want:
+      //   - 22: only the addresses in sshAllowedCidrs (seed.sh, import-photos.sh,
+      //     configure-instance.sh and register-ssm.sh still use SSH). With none
+      //     set there is no rule and SSH is closed. Lightsail's browser SSH
+      //     does not work either way; theme deploys use SSM and need no port.
+      //   - 80: world-open at the firewall, because CloudFront reaches the
+      //     origin over plain HTTP at <static-ip>.nip.io and Lightsail firewalls
+      //     cannot use AWS prefix lists. Apache refuses requests without the
+      //     X-Origin-Verify secret instead (see wordpressOrigin below).
+      //   - 443: deliberately absent. CloudFront never uses it, and Apache's
+      //     default-ssl vhost would otherwise serve the site around CloudFront.
       networking: {
         ports: [
-          { fromPort: 22, toPort: 22, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
+          ...(sshAllowedCidrs.length > 0
+            ? [{ fromPort: 22, toPort: 22, protocol: 'tcp', cidrs: sshAllowedCidrs }]
+            : []),
           { fromPort: 80, toPort: 80, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
-          { fromPort: 443, toPort: 443, protocol: 'tcp', cidrs: ['0.0.0.0/0'], ipv6Cidrs: ['::/0'] },
         ],
       },
       userData: [
@@ -386,6 +481,18 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       staticIpName: `rae-portfolio-wp-ip-${envName}`,
     });
 
+    // Origins allowed to call WordPress from a browser. De-duplicated: for
+    // prod `frontendFqdn` IS the apex, and CloudFront rejects a policy with the
+    // same origin listed twice.
+    const corsAllowedOrigins = [
+      ...new Set([
+        'http://localhost:5173',           // Local development
+        `https://${frontendFqdn}`,         // Frontend domain (dev.rae-dev.com or rae-dev.com)
+        `https://${domainName}`,           // Apex (prod frontend; also allowed from dev)
+        ...(envName === 'prod' ? [`https://www.${domainName}`] : []),
+      ]),
+    ];
+
     // CORS Response Headers Policy for WordPress API
     const corsResponseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'WordPressCorsPolicy', {
       responseHeadersPolicyName: `rae-portfolio-cors-policy-${envName}`,
@@ -394,16 +501,7 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         accessControlAllowCredentials: true,
         accessControlAllowHeaders: ['Content-Type', 'Authorization', 'X-WP-Nonce', 'X-Requested-With'],
         accessControlAllowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'HEAD'],
-        // De-duplicated: for prod `frontendFqdn` IS the apex, and CloudFront
-        // rejects a policy with the same origin listed twice.
-        accessControlAllowOrigins: [
-          ...new Set([
-            'http://localhost:5173',           // Local development
-            `https://${frontendFqdn}`,         // Frontend domain (dev.rae-dev.com or rae-dev.com)
-            `https://${domainName}`,           // Apex (prod frontend; also allowed from dev)
-            ...(envName === 'prod' ? [`https://www.${domainName}`] : []),
-          ]),
-        ],
+        accessControlAllowOrigins: corsAllowedOrigins,
         accessControlExposeHeaders: ['X-WP-Total', 'X-WP-TotalPages'],
         accessControlMaxAge: cdk.Duration.hours(24),
         originOverride: false,
@@ -411,11 +509,22 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     });
 
     // WordPress CloudFront Distribution for HTTPS API access
+    //
+    // The origin-verify secret is read from SSM Parameter Store at deploy time
+    // (a CloudFormation parameter, so the value is never in the synthesized
+    // template). The parameter must exist before the first deploy:
+    // wordpress/scripts/origin-secret.sh creates it. CloudFormation only
+    // re-reads it on a stack update, so rotating the secret needs a deploy.
+    const originVerifySecret = ssm.StringParameter.valueForStringParameter(
+      this,
+      originVerifyParameterName(envName)
+    );
     const wordpressOrigin = new origins.HttpOrigin(`${staticIp.attrIpAddress}.nip.io`, {
       protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
       customHeaders: {
         'X-Forwarded-Host': apiFqdn, // Pass the custom domain to WordPress
         'X-Forwarded-Proto': 'https', // Tell WordPress the request came via HTTPS
+        [ORIGIN_VERIFY_HEADER]: originVerifySecret, // Proves the request came through this distribution
       },
     });
 
@@ -446,6 +555,72 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       compress: true,
     };
 
+    // The public REST API. The frontend calls WordPress at `/?rest_route=...`,
+    // and CloudFront matches a path pattern against the path only, so the
+    // pattern `/` is exactly those calls. wp-admin uses `/wp-json/`, and
+    // `/wp-admin/`, `/wp-login.php` and `/wp-content/` are other paths: none
+    // of them match. Design: documentation/archive/api_caching_plan.md.
+    //
+    // Compressed (Stage A) and kept at the edge for 3 minutes (Stage B).
+    // CloudFront compresses only under a cache policy with gzip/Brotli on.
+    //
+    // 3 minutes is the longest an edit in wp-admin stays invisible to a new
+    // visitor. WordPress sends no Cache-Control on most of these responses,
+    // so the default applies; the two endpoints that send `max-age=300`
+    // (reCAPTCHA status, social links) are capped by the maximum. Only GET
+    // and HEAD are cached: the reCAPTCHA verify POST always reaches WordPress.
+    //
+    // The key holds the whole query string (`rest_route` IS the request) and
+    // nothing else. Leaving cookies and headers out of the policy also means
+    // CloudFront does not send them to WordPress, and it strips Authorization
+    // on GET/HEAD. WordPress therefore only ever answers these as an anonymous
+    // visitor, which is what makes the responses safe to cache. Do NOT attach
+    // an origin request policy that forwards cookies or Authorization.
+    const API_CACHE_TTL = cdk.Duration.minutes(3);
+    const wordpressApiCachePolicy = new cloudfront.CachePolicy(this, 'WordPressApiCachePolicy', {
+      cachePolicyName: `rae-portfolio-wp-api-${envName}`,
+      comment: 'WordPress REST API at /?rest_route=: anonymous, compressed, cached 3 min, keyed on query string',
+      minTtl: cdk.Duration.seconds(0),
+      defaultTtl: API_CACHE_TTL,
+      maxTtl: API_CACHE_TTL,
+      queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
+      headerBehavior: cloudfront.CacheHeaderBehavior.none(),
+      cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+      enableAcceptEncodingGzip: true,
+      enableAcceptEncodingBrotli: true,
+    });
+
+    // CORS for the API behaviour is decided by CloudFront, not WordPress
+    // (`originOverride: true`). `Origin` is not in the cache key, so one stored
+    // response has to serve every allowed origin: CloudFront adds the header
+    // per request, after the cache. It also means an origin that is not listed
+    // gets no Access-Control-Allow-Origin, whatever WordPress would have said.
+    // No credentials: nothing sent to this path is logged in.
+    const apiCorsResponseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'WordPressApiCorsPolicy', {
+      responseHeadersPolicyName: `rae-portfolio-api-cors-policy-${envName}`,
+      comment: 'CORS for the anonymous WordPress REST API at /?rest_route= (overrides the origin)',
+      corsBehavior: {
+        accessControlAllowCredentials: false,
+        accessControlAllowHeaders: ['Content-Type'],
+        accessControlAllowMethods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
+        accessControlAllowOrigins: corsAllowedOrigins,
+        accessControlExposeHeaders: ['X-WP-Total', 'X-WP-TotalPages'],
+        accessControlMaxAge: cdk.Duration.hours(24),
+        originOverride: true,
+      },
+    });
+
+    const wordpressApiBehavior: cloudfront.BehaviorOptions = {
+      origin: wordpressOrigin,
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      cachePolicy: wordpressApiCachePolicy,
+      responseHeadersPolicy: apiCorsResponseHeadersPolicy,
+      // All methods: the reCAPTCHA verify call is a POST. Only GET/HEAD are cached.
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachedMethods: cloudfront.CachedMethods.CACHE_GET_HEAD,
+      compress: true,
+    };
+
     const wordpressDistribution = new cloudfront.Distribution(this, 'WordPressDistribution', {
       defaultBehavior: {
         origin: wordpressOrigin,
@@ -458,12 +633,22 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         compress: true,
       },
       additionalBehaviors: {
+        '/': wordpressApiBehavior,
         '/wp-includes/*': wordpressStaticBehavior,
         '/wp-admin/css/*': wordpressStaticBehavior,
         '/wp-admin/js/*': wordpressStaticBehavior,
         '/wp-admin/images/*': wordpressStaticBehavior,
         '/wp-content/*': wordpressStaticBehavior,
       },
+      // A "not found" is kept for 10 s only, far shorter than the API's
+      // 3 minutes, so an item that has just been published is not hidden by
+      // an earlier 404. 10 s is also CloudFront's default; stating it here
+      // keeps it from changing unnoticed. The response itself is untouched.
+      // 5xx keeps the default (also 10 s), which shields a struggling origin.
+      errorResponses: [{
+        httpStatus: 404,
+        ttl: cdk.Duration.seconds(10),
+      }],
       domainNames: certificate ? [apiFqdn] : undefined,
       certificate,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // US, Canada, Europe
@@ -689,15 +874,18 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       });
     }
 
-    // IAM user for the WP Offload Media plugin. Scoped to s3:* on this bucket
-    // only. Access key must be created out-of-band after deploy with:
+    // IAM user for the WP Offload Media plugin. Scoped to object read/write/delete
+    // on this bucket only. Access key must be created out-of-band after deploy with:
     //   aws iam create-access-key --user-name rae-portfolio-media-uploader-${envName}
     const mediaUploaderUser = new iam.User(this, 'MediaUploaderUser', {
       userName: `rae-portfolio-media-uploader-${envName}`,
     });
 
     mediaUploaderUser.addToPolicy(new iam.PolicyStatement({
-      actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject', 's3:PutObjectAcl'],
+      // No s3:PutObjectAcl: the bucket has ACLs disabled (BucketOwnerEnforced),
+      // so an ACL call could only ever fail. See the note below on how the
+      // plugin avoids sending ACLs.
+      actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'],
       resources: [mediaBucket.arnForObjects('*')],
     }));
 
@@ -714,6 +902,20 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
         's3:GetBucketOwnershipControls',
       ],
       resources: [mediaBucket.bucketArn],
+    }));
+
+    // IAM user for the theme's purge on save (RAE_Cache_Purge): it may only
+    // invalidate this environment's WordPress distribution. Like the media
+    // uploader, its access key is created out-of-band after deploy:
+    //   aws iam create-access-key --user-name rae-portfolio-cache-purger-${envName}
+    const cachePurgerUser = new iam.User(this, 'CachePurgerUser', {
+      userName: `rae-portfolio-cache-purger-${envName}`,
+    });
+    cachePurgerUser.addToPolicy(new iam.PolicyStatement({
+      actions: ['cloudfront:CreateInvalidation'],
+      resources: [
+        `arn:aws:cloudfront::${this.account}:distribution/${wordpressDistribution.distributionId}`,
+      ],
     }));
 
     // GitHub Actions OIDC trust + per-environment deploy role.
@@ -766,6 +968,375 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       actions: ['cloudfront:CreateInvalidation'],
       resources: [
         `arn:aws:cloudfront::${this.account}:distribution/${frontendDistribution.distributionId}`,
+      ],
+    }));
+
+    // Read-only role for `cdk diff` on pull requests (.github/workflows/
+    // infra-diff.yml). Like the OIDC provider it exists once per account, so
+    // only the dev stack creates it; it reads BOTH stacks' templates.
+    //
+    // A PR job runs the PR's own workflow file and code, so this role must be
+    // harmless even if the PR is hostile. It therefore gets exactly
+    // `cloudformation:GetTemplate`, which returns the deployed template and
+    // nothing resolved. It must NOT get `DescribeStacks`: for a stack with an
+    // `AWS::SSM::Parameter::Value<String>` parameter (the origin-verify
+    // secret) DescribeStacks returns the resolved value, and the workflow
+    // logs and summaries of this public repository are public.
+    //
+    // Trust is the `infra-diff` GitHub Environment, which holds no secrets.
+    if (envName === 'dev') {
+      const githubInfraDiffRole = new iam.Role(this, 'GithubInfraDiffRole', {
+        roleName: 'rae-portfolio-github-infra-diff',
+        description: 'Assumed by GitHub Actions pull request jobs to read the deployed templates for cdk diff',
+        assumedBy: new iam.FederatedPrincipal(
+          githubOidcProvider.openIdConnectProviderArn,
+          {
+            StringEquals: {
+              'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+              'token.actions.githubusercontent.com:sub': 'repo:rae004/rae-dev-portfolio-2026:environment:infra-diff',
+            },
+          },
+          'sts:AssumeRoleWithWebIdentity',
+        ),
+        maxSessionDuration: cdk.Duration.hours(1),
+      });
+      githubInfraDiffRole.addToPolicy(new iam.PolicyStatement({
+        actions: ['cloudformation:GetTemplate'],
+        resources: [this.stackName, PROD_STACK_NAME].map(
+          name => `arn:aws:cloudformation:${this.region}:${this.account}:stack/${name}/*`,
+        ),
+      }));
+
+      new cdk.CfnOutput(this, 'GithubInfraDiffRoleArn', {
+        value: githubInfraDiffRole.roleArn,
+        description: 'IAM role ARN for the pull request cdk diff job (GitHub Environment infra-diff, variable AWS_DIFF_ROLE_ARN)',
+      });
+
+      // Roles for `cdk deploy` from main (.github/workflows/infra-deploy.yml),
+      // one per target stack. Like the role above they exist once per
+      // account, so the dev stack creates both.
+      //
+      // Each may assume the CDK bootstrap deploy and file-publishing roles
+      // (which is how `cdk deploy` works) and inspect and execute change sets
+      // on its own stack. The bootstrap deploy role can deploy any stack in
+      // the account, so these roles are powerful: what protects them is the
+      // trust. `infra-dev` and `infra-prod` are GitHub Environments limited
+      // to the main branch, so a pull request cannot use them, and
+      // `infra-prod` has a required reviewer.
+      const bootstrapRoleArns = ['deploy', 'file-publishing'].map(
+        kind => `arn:aws:iam::${this.account}:role/cdk-hnb659fds-${kind}-role-${this.account}-${this.region}`,
+      );
+      const infraDeployTargets: Array<[string, string, string]> = [
+        ['dev', 'Dev', this.stackName],
+        ['prod', 'Prod', PROD_STACK_NAME],
+      ];
+      for (const [target, idPart, targetStackName] of infraDeployTargets) {
+        const infraDeployRole = new iam.Role(this, `GithubInfraDeploy${idPart}Role`, {
+          roleName: `rae-portfolio-github-infra-deploy-${target}`,
+          description: `Assumed by GitHub Actions on main to run cdk deploy for ${targetStackName}`,
+          assumedBy: new iam.FederatedPrincipal(
+            githubOidcProvider.openIdConnectProviderArn,
+            {
+              StringEquals: {
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                'token.actions.githubusercontent.com:sub': `repo:rae004/rae-dev-portfolio-2026:environment:infra-${target}`,
+              },
+            },
+            'sts:AssumeRoleWithWebIdentity',
+          ),
+          maxSessionDuration: cdk.Duration.hours(2),
+        });
+        infraDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: ['sts:AssumeRole'],
+          resources: bootstrapRoleArns,
+        }));
+        infraDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: [
+            'cloudformation:DescribeChangeSet',
+            'cloudformation:ExecuteChangeSet',
+            'cloudformation:DeleteChangeSet',
+            'cloudformation:DescribeStacks',
+            'cloudformation:DescribeStackEvents',
+          ],
+          resources: [
+            `arn:aws:cloudformation:${this.region}:${this.account}:stack/${targetStackName}/*`,
+          ],
+        }));
+
+        new cdk.CfnOutput(this, `GithubInfraDeploy${idPart}RoleArn`, {
+          value: infraDeployRole.roleArn,
+          description: `IAM role ARN for cdk deploy of ${targetStackName} from CI (GitHub Environment infra-${target}, variable AWS_INFRA_DEPLOY_ROLE_ARN)`,
+        });
+      }
+    }
+
+    // ---------- WordPress theme deploys (SSM Run Command) ----------
+    //
+    // CI packages the theme, uploads the tarball here, then asks Systems
+    // Manager to run one fixed document on the WordPress instance. The
+    // instance pulls the tarball and installs it with the deploy script
+    // (wordpress/scripts/deploy-theme.sh), which rolls back if the site stops
+    // answering. No SSH key or long-lived AWS key is involved.
+    //
+    // Lightsail instances are not EC2, so each one is registered with Systems
+    // Manager through a hybrid activation created out-of-band (the activation
+    // code is a secret and must not land in a template). The activation names
+    // the instance role below and tags the managed node Project/Environment;
+    // see documentation/AWS_DEPLOYMENT_GUIDE.md -> "WordPress Theme Deploys".
+    const themeArtifactPrefix = 'theme/';
+
+    const themeArtifactsBucket = new s3.Bucket(this, 'ThemeArtifactsBucket', {
+      bucketName: `rae-portfolio-theme-artifacts-${envName}-${cdk.Aws.ACCOUNT_ID}`,
+      publicReadAccess: false,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      // Builds are reproducible from git, so old tarballs are disposable.
+      lifecycleRules: [{ expiration: cdk.Duration.days(30) }],
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    // Role the registered instance assumes through its SSM agent. It can talk
+    // to Systems Manager, read theme tarballs for this environment, and read
+    // this environment's origin-verify secret (the instance configuration
+    // script fetches it itself so it never travels as a command parameter).
+    // Nothing else.
+    const themeDeployInstanceRole = new iam.Role(this, 'WordPressSsmInstanceRole', {
+      roleName: `rae-portfolio-wp-ssm-${envName}`,
+      description: `Assumed by the ${envName} WordPress instance's SSM agent (hybrid activation)`,
+      assumedBy: new iam.ServicePrincipal('ssm.amazonaws.com', {
+        conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+      }),
+      managedPolicies: [
+        iam.ManagedPolicy.fromAwsManagedPolicyName('AmazonSSMManagedInstanceCore'),
+      ],
+    });
+    themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'],
+      resources: [themeArtifactsBucket.arnForObjects(`${themeArtifactPrefix}*`)],
+    }));
+
+    themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ReadOwnOriginVerifySecret',
+      actions: ['ssm:GetParameter'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:parameter${originVerifyParameterName(envName)}`,
+      ],
+    }));
+
+    // The deploy script is embedded in the document rather than shipped in
+    // the tarball: the tarball can come from a pull request, and nothing a
+    // PR controls should run as root on the instance. Changing the script
+    // therefore takes a `cdk deploy`. Every parameter has a strict pattern
+    // because SSM substitutes them into the shell text.
+    const deployThemeScript = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'deploy-theme.sh'),
+      'utf8',
+    );
+    const scriptHeredocMarker = 'RAE_DEPLOY_THEME_SCRIPT_EOF';
+    if (deployThemeScript.includes(scriptHeredocMarker) || deployThemeScript.includes('{{')) {
+      throw new Error('deploy-theme.sh must not contain the heredoc marker or "{{" (SSM parameter syntax)');
+    }
+
+    const themeDeployDocument = new ssm.CfnDocument(this, 'ThemeDeployDocument', {
+      name: `rae-portfolio-deploy-theme-${envName}`,
+      documentType: 'Command',
+      documentFormat: 'JSON',
+      // Keep the name stable across script changes: publish a new default
+      // version instead of replacing the document.
+      updateMethod: 'NewVersion',
+      targetType: '/AWS::SSM::ManagedInstance',
+      content: {
+        schemaVersion: '2.2',
+        description: `Install a build of the rae-portfolio theme on the ${envName} WordPress instance, rolling back if the site stops answering.`,
+        parameters: {
+          ArtifactKey: {
+            type: 'String',
+            description: 'S3 key of the theme tarball in the theme artifacts bucket.',
+            allowedPattern: '^theme/[A-Za-z0-9._+-]{1,120}\\.tar\\.gz$',
+          },
+          Sha256: {
+            type: 'String',
+            description: 'SHA-256 of the tarball.',
+            allowedPattern: '^[0-9a-f]{64}$',
+          },
+          Version: {
+            type: 'String',
+            description: 'Version being deployed, e.g. v1.10.0 or 1.10.0-rc.42.abc1234.',
+            allowedPattern: '^[A-Za-z0-9._+-]{1,80}$',
+          },
+          BuildId: {
+            type: 'String',
+            description: 'Identity of the theme source (its git tree hash). A build that is already live is skipped.',
+            default: 'none',
+            allowedPattern: '^[A-Za-z0-9._-]{1,80}$',
+          },
+          Force: {
+            type: 'String',
+            description: 'Deploy even if the same build is already live.',
+            default: 'false',
+            allowedValues: ['true', 'false'],
+          },
+        },
+        mainSteps: [
+          {
+            action: 'aws:runShellScript',
+            name: 'deployTheme',
+            inputs: {
+              timeoutSeconds: '300',
+              runCommand: [
+                'set -eu',
+                'WORK="$(mktemp -d)"',
+                'trap \'rm -rf "$WORK"\' EXIT',
+                `cat > "$WORK/deploy-theme.sh" <<'${scriptHeredocMarker}'`,
+                ...deployThemeScript.replace(/\n$/, '').split('\n'),
+                scriptHeredocMarker,
+                `aws s3 cp "s3://${themeArtifactsBucket.bucketName}/{{ ArtifactKey }}" "$WORK/theme.tar.gz" --only-show-errors --region ${this.region}`,
+                'FORCE_FLAG=""',
+                'if [ "{{ Force }}" = "true" ]; then FORCE_FLAG="--force"; fi',
+                'bash "$WORK/deploy-theme.sh" --tarball "$WORK/theme.tar.gz" --sha256 "{{ Sha256 }}" --version "{{ Version }}" --build-id "{{ BuildId }}" $FORCE_FLAG',
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    // What the GitHub deploy role may do for a theme deploy: upload tarballs,
+    // run this one document on instances tagged for this environment, and
+    // read the result.
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'UploadThemeArtifacts',
+      actions: ['s3:PutObject'],
+      resources: [themeArtifactsBucket.arnForObjects(`${themeArtifactPrefix}*`)],
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'RunThemeDeployDocument',
+      actions: ['ssm:SendCommand'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:document/${themeDeployDocument.name}`,
+      ],
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'OnThisEnvironmentsInstances',
+      actions: ['ssm:SendCommand'],
+      resources: [`arn:aws:ssm:${this.region}:${this.account}:managed-instance/*`],
+      conditions: {
+        StringEquals: {
+          'ssm:resourceTag/Project': 'RaePortfolio',
+          'ssm:resourceTag/Environment': envName,
+        },
+      },
+    }));
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ReadThemeDeployResult',
+      // These read APIs do not support resource-level permissions.
+      actions: ['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations'],
+      resources: ['*'],
+    }));
+
+    // ---------- Server settings (SSM Run Command) ----------
+    //
+    // Same pattern for wordpress/scripts/configure-instance-remote.sh (Apache
+    // and OS settings, the origin lock, hardening). The script is embedded in
+    // the document, so a change to it takes a `cdk deploy` to publish. CI
+    // passes the SHA-256 of the script at the git ref it wants applied; the
+    // document refuses to run if it holds a different version, so a run can
+    // never silently apply an older script than the one asked for. A run on
+    // an instance that already records this script's SHA does nothing.
+    const configureInstanceScript = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'configure-instance-remote.sh'),
+      'utf8',
+    );
+    const configureHeredocMarker = 'RAE_CONFIGURE_INSTANCE_SCRIPT_EOF';
+    if (configureInstanceScript.includes(configureHeredocMarker) || configureInstanceScript.includes('{{')) {
+      throw new Error('configure-instance-remote.sh must not contain the heredoc marker or "{{" (SSM parameter syntax)');
+    }
+    // The document rebuilds the file from its lines plus one final newline,
+    // so the file must end with exactly that for the hash below to hold.
+    const configureInstanceLines = configureInstanceScript.replace(/\n$/, '').split('\n');
+    if (`${configureInstanceLines.join('\n')}\n` !== configureInstanceScript) {
+      throw new Error('configure-instance-remote.sh must end with exactly one newline and use LF line endings');
+    }
+    // SHA-256 of the exact bytes the document writes out and the workflow
+    // computes with sha256sum.
+    const configureInstanceSha256 = crypto
+      .createHash('sha256')
+      .update(configureInstanceScript, 'utf8')
+      .digest('hex');
+    const instanceConfigStateFile = '/var/lib/rae-portfolio/instance-config';
+
+    const instanceConfigDocument = new ssm.CfnDocument(this, 'InstanceConfigDocument', {
+      name: `rae-portfolio-configure-instance-${envName}`,
+      documentType: 'Command',
+      documentFormat: 'JSON',
+      updateMethod: 'NewVersion',
+      targetType: '/AWS::SSM::ManagedInstance',
+      content: {
+        schemaVersion: '2.2',
+        description: `Apply the Apache and OS settings of configure-instance-remote.sh to the ${envName} WordPress instance. Does nothing if this script version is already applied.`,
+        parameters: {
+          ExpectedSha256: {
+            type: 'String',
+            description: 'SHA-256 of configure-instance-remote.sh at the git ref being applied. The run fails if this document holds a different version.',
+            allowedPattern: '^[0-9a-f]{64}$',
+          },
+          Commit: {
+            type: 'String',
+            description: 'Git commit the script comes from, recorded on the instance.',
+            default: '0000000',
+            allowedPattern: '^[0-9a-f]{7,40}$',
+          },
+          Force: {
+            type: 'String',
+            description: 'Apply even if this script version is already recorded on the instance.',
+            default: 'false',
+            allowedValues: ['true', 'false'],
+          },
+        },
+        mainSteps: [
+          {
+            action: 'aws:runShellScript',
+            name: 'configureInstance',
+            inputs: {
+              timeoutSeconds: '900',
+              runCommand: [
+                'set -eu',
+                `EMBEDDED_SHA256="${configureInstanceSha256}"`,
+                `STATE_FILE="${instanceConfigStateFile}"`,
+                'WORK="$(mktemp -d)"',
+                'trap \'rm -rf "$WORK"\' EXIT',
+                `cat > "$WORK/configure-instance-remote.sh" <<'${configureHeredocMarker}'`,
+                ...configureInstanceLines,
+                configureHeredocMarker,
+                'if [ "{{ ExpectedSha256 }}" != "$EMBEDDED_SHA256" ]; then',
+                '  echo "This document holds configure-instance-remote.sh $EMBEDDED_SHA256, but the requested ref has {{ ExpectedSha256 }}."',
+                '  echo "The document is updated by cdk deploy; deploy the stack, then run this again."',
+                '  exit 3',
+                'fi',
+                'WRITTEN_SHA256="$(sha256sum "$WORK/configure-instance-remote.sh" | cut -d " " -f 1)"',
+                'if [ "$WRITTEN_SHA256" != "$EMBEDDED_SHA256" ]; then',
+                '  echo "The script written on the instance has SHA-256 $WRITTEN_SHA256, not the $EMBEDDED_SHA256 this document was built with. Not running it."',
+                '  exit 4',
+                'fi',
+                'if [ "{{ Force }}" != "true" ] && [ -f "$STATE_FILE" ] && grep -qx "sha256=$EMBEDDED_SHA256" "$STATE_FILE"; then',
+                '  echo "configure-instance-remote.sh $EMBEDDED_SHA256 is already applied ($(grep -x \'commit=.*\' "$STATE_FILE" || true), $(grep -x \'applied_at=.*\' "$STATE_FILE" || true)); nothing to do."',
+                '  exit 0',
+                'fi',
+                `RAE_ENV="${envName}" RAE_CONFIG_SHA256="$EMBEDDED_SHA256" RAE_CONFIG_COMMIT="{{ Commit }}" AWS_REGION="${this.region}" bash "$WORK/configure-instance-remote.sh"`,
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    githubDeployRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'RunInstanceConfigDocument',
+      actions: ['ssm:SendCommand'],
+      resources: [
+        `arn:aws:ssm:${this.region}:${this.account}:document/${instanceConfigDocument.name}`,
       ],
     }));
 
@@ -867,6 +1438,26 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
     new cdk.CfnOutput(this, 'MediaUploaderUserName', {
       value: mediaUploaderUser.userName,
       description: 'IAM user for the WP Offload Media plugin. Create an access key after deploy with: aws iam create-access-key --user-name <this value>',
+    });
+
+    new cdk.CfnOutput(this, 'ThemeArtifactsBucketName', {
+      value: themeArtifactsBucket.bucketName,
+      description: 'S3 bucket for theme tarballs — set as THEME_ARTIFACTS_BUCKET on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'ThemeDeployDocumentName', {
+      value: themeDeployDocument.name!,
+      description: 'SSM document that installs a theme build — set as THEME_DEPLOY_DOCUMENT on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'InstanceConfigDocumentName', {
+      value: instanceConfigDocument.name!,
+      description: 'SSM document that applies the server settings — set as INSTANCE_CONFIG_DOCUMENT on the GitHub Environment',
+    });
+
+    new cdk.CfnOutput(this, 'WordPressSsmInstanceRoleName', {
+      value: themeDeployInstanceRole.roleName,
+      description: 'IAM role for the instance SSM hybrid activation: aws ssm create-activation --iam-role <this value>',
     });
 
     new cdk.CfnOutput(this, 'WebsiteBucketName', {

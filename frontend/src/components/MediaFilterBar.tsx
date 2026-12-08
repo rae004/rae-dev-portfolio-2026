@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import type { UseMediaProjectFiltersResult } from '../hooks/useWordPress'
 
 export interface MediaFilterState {
@@ -34,6 +34,7 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
 }) => {
   // State for collapsible filter section
   const [isExpanded, setIsExpanded] = useState(false)
+  const panelId = useId()
 
   const updateFilter = (key: keyof MediaFilterState, value: string) => {
     // When changing project type, clear type-specific filters
@@ -106,6 +107,7 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
               onClick={() => setIsExpanded(!isExpanded)}
               className='btn btn-sm btn-outline btn-primary'
               aria-expanded={isExpanded}
+              aria-controls={panelId}
               aria-label={isExpanded ? 'Hide filters' : 'Show filters'}
             >
               <svg
@@ -126,19 +128,27 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
           </div>
         </div>
 
-        {/* Collapsible Filter Content */}
+        {/* Collapsible Filter Content.
+            Collapsed, the panel is `inert`: its controls leave the tab order
+            and the accessibility tree, not just the screen. `invisible` does
+            the same for a browser without `inert`. The height animates through
+            the grid row (0fr to 1fr), so the open panel is as tall as its
+            content at any screen width. */}
         <div
-          className={`overflow-hidden transition-all duration-300 ease-in-out ${
-            isExpanded ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'
+          id={panelId}
+          inert={!isExpanded}
+          className={`grid motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-in-out ${
+            isExpanded ? 'grid-rows-[1fr] opacity-100 mt-4' : 'grid-rows-[0fr] opacity-0 invisible'
           }`}
         >
-          <div className='space-y-4'>
+          <div className='space-y-4 min-h-0 overflow-hidden'>
             {/* Search */}
             <div className='form-control'>
-              <label className='label'>
+              <label className='label' htmlFor='media-filter-search'>
                 <span className='label-text'>Search Projects</span>
               </label>
               <input
+                id='media-filter-search'
                 type='text'
                 placeholder='Search by title, content, artist, director...'
                 className='input input-bordered'
@@ -151,10 +161,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
             {(filters.projectType === 'all' || filters.projectType === 'Music') && (
               <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-artist'>
                     <span className='label-text'>Artist</span>
                   </label>
                   <select
+                    id='media-filter-artist'
                     className='select select-bordered'
                     value={filters.musicArtist}
                     onChange={e => updateFilter('musicArtist', e.target.value)}
@@ -169,10 +180,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
                 </div>
 
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-music-genre'>
                     <span className='label-text'>Music Genre</span>
                   </label>
                   <select
+                    id='media-filter-music-genre'
                     className='select select-bordered'
                     value={filters.musicGenre}
                     onChange={e => updateFilter('musicGenre', e.target.value)}
@@ -187,10 +199,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
                 </div>
 
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-record-label'>
                     <span className='label-text'>Record Label</span>
                   </label>
                   <select
+                    id='media-filter-record-label'
                     className='select select-bordered'
                     value={filters.musicRecordLabel}
                     onChange={e => updateFilter('musicRecordLabel', e.target.value)}
@@ -209,10 +222,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
             {(filters.projectType === 'all' || filters.projectType === 'Audio_Post_Production') && (
               <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-director'>
                     <span className='label-text'>Director</span>
                   </label>
                   <select
+                    id='media-filter-director'
                     className='select select-bordered'
                     value={filters.audioDirector}
                     onChange={e => updateFilter('audioDirector', e.target.value)}
@@ -227,10 +241,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
                 </div>
 
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-studio'>
                     <span className='label-text'>Studio</span>
                   </label>
                   <select
+                    id='media-filter-studio'
                     className='select select-bordered'
                     value={filters.audioStudio}
                     onChange={e => updateFilter('audioStudio', e.target.value)}
@@ -245,10 +260,11 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
                 </div>
 
                 <div className='form-control'>
-                  <label className='label'>
+                  <label className='label' htmlFor='media-filter-audio-genre'>
                     <span className='label-text'>Audio Genre</span>
                   </label>
                   <select
+                    id='media-filter-audio-genre'
                     className='select select-bordered'
                     value={filters.audioGenre}
                     onChange={e => updateFilter('audioGenre', e.target.value)}

@@ -104,18 +104,44 @@ describe('SoftwareProjectCard', () => {
       project_repo_link: 'https://github.com/org/repo',
     })
     render(<SoftwareProjectCard project={project} />)
-    expect(screen.getByText(/demo.example.com/)).toBeInTheDocument()
-    expect(screen.getByText(/github.com/)).toBeInTheDocument()
+    expect(screen.getByText('demo.example.com', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('github.com', { exact: false })).toBeInTheDocument()
   })
 
-  it('renders an external "Live Demo" link in detailed layout', () => {
+  it('leaves the Live Demo link to the page header in detailed layout', () => {
     const project = makeProject({
       project_demo_link: 'https://demo.example.com',
     })
     render(<SoftwareProjectCard project={project} layout='detailed' />)
-    const link = screen.getByRole('link', { name: /Live Demo/ })
-    expect(link).toHaveAttribute('href', 'https://demo.example.com')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.queryByRole('link', { name: /Live Demo/ })).not.toBeInTheDocument()
+  })
+
+  it('renders no heading in detailed layout, where the page supplies the title', () => {
+    render(<SoftwareProjectCard project={makeProject()} layout='detailed' />)
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
+  })
+
+  it('lets the summary wrapper and description grow so the footer sits at the bottom', () => {
+    const { container } = render(<SoftwareProjectCard project={makeProject()} />)
+    expect(container.querySelector('.card-body > div')).toHaveClass('flex-1')
+    expect(screen.getByText('Short excerpt').parentElement).toHaveClass('flex-1')
+  })
+
+  it('does not stretch the detailed layout', () => {
+    const { container } = render(<SoftwareProjectCard project={makeProject()} layout='detailed' />)
+    expect(container.firstElementChild?.firstElementChild).not.toHaveClass('flex-1')
+    expect(screen.getByText('Long content').parentElement).not.toHaveClass('flex-1')
+  })
+
+  it('renders summary technology badges so long names wrap inside them', () => {
+    render(
+      <SoftwareProjectCard
+        project={makeProject({
+          related_skills: [makeSkill({ skills_value: 'Amazon Bedrock AgentCore' })],
+          tech_categories: ['Languages & Frameworks'],
+        })}
+      />
+    )
+    expect(screen.getByText('Amazon Bedrock AgentCore')).toHaveClass('badge-grow')
   })
 })

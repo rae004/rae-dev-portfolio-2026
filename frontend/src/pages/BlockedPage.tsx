@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { devLog } from '../config/environment'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /**
  * Blocked User Page
@@ -24,6 +25,8 @@ const BlockedPage: React.FC = () => {
     devLog('Blocked access details:', logData)
   }, [])
 
+  useDocumentTitle('Access Denied')
+
   return (
     <div className='min-h-screen flex items-center justify-center bg-base-200'>
       <div className='max-w-md mx-auto'>
@@ -47,12 +50,12 @@ const BlockedPage: React.FC = () => {
 
             <h1 className='text-2xl font-bold mb-4'>Access Denied</h1>
 
-            <p className='text-base-content/70 mb-6'>
+            <p className='text-base-content/80 mb-6'>
               Sorry, access to this website has been temporarily restricted. This may be due to
               security verification requirements.
             </p>
 
-            <div className='text-sm text-base-content/60'>
+            <div className='text-sm text-base-content/80'>
               <p>If you believe this is an error, please try again later.</p>
             </div>
           </div>

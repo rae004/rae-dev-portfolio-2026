@@ -5,4 +5,7 @@ export const FEATURES = {
   // Blog: hidden until there's content worth showing. Hides the nav links
   // and the home-page "Latest Posts" section, and redirects /blog home.
   blog: false,
+  // Photos: themed photo collections at /photos. Turning this off hides the
+  // nav and home-page links and redirects /photos home.
+  photos: true,
 } as const

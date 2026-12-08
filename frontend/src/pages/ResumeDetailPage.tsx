@@ -9,7 +9,8 @@ import {
 import SkillsGroup from '../components/SkillsGroup'
 import ProjectPagination from '../components/ProjectPagination'
 import { decodeHtml } from '../utils/decodeHtml'
-import { sortResumeItems } from '../utils/resumeSorting'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useNoIndex } from '../hooks/useNoIndex'
 
 const ResumeDetailPage: React.FC = () => {
   const { resumeId } = useParams({ from: '/resume/$resumeId' })
@@ -18,11 +19,18 @@ const ResumeDetailPage: React.FC = () => {
   // Get the specific resume item
   const { data: resumeItem, isLoading: resumeLoading, error: resumeError } = useResumeItem(id)
 
-  // Get all resume items for navigation
-  const { data: allResumeItems } = useResumeItems({ per_page: 100 })
+  // Get all resume items for navigation, in the same job-date order as the
+  // resume list page (current role first, then most recently ended).
+  const { data: allResumeItems } = useResumeItems({
+    status: 'publish',
+    orderby: 'job_date',
+    per_page: 100,
+  })
 
   // Get all skills for content-based matching fallback
   const { data: allSkills } = useSkills({ per_page: 100 })
+  useDocumentTitle(resumeItem ? decodeHtml(resumeItem.title.rendered) : undefined)
+  useNoIndex(!resumeLoading && (!!resumeError || !resumeItem))
 
   if (resumeLoading) {
     return (
@@ -51,9 +59,9 @@ const ResumeDetailPage: React.FC = () => {
   const resumeSkills = getResumeSkills(resumeItem, allSkills || [])
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(resumeSkills))
 
-  // Find previous and next resume items, in the same order as the resume list
-  // page (employment dates, not WordPress publish date).
-  const sortedResumes = allResumeItems?.slice().sort(sortResumeItems) || []
+  // Find previous and next resume items. The API already returns job-date
+  // order; sorting here by publish date put newly added older roles first.
+  const sortedResumes = allResumeItems || []
 
   const currentIndex = sortedResumes.findIndex(item => item.id === resumeItem.id)
   const previousResume = currentIndex > 0 ? sortedResumes[currentIndex - 1] : null
@@ -83,7 +91,7 @@ const ResumeDetailPage: React.FC = () => {
 
             {/* Employment Dates */}
             {resumeItem.employment_dates?.formatted_range && (
-              <div className='text-lg text-base-content/70 mb-6'>
+              <div className='text-lg text-base-content/80 mb-6'>
                 {resumeItem.employment_dates.formatted_range}
               </div>
             )}
@@ -111,7 +119,6 @@ const ResumeDetailPage: React.FC = () => {
           backToPath='/resume'
           backToLabel='Back to Resume'
           itemTypePath='resume'
-          paginationWrapperClasses={['flex justify-center items-center gap-24']}
         />
       </div>
     </div>

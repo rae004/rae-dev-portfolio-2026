@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import ResumeDetailPage from '../../pages/ResumeDetailPage'
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router'
 
+// Loaded on demand; index.html preloads the file when the visitor lands here
+// (see src/config/routePreload.ts).
 export const Route = createFileRoute('/resume/$resumeId')({
-  component: ResumeDetailPage,
+  component: lazyRouteComponent(() => import('../../pages/ResumeDetailPage')),
 })

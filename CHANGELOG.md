@@ -1,5 +1,37 @@
 # Changelog
 
+Releases after 0.15.5 are tagged directly on the merged commit and documented on the
+[GitHub Releases page](https://github.com/rae004/rae-dev-portfolio-2026/releases); this file is
+no longer updated.
+
+## [0.15.5](https://github.com/rae004/rae-dev-portfolio-2026/compare/v0.15.4...v0.15.5) (2026-11-26)
+
+
+### Bug Fixes
+
+* **deps:** clear 12 Dependabot alerts in frontend ([#219](https://github.com/rae004/rae-dev-portfolio-2026/issues/219)) ([a3ca3e8](https://github.com/rae004/rae-dev-portfolio-2026/commit/a3ca3e810f80c19573a0aba1dc056735723fa20b))
+
+## [0.15.4](https://github.com/rae004/rae-dev-portfolio-2026/compare/v0.15.3...v0.15.4) (2026-11-26)
+
+
+### Documentation
+
+* note where repo settings come from ([#217](https://github.com/rae004/rae-dev-portfolio-2026/issues/217)) ([291fdfa](https://github.com/rae004/rae-dev-portfolio-2026/commit/291fdfad7e03c26efccef36a8d33650c99959476))
+
+## [0.15.3](https://github.com/rae004/rae-dev-portfolio-2026/compare/v0.15.2...v0.15.3) (2026-11-26)
+
+
+### Continuous Integration
+
+* move repo settings to the central baseline ([#215](https://github.com/rae004/rae-dev-portfolio-2026/issues/215)) ([ea86777](https://github.com/rae004/rae-dev-portfolio-2026/commit/ea86777901babdb3afac6a29f063e1f7670e154f))
+
+## [0.15.2](https://github.com/rae004/rae-dev-portfolio-2026/compare/v0.15.1...v0.15.2) (2026-11-26)
+
+
+### Continuous Integration
+
+* manage repo settings as code ([#212](https://github.com/rae004/rae-dev-portfolio-2026/issues/212)) ([8818c01](https://github.com/rae004/rae-dev-portfolio-2026/commit/8818c01b300d41d9f777c505d674fc85643acb66))
+
 ## [0.15.1](https://github.com/rae004/rae-dev-portfolio-2026/compare/v0.15.0...v0.15.1) (2026-10-25)
 
 

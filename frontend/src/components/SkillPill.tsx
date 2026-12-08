@@ -55,7 +55,7 @@ const SkillPill = ({
   const finalTitle = infoUrl ? `${titleText} - Click to learn more` : titleText
 
   // Base badge classes
-  const badgeClasses = `badge ${badgeColorClass} ${sizeClass} ${className}`
+  const badgeClasses = `badge badge-grow ${badgeColorClass} ${sizeClass} ${className}`
 
   // If infoUrl is provided, render as a clickable link
   if (infoUrl) {

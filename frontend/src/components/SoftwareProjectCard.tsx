@@ -35,7 +35,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
   // Helper function to render project metadata
   const renderProjectMetadata = () => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/70'>
+    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
       {project.project_demo_link && isValidUrl(project.project_demo_link) && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -67,12 +67,12 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
   return (
     <div className={!isDetailed ? 'card-body' : `border-l-4 border-primary pl-6 pb-6`}>
-      <div className='flex flex-col space-y-3'>
+      <div className={`flex flex-col space-y-3 ${!isDetailed ? 'flex-1' : ''}`}>
         {/* Title, State Badge and Date */}
         <div className='flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2'>
           <div className='flex flex-col gap-2'>
-            <h2 className={`${isDetailed ? 'text-2xl font-semibold' : 'card-title'}`}>
-              {!isDetailed && (
+            {!isDetailed && (
+              <h2 className='card-title'>
                 <Link
                   to='/projects/$projectId'
                   params={{ projectId: project.id.toString() }}
@@ -80,8 +80,8 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
                 >
                   {decodeHtml(project.title.rendered)}
                 </Link>
-              )}
-            </h2>
+              </h2>
+            )}
             <div className='flex items-center gap-2'>
               {releaseDate && !isDetailed && (
                 <div className='badge badge-outline badge-sm'>{releaseDate}</div>
@@ -95,7 +95,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
         {/* Content/Excerpt - REQUIREMENT 4: Use Post Excerpt as card body */}
         <div
-          className={`text-sm text-base-content/70 ${!isDetailed ? 'mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
+          className={`text-sm text-base-content/80 ${!isDetailed ? 'flex-1 mb-4' : ''} ${isDetailed ? 'prose prose-lg max-w-none' : ''}`}
           dangerouslySetInnerHTML={{
             __html: isDetailed ? project.content.rendered : project.excerpt.rendered,
           }}
@@ -107,7 +107,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             <h3 className='font-semibold mb-2'>Technologies:</h3>
             <div className='flex flex-wrap gap-1'>
               {techSkills.map(skill => (
-                <span key={skill.id} className='badge badge-outline badge-sm'>
+                <span key={skill.id} className='badge badge-grow badge-outline badge-sm'>
                   {skill.skills_value || skill.title.rendered}
                 </span>
               ))}
@@ -118,7 +118,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
         {/* Technologies Section for Detailed View */}
         {showSkills && techSkills.length > 0 && isDetailed && (
           <div className='flex flex-wrap gap-2 items-center'>
-            <span className='text-sm text-base-content/60 font-medium'>Technologies:</span>
+            <span className='text-sm text-base-content/80 font-medium'>Technologies:</span>
             {techSkills.map(skill => (
               <SkillPill
                 key={skill.id}
@@ -128,30 +128,6 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
                 infoUrl={skill.skills_info_url}
               />
             ))}
-          </div>
-        )}
-
-        {/* External Links for Detailed View */}
-        {isDetailed && (
-          <div className='flex gap-3 mt-4'>
-            {project.project_demo_link && isValidUrl(project.project_demo_link) && (
-              <a
-                href={project.project_demo_link}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='btn btn-sm btn-primary'
-              >
-                <svg className='w-4 h-4 mr-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'
-                  />
-                </svg>
-                Live Demo
-              </a>
-            )}
           </div>
         )}
 

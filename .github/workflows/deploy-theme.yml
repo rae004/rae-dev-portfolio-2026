@@ -1,0 +1,293 @@
+name: Deploy Theme
+
+# Reusable workflow that installs the rae-portfolio WordPress theme on ONE
+# environment's instance through AWS Systems Manager Run Command. No SSH and
+# no long-lived keys: the job assumes the environment's OIDC deploy role,
+# uploads a tarball of the theme to S3, and asks SSM to run one fixed
+# document on the instance. That document pulls the tarball and runs
+# wordpress/scripts/deploy-theme.sh, which lints the PHP, swaps the theme in,
+# smoke tests the REST API and rolls back if the site stops answering.
+#
+# Environment-specific values come from the GitHub Environment named by
+# `environment`:
+#
+#   vars.THEME_ARTIFACTS_BUCKET   e.g. rae-portfolio-theme-artifacts-dev-233416806179
+#   vars.THEME_DEPLOY_DOCUMENT    e.g. rae-portfolio-deploy-theme-dev
+#   secrets.AWS_DEPLOY_ROLE_ARN   the same deploy role the frontend uses
+#
+# Both variables are stack outputs (ThemeArtifactsBucketName,
+# ThemeDeployDocumentName). An environment without them is skipped with a
+# notice rather than failed, so a stack can exist before its instance has
+# been registered with SSM (wordpress/scripts/register-ssm.sh).
+#
+# The instance is found by tag (Project=RaePortfolio, Environment=<env>);
+# the deploy role may only send this one document to instances carrying
+# those tags. See infrastructure/lib/rae-portfolio-stack.ts.
+#
+# What it does NOT do: plugins, WordPress core and database content stay
+# manual. Only the theme directory is replaced.
+#
+# Trigger modes:
+#   - workflow_call: from release.yml (tag → dev → prod) and from
+#     preview.yml (PR release candidate → dev).
+#   - workflow_dispatch: manual redeploy of any ref. Deploying an earlier
+#     tag is also how to roll back by hand.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "GitHub Environment to deploy to (dev | prod)"
+        required: true
+        type: string
+      ref:
+        description: "Git ref to deploy (tag, branch, or SHA)"
+        required: false
+        type: string
+        default: ""
+      version:
+        description: "Version recorded on the instance (e.g. v0.16.0). Defaults to the latest release tag."
+        required: false
+        type: string
+        default: ""
+      version_suffix:
+        description: "Appended to the version (e.g. -rc.142.a1b2c3d)"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "Deploy even if this exact theme build is already live"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      result:
+        description: "deployed | skipped (environment not configured)"
+        value: ${{ jobs.deploy-theme.outputs.result }}
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "GitHub Environment to deploy to"
+        required: true
+        type: choice
+        options: [dev, prod]
+        default: dev
+      ref:
+        description: "Git ref to deploy (defaults to current main)"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "Deploy even if this exact theme build is already live"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  THEME_PATH: wordpress/wp-content/themes/rae-portfolio
+
+jobs:
+  # The theme's Composer runtime packages (the AWS library). Installing runs
+  # package code, so it happens here, in a job with no Environment and no
+  # `id-token`; the deploy job below only copies the result into the tarball.
+  vendor:
+    name: Install theme packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: "8.2" # what the instances run
+          tools: composer:v2
+          coverage: none
+      - name: Install runtime packages from composer.lock
+        working-directory: ${{ env.THEME_PATH }}
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: theme-vendor-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.THEME_PATH }}/vendor
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy-theme:
+    name: Deploy theme to ${{ inputs.environment }}
+    needs: vendor
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # One theme deploy per environment at a time. Not cancel-in-progress: the
+    # command keeps running on the instance whether or not this job watches.
+    concurrency: deploy-theme-${{ inputs.environment }}
+    permissions:
+      id-token: write   # required for OIDC token exchange
+      contents: read
+    outputs:
+      result: ${{ steps.config.outputs.enabled == 'true' && 'deployed' || 'skipped' }}
+    steps:
+      - name: Check the environment is set up for theme deploys
+        id: config
+        env:
+          BUCKET: ${{ vars.THEME_ARTIFACTS_BUCKET }}
+          DOCUMENT: ${{ vars.THEME_DEPLOY_DOCUMENT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$BUCKET" ] || [ -z "$DOCUMENT" ]; then
+            echo "::notice::Theme deploy skipped: the '$ENVIRONMENT' environment has no THEME_ARTIFACTS_BUCKET / THEME_DEPLOY_DOCUMENT variables. See documentation/AWS_DEPLOYMENT_GUIDE.md -> WordPress Theme Deploys."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Supply chain hardening — all third-party Actions are pinned by SHA.
+      # See documentation/supply_chain_hardening.md.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          ref: ${{ inputs.ref }}
+
+      # Same rule as the frontend: the version lives in git tags. A release
+      # passes its tag; a preview or manual deploy falls back to the latest
+      # release tag, so an RC reads e.g. 0.16.0-rc.142.a1b2c3d.
+      - name: Resolve version
+        id: version
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          VERSION_SUFFIX: ${{ inputs.version_suffix }}
+        run: |
+          set -euo pipefail
+          version="$VERSION_INPUT"
+          if [ -z "$version" ]; then
+            version=$(git ls-remote --tags --refs origin 'v[0-9]*' | sed 's#.*refs/tags/##' | sort -V | tail -n 1)
+          fi
+          if [ -z "$version" ]; then
+            echo "No version given and no release tag found." >&2
+            exit 1
+          fi
+          version="${version#v}${VERSION_SUFFIX}"
+          # The version becomes part of an S3 key and a directory name on the
+          # instance; the SSM document rejects anything outside this set.
+          if ! printf '%s' "$version" | grep -Eq '^[A-Za-z0-9._+-]{1,80}$'; then
+            echo "Version '$version' has characters the deploy document does not accept." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download the theme's packages
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: theme-vendor-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: theme-vendor
+
+      # The tarball is exactly what is committed under the theme directory
+      # (`git archive`: no local files) plus vendor/ from the job above. The
+      # tree hash identifies the theme source, composer.lock included, so an
+      # unchanged theme is recognised on the instance and skipped whatever the
+      # version string says.
+      - name: Package the theme
+        id: package
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          build_id=$(git rev-parse "HEAD:$THEME_PATH")
+          mkdir theme-stage
+          git archive --format=tar "HEAD:$THEME_PATH" | tar -xf - -C theme-stage
+          cp -a theme-vendor theme-stage/vendor
+          test -s theme-stage/vendor/autoload.php
+          tar -C theme-stage -cf - . | gzip -n > theme.tar.gz
+          sha256=$(sha256sum theme.tar.gz | cut -d ' ' -f 1)
+          key="theme/${VERSION}-${build_id:0:12}.tar.gz"
+          {
+            echo "build_id=$build_id"
+            echo "sha256=$sha256"
+            echo "key=$key"
+          } >> "$GITHUB_OUTPUT"
+          echo "Packaged $VERSION (build ${build_id:0:12}, $(stat -c %s theme.tar.gz) bytes)"
+
+      - name: Configure AWS credentials via OIDC
+        if: steps.config.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Upload the tarball
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          BUCKET: ${{ vars.THEME_ARTIFACTS_BUCKET }}
+          KEY: ${{ steps.package.outputs.key }}
+        run: aws s3 cp theme.tar.gz "s3://$BUCKET/$KEY" --only-show-errors
+
+      - name: Run the deploy on the instance
+        id: deploy
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DOCUMENT: ${{ vars.THEME_DEPLOY_DOCUMENT }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          KEY: ${{ steps.package.outputs.key }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_ID: ${{ steps.package.outputs.build_id }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+
+          command_id=$(aws ssm send-command \
+            --document-name "$DOCUMENT" \
+            --targets "Key=tag:Project,Values=RaePortfolio" "Key=tag:Environment,Values=$ENVIRONMENT" \
+            --parameters "ArtifactKey=$KEY,Sha256=$SHA256,Version=$VERSION,BuildId=$BUILD_ID,Force=$FORCE" \
+            --comment "Theme $VERSION from ${GITHUB_REPOSITORY}@${GITHUB_SHA:0:7} (run $GITHUB_RUN_ID)" \
+            --query 'Command.CommandId' --output text)
+          echo "SSM command: $command_id"
+
+          # Wait for the instance to pick the command up and finish it.
+          status=""
+          instance_id=""
+          for _ in $(seq 1 100); do
+            sleep 3
+            read -r instance_id status < <(aws ssm list-command-invocations \
+              --command-id "$command_id" \
+              --query 'CommandInvocations[0].[InstanceId,Status]' --output text) || true
+            case "$status" in
+              Success|Failed|Cancelled|TimedOut|Undeliverable|Terminated) break ;;
+            esac
+          done
+
+          if [ -z "$instance_id" ] || [ "$instance_id" = "None" ]; then
+            echo "::error::No managed instance tagged Project=RaePortfolio, Environment=$ENVIRONMENT received the command. Is the instance registered with SSM? (wordpress/scripts/register-ssm.sh)"
+            exit 1
+          fi
+
+          # The deploy script's own log, as it ran on the instance.
+          output=$(aws ssm get-command-invocation \
+            --command-id "$command_id" --instance-id "$instance_id" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text || true)
+          echo "----- deploy-theme.sh on $instance_id -----"
+          echo "$output"
+          echo "-------------------------------------------"
+
+          {
+            echo "### Theme deploy to \`$ENVIRONMENT\`: $status"
+            echo
+            echo "Version \`$VERSION\`, build \`${BUILD_ID:0:12}\`, instance \`$instance_id\`."
+            echo
+            echo '```'
+            echo "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$status" != "Success" ]; then
+            echo "::error::Theme deploy ended with status '$status'. If the log above says 'rolled back', the instance is serving its previous theme."
+            exit 1
+          fi

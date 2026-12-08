@@ -1,6 +1,6 @@
 {
   "name": "infrastructure",
-  "version": "0.15.1",
+  "version": "0.0.0",
   "packageManager": "pnpm@11.3.0+sha512.2c403d6594527287672b1f7056343a1f7c3634036a67ffabfcc2b3d7595d843768f8787148d1b57cf7956c90606bbd192857c363af19e96d2d0ec9ec5741d215",
   "bin": {
     "infrastructure": "bin/infrastructure.js"
@@ -9,7 +9,7 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
-    "cdk": "cdk --profile rae_dev",
+    "cdk": "cdk",
     "cdk:synth": "pnpm cdk synth",
     "cdk:diff": "pnpm cdk diff",
     "cdk:deploy": "pnpm cdk deploy",
@@ -17,17 +17,17 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "22.20.4",
-    "aws-cdk": "2.1145.0",
-    "esbuild": "0.25.12",
+    "@types/node": "22.20.7",
+    "aws-cdk": "2.1149.0",
+    "esbuild": "0.28.2",
     "jest": "^30.5.2",
-    "ts-jest": "^29.4.12",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.3"
   },
   "dependencies": {
-    "aws-cdk-lib": "^2.273.0",
+    "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
-    "dotenv": "^18.0.7"
+    "dotenv": "^18.0.10"
   }
 }

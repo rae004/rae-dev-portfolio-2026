@@ -25,7 +25,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ## Technology Stack
 - **React**: 19.1.1 + TypeScript + Vite 7.1.7
 - **Routing**: TanStack Router 1.132.41 with route generation
-- **Styling**: Tailwind CSS 3.4.18 + DaisyUI 4.12.10 (CRITICAL: v4.x only, v5.x broken)
+- **Styling**: Tailwind CSS 3.4.18 + DaisyUI 4.12.24 (CRITICAL: v4.x only, v5.x broken)
 - **State**: TanStack Query 5.90.2 + React Query Devtools
 - **WordPress**: 6.8.3 + MySQL 8.0 + WP-CLI 2.8.1
 - **Infrastructure**: AWS CDK v2 + CloudFront + ACM + Route 53 + LightSail
@@ -82,21 +82,25 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ├── docker-compose.yml    # Local WordPress stack ✅
 ├── Dockerfile.wordpress  # Custom WordPress container ✅
 └── documentation/        # Project documentation ✅
-    ├── social_links_config_plan.md     # Social links implementation ✅
-    └── google_recaptcha_v3_plan.md     # reCAPTCHA v3 implementation ✅
+    ├── frontend.md, wordpress.md, infrastructure.md   # What is built, one file per part
+    ├── caching.md                                     # Every cache layer, its lifetime, what clears it
+    ├── release_flow.md, AWS_DEPLOYMENT_GUIDE.md       # How it ships; procedures
+    └── archive/                                       # Plans for features that shipped (history only)
 ```
 
 ## WordPress Custom Post Types & REST API
 - **Resume Items**: `/wp/v2/resume` (with employment dates)
 - **Software Projects**: `/wp/v2/software-projects`
 - **Media Projects**: `/wp/v2/media-projects`
+- **📷 Photo Collections**: `/wp/v2/photo-collections` (lean: title, cover, photo_count; `?slug=`) and `/wp/v2/photo-collections/<id>/photos` (paginated, totals in the body)
 - **Skills**: `/wp/v2/skills` (with categories and grouping)
 - **Blog Posts**: `/wp/v2/posts`
 - **🔗 Social Links**: `/wp/v2/social-links` (configurable social media links) ✅
 - **🛡️ reCAPTCHA**: `/wp/v2/recaptcha/status`, `/wp/v2/recaptcha/verify` ✅
+- **Anonymous allow-list**: an anonymous request sees only the routes above (`RAE_Public_Surface::PUBLIC_ROUTES` in `includes/theme/class-rae-public-surface.php`); everything else in the REST API, WordPress's own media endpoint included, answers 404 unless signed in. **A new public endpoint must be added to that list**; `php wordpress/scripts/test-public-surface.php` fails if a theme endpoint is missing from it.
 
 ## Critical Technical Decisions
-1. **DaisyUI v4.12.10**: MUST stay on v4.x - v5.x breaks themes
+1. **DaisyUI v4.12.24**: MUST stay on v4.x - v5.x breaks themes
 2. **WordPress API**: Query parameter format `/?rest_route=` (no pretty permalinks)
 3. **Environment Management**: Vite define-based system (no .env files)
 4. **Classic Editor**: Disabled Block Editor to prevent 404 errors on custom post types
@@ -129,7 +133,7 @@ pnpm build:prod       # AWS production (api.rae-dev.com)
 
 ### Critical Dependencies
 ```json
-"daisyui": "4.12.10",                    // MUST stay v4.x
+"daisyui": "4.12.24",                    // MUST stay v4.x
 "tailwindcss": "^3.4.18",
 "@tanstack/react-query": "^5.90.2",
 "@tanstack/react-router": "^1.132.41"
@@ -147,6 +151,9 @@ cd frontend
 pnpm install && pnpm dev
 ```
 
+### Accessibility scan
+- `cd frontend && pnpm test:a11y` runs axe-core on every page type and theme against recorded API fixtures (no live API, no external requests); CI job `Accessibility scan (axe)` fails on any violation. No local Chrome: use the Docker variant in `frontend/README.md` → "Accessibility scan". Re-record fixtures with `pnpm test:a11y:record`.
+
 ### Access Points
 - **React App**: http://localhost:5173
 - **WordPress Admin**: http://localhost:8080/wp-admin (admin/admin123456)
@@ -159,12 +166,58 @@ pnpm install && pnpm dev
 ```bash
 # Build for development environment
 cd frontend && pnpm build:dev
-cd ../infrastructure && npm run cdk deploy RaePortfolioDev -- --profile rae_dev
+aws sso login                                   # default profile; no --profile flag
+cd ../infrastructure && pnpm install && pnpm cdk deploy RaePortfolioDev
 
 # Verify deployment
 curl -I https://api-dev.rae-dev.com/wp-admin/
 curl -I https://dev.rae-dev.com
 ```
+
+### Frontend Deploys (build/deploy split)
+- `.github/workflows/deploy-frontend.yml` has two jobs: `build` (installs and builds; no Environment, no AWS credentials) and `deploy` (Environment + OIDC role; no checkout, no install; verifies a SHA-256 tree digest of the downloaded `dist/`, then syncs). The build script comes from the environment name (dev -> `build:dev`, prod -> `build:prod`); the `BUILD_TARGET` variable is no longer read. Prod builds before approval and only the deploy job waits.
+
+### WordPress Theme Deploys
+- **Automated through SSM Run Command** (`.github/workflows/deploy-theme.yml`): a PR touching the theme deploys to dev; a release deploys to dev then prod. No SSH from CI.
+- The instance runs `wordpress/scripts/deploy-theme.sh` (lint → symlink swap → Apache reload → REST smoke test → rollback on failure). The script is embedded in the SSM document by CDK, so **changing it needs a `cdk deploy`**.
+- Live theme is a symlink: `wp-content/themes/rae-portfolio` → `wp-content/theme-releases/rae-portfolio/<build>`. Never `rsync --delete` into it.
+- Dev (2026-11-29) and prod (2026-11-30) are both set up. A new instance needs `wordpress/scripts/register-ssm.sh <env>`, the two `THEME_*` variables on its GitHub Environment, and for prod the repo variable `THEME_DEPLOY_PROD=true`.
+- Instances use Apache `php_module` (no php-fpm); `aws ssm` calls need `--region us-east-1`.
+- Full procedure and break-glass manual deploy: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "WordPress Theme Deploys".
+
+### Instance firewall and origin lock
+- **SSH (22)** is open only to the addresses in `SSH_ALLOWED_CIDRS` in `infrastructure/.env`. If it is unset, the next `cdk deploy` **closes SSH**. A changed IP is fixed by updating the variable and deploying; no SSH needed.
+- **HTTP (80)** is open at the firewall, but Apache refuses requests without the `X-Origin-Verify` secret CloudFront adds (SSM parameter `/rae-portfolio/<env>/origin-verify-secret`). Exempt: requests from the instance itself and `/health-check.php`.
+- **443** is closed on purpose.
+- The Apache rule is installed by `wordpress/scripts/configure-instance-remote.sh`, not by user-data. Order for a rollout or a secret rotation: `origin-secret.sh` → `cdk deploy` → apply the configuration.
+- **Applied from CI through SSM** (`.github/workflows/configure-instance.yml`, run on every release: dev, then prod after approval; or by hand). CDK embeds the script in the document `rae-portfolio-configure-instance-<env>`, so **a script change needs `cdk deploy` before the job can apply it** (until then it fails with an out-of-date message). The instance reads the origin-verify secret itself; it records `/var/lib/rae-portfolio/instance-config` (sha256, commit, time). Per environment: GitHub Environment variable `INSTANCE_CONFIG_DOCUMENT`. `configure-instance.sh` is now the SSH break-glass wrapper (also does the checks from outside). Details: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Server settings through SSM".
+- The same script (`configure-instance-remote.sh`) also hardens Apache (`zz-rae-hardening.conf`): no directory listings, `xmlrpc.php` / `readme.html` / `license.txt` refused, no version in the `Server` header. A new instance needs the script run once.
+- Full procedure: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Instance firewall and origin lock".
+
+### App routes and the 404 status (frontend distribution)
+- A CloudFront Function rewrites known page URLs to `/index.html` (200); the 403/404 error responses return the app shell with status **404**. The page list is `APP_ROUTE_PATTERNS` in `infrastructure/lib/app-routes.ts`. **Adding a page means adding it there and running `cdk deploy`**; `infrastructure/test/app-routes.test.ts` fails when the list and `frontend/src/routes` disagree. See `documentation/AWS_DEPLOYMENT_GUIDE.md` → "App routes and the 404 status".
+
+### REST API through CloudFront (compression and a 3-minute cache)
+- The frontend calls WordPress at `/?rest_route=...`. On the WordPress distribution that is the behaviour for path `/`; wp-admin, `/wp-json/` and `/wp-content/` use other behaviours.
+- **Compressed and cached for 3 minutes**: cache policy `rae-portfolio-wp-api-<env>` has TTLs of 0/180/180 s with gzip and Brotli on. Only GET/HEAD are cached; a 404 is kept 10 s. CloudFront only compresses a response that has `Content-Length`, which the theme sends (`RAE_REST_Content_Length`).
+- **Anonymous only**: no cookies reach WordPress on this path and `Authorization` is removed on GET/HEAD. Never attach an origin request policy that forwards them; the CDK tests fail if one is added.
+- **CORS for this path is set by CloudFront** (`rae-portfolio-api-cors-policy-<env>`, overrides WordPress). A browser origin that is not in the list gets no CORS header, so a local preview must run on `localhost:5173`.
+- **Purge on save**: saving published content makes the theme (`RAE_Cache_Purge`, AWS PHP SDK via Composer) invalidate `/*` on the WordPress distribution, so an edit shows in about 20 seconds. Needs the purge-only IAM user's key as three `RAE_CACHE_PURGE_*` constants in `wp-config.php` on each instance; setup in `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Purge on save".
+- **Without it, edits take up to 3 minutes to show** for a new visitor (about 8 at worst for a browser that already has the data). To show one at once, invalidate `/*` on the WordPress distribution; see `documentation/AWS_DEPLOYMENT_GUIDE.md` → "REST API behaviour". Design and results: `documentation/archive/api_caching_plan.md`.
+
+### Infrastructure diff on pull requests
+- `.github/workflows/infra-diff.yml` writes a `cdk diff` of both stacks to the job summary for PRs touching `infrastructure/**` (and the two embedded scripts). Read-only role `rae-portfolio-github-infra-diff` (dev stack output `GithubInfraDiffRoleArn`) may only `cloudformation:GetTemplate`; never add `DescribeStacks` (it resolves the origin-verify secret). The job that runs PR code has no AWS credentials.
+- Needs one-time GitHub setup (Environment `infra-diff` with variable `AWS_DIFF_ROLE_ARN`, repository variables for the CDK config, repository secret `SSH_ALLOWED_CIDRS`); until then it only prints a notice. Parsing and scrubbing live in `infrastructure/scripts/infra-diff-report.mjs` (tests run in the CDK tests job). Details: `documentation/AWS_DEPLOYMENT_GUIDE.md` -> "Infrastructure diff on pull requests".
+
+### Release flow
+- The whole flow from pull request to prod (what runs, in what order, where approvals are needed) is on one page: `documentation/release_flow.md`.
+
+### Infrastructure deploys from main
+- **Part of the release** (`release.yml`): `infra-plan` checks whether each stack differs from what is deployed; a stack that differs gets `cdk deploy` first in its environment (dev automatic, prod after the `infra-prod` reviewer, then the usual `prod` approval for the rest). `infra-deploy.yml` is the manual run of the same thing.
+- **A PR that changes the deployed infrastructure needs a `fix:` / `feat:` / `perf:` title**, or nothing deploys it; the PR's `cdk diff` job fails otherwise.
+- A change set that removes or replaces (or may replace) a resource is **never executed in CI**; the job fails and the deploy is run by hand. Details and the by-hand commands: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Infrastructure deploys from main".
+- Roles `rae-portfolio-github-infra-deploy-{dev,prod}` (dev stack) trust only the Environments `infra-dev` / `infra-prod`, which must stay limited to the `main` branch. Never add a `pull_request` trigger to these workflows.
+- Synthesize into the default `cdk.out`: another output folder changes every Lambda asset hash.
 
 ### WordPress Management
 ```bash
@@ -230,6 +283,20 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **Theme Mapping**: Maps 13 DaisyUI dark themes to Google's dark theme, others to light
 - **Performance**: Seamless theme switching without page reloads or visual glitches
 - **Robust Error Handling**: Graceful fallbacks and comprehensive logging for debugging
+
+### 📷 Photos (live since 2026-11-30)
+- **What**: `/photos` (theme cover tiles) and `/photos/$collectionSlug` (justified wall, load-more on scroll, lightbox). Original plan (archived): `documentation/archive/photos_page_plan.md`.
+- **Flag**: `FEATURES.photos` in `frontend/src/config/features.ts` is `true` everywhere. Setting it to `false` hides the nav and home-page links and redirects `/photos` home.
+- **WordPress**: `photo-collection` post type (title, featured image = cover, `menu_order` = theme order; `show_in_rest` false like the others). Photos picked with `RAE_Media_Gallery_Meta_Box`, which is registered twice (media projects use `_media_project_gallery`, collections use `_photo_collection_photos`) and submits the ordered IDs as ONE comma-separated field to stay under PHP `max_input_vars`.
+- **API**: `class-rae-photo-collections-api.php`. The collection response never includes the photo list; photos come a page at a time.
+- **Upload privacy**: `RAE_Upload_Privacy` + `RAE_Image_Metadata_Stripper` strip EXIF/XMP/IPTC (GPS included) from every uploaded JPEG/WebP/PNG by rewriting the container, not re-encoding (instances have GD only, no Imagick). Orientation and ICC profile are kept. HEIC/HEIF/TIFF uploads are refused, and so is any JPEG/WebP/PNG whose metadata cannot be removed (fails closed: file deleted, upload reports an error).
+- **Frontend**: `components/photos/` (`PhotoWall`, `PhotoImage`, `Reveal`, `CollectionTile`), `utils/photoUtils.ts` (`layoutJustifiedRows` is pure and unit tested), shared `components/Lightbox.tsx`. All motion is behind Tailwind `motion-safe:`.
+- **Real photos in bulk**: `wordpress/scripts/import-photos.sh [local|dev|prod] <folder> [dry-run]` creates or updates collections from a folder holding `collections.json` plus the image files it names (format in `import-photo-collections.php`). Re-runs upload nothing twice; prod asks for confirmation.
+- **Image sizes**: photos are offered at 300 px (WordPress `medium`), 480 px (`rae-photo-wall`, registered by the theme) and the larger WordPress sizes. Only sizes that exist as their own file are listed. `wordpress/scripts/regenerate-photo-sizes.sh [local|dev|prod] [dry-run]` creates missing sizes for photos already uploaded (adds files only, safe to re-run); run it after changing the registered sizes.
+- **Fast first load**: `index.html` starts the page's first API call itself on `/photos` and `/photos/<slug>` (`frontend/src/config/earlyApi.ts`); a collection page gets the collection and its first 40 photos in one request (`?slug=<slug>&include_photos=40`). The service must build the same URL as `buildEarlyCollectionUrl`; a test checks it.
+- **Sample data**: `wordpress/scripts/seed.sh [local|dev] photos` (generated placeholder images; `... photos reset` removes them; refused for prod).
+- **Tests**: `php wordpress/scripts/test-strip-image-metadata.php` and `test-upload-privacy.php` (standalone, in CI); frontend tests mock `useElementWidth` because jsdom does no layout, and use `src/test/intersectionObserverMock.ts`.
+- **Gotchas**: local Docker WordPress offloads uploads to the DEV media bucket; port 5173 may be taken by another local app, so check before assuming the dev server is this project.
 
 ### Environment Management ✅ Complete
 - **Three Environments**: Local (localhost:8080), Development (api-dev.rae-dev.com), Production (api.rae-dev.com)

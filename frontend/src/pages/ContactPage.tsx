@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form'
 import SocialLinks from '../components/SocialLinks'
 import { useReCaptchaForm } from '../hooks/useReCaptchaForm'
 import { config } from '../config/environment'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 interface ContactFormData {
   name: string
@@ -11,13 +12,23 @@ interface ContactFormData {
   message: string
 }
 
+const FIELD_ORDER = ['name', 'email', 'subject', 'message'] as const
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const errorProps = (field: any) =>
+  field.state.meta.isTouched && field.state.meta.errors.length
+    ? { 'aria-invalid': true, 'aria-describedby': `${field.name}-error` }
+    : {}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function FieldInfo({ field }: { field: any }) {
   return (
     <>
       {field.state.meta.isTouched && field.state.meta.errors.length ? (
         <div className='label'>
-          <span className='label-text-alt text-error'>{field.state.meta.errors[0]}</span>
+          <span id={`${field.name}-error`} role='alert' className='label-text-alt form-error-text'>
+            {field.state.meta.errors[0]}
+          </span>
         </div>
       ) : null}
     </>
@@ -44,6 +55,11 @@ const ContactPage: React.FC = () => {
       subject: '',
       message: '',
     } as ContactFormData,
+    // Validation failed: move focus to the first invalid field.
+    onSubmitInvalid: ({ formApi }) => {
+      const firstInvalid = FIELD_ORDER.find(name => formApi.getFieldMeta(name)?.errors.length)
+      if (firstInvalid) document.getElementById(firstInvalid)?.focus()
+    },
     onSubmit: async ({ value }) => {
       setSubmitStatus('idle')
 
@@ -88,6 +104,8 @@ const ContactPage: React.FC = () => {
       }
     },
   })
+
+  useDocumentTitle('Contact')
 
   return (
     <div className='container mx-auto px-4 py-8'>
@@ -163,6 +181,9 @@ const ContactPage: React.FC = () => {
                 onSubmit={e => {
                   e.preventDefault()
                   e.stopPropagation()
+                  // The submit button stays enabled while a message is being
+                  // sent (so it keeps its colours), so block a second submit here.
+                  if (form.state.isSubmitting) return
                   form.handleSubmit()
                 }}
                 className='space-y-4'
@@ -176,11 +197,13 @@ const ContactPage: React.FC = () => {
                   }}
                   children={field => (
                     <div className='form-control'>
-                      <label className='label'>
+                      <label className='label' htmlFor='name'>
                         <span className='label-text'>Name *</span>
                       </label>
                       <input
                         id={field.name}
+                        aria-required='true'
+                        {...errorProps(field)}
                         name={field.name}
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -212,11 +235,13 @@ const ContactPage: React.FC = () => {
                   }}
                   children={field => (
                     <div className='form-control'>
-                      <label className='label'>
+                      <label className='label' htmlFor='email'>
                         <span className='label-text'>Email *</span>
                       </label>
                       <input
                         id={field.name}
+                        aria-required='true'
+                        {...errorProps(field)}
                         name={field.name}
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -245,11 +270,13 @@ const ContactPage: React.FC = () => {
                   }}
                   children={field => (
                     <div className='form-control'>
-                      <label className='label'>
+                      <label className='label' htmlFor='subject'>
                         <span className='label-text'>Subject *</span>
                       </label>
                       <input
                         id={field.name}
+                        aria-required='true'
+                        {...errorProps(field)}
                         name={field.name}
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -278,11 +305,13 @@ const ContactPage: React.FC = () => {
                   }}
                   children={field => (
                     <div className='form-control'>
-                      <label className='label'>
+                      <label className='label' htmlFor='message'>
                         <span className='label-text'>Message *</span>
                       </label>
                       <textarea
                         id={field.name}
+                        aria-required='true'
+                        {...errorProps(field)}
                         name={field.name}
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -305,9 +334,14 @@ const ContactPage: React.FC = () => {
                     children={([canSubmit, isSubmitting]) => (
                       <button
                         type='submit'
-                        disabled={!canSubmit}
-                        className={`btn btn-primary ${isSubmitting ? 'loading' : ''}`}
+                        disabled={!canSubmit && !isSubmitting}
+                        aria-disabled={isSubmitting}
+                        aria-busy={isSubmitting}
+                        className={`btn btn-primary ${isSubmitting ? 'pointer-events-none' : ''}`}
                       >
+                        {isSubmitting && (
+                          <span className='loading loading-spinner' aria-hidden='true'></span>
+                        )}
                         {isSubmitting ? 'Sending...' : 'Send Message'}
                       </button>
                     )}

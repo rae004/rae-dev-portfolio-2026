@@ -1,0 +1,244 @@
+[
+  {
+    "id": 121,
+    "date": "2026-09-27 23:44:09",
+    "slug": "wordpress",
+    "type": "skill",
+    "title": {
+      "rendered": "WordPress"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "CMS & E-commerce",
+    "skills_value": "WordPress",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 119,
+    "date": "2026-09-27 23:44:09",
+    "slug": "digital-editing",
+    "type": "skill",
+    "title": {
+      "rendered": "Digital Editing"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Audio",
+    "skills_value": "Digital Editing",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 118,
+    "date": "2026-09-27 23:44:09",
+    "slug": "recording",
+    "type": "skill",
+    "title": {
+      "rendered": "Recording"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Audio",
+    "skills_value": "Recording",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 116,
+    "date": "2026-09-27 23:44:09",
+    "slug": "audio-engineering",
+    "type": "skill",
+    "title": {
+      "rendered": "Audio Engineering"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Audio",
+    "skills_value": "Audio Engineering",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 115,
+    "date": "2026-09-27 23:44:09",
+    "slug": "pro-tools",
+    "type": "skill",
+    "title": {
+      "rendered": "Pro Tools"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Audio",
+    "skills_value": "Pro Tools",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 114,
+    "date": "2026-09-27 23:44:09",
+    "slug": "linux-macos",
+    "type": "skill",
+    "title": {
+      "rendered": "Linux &#038; macOS"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Tools/Practices",
+    "skills_value": "Linux & macOS",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 31,
+    "date": "2026-09-27 23:44:08",
+    "slug": "docker",
+    "type": "skill",
+    "title": {
+      "rendered": "Docker"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Back-end",
+    "skills_value": "Docker",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 29,
+    "date": "2026-09-27 23:44:08",
+    "slug": "bash",
+    "type": "skill",
+    "title": {
+      "rendered": "Bash"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Back-end",
+    "skills_value": "Bash",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 27,
+    "date": "2026-09-27 23:44:08",
+    "slug": "php",
+    "type": "skill",
+    "title": {
+      "rendered": "PHP"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "Back-end",
+    "skills_value": "PHP",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 123,
+    "date": "2026-09-27 23:44:09",
+    "slug": "shopify",
+    "type": "skill",
+    "title": {
+      "rendered": "Shopify"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "CMS & E-commerce",
+    "skills_value": "Shopify",
+    "skills_weight": 0,
+    "skills_info_url": null
+  },
+  {
+    "id": 122,
+    "date": "2026-09-27 23:44:09",
+    "slug": "magento",
+    "type": "skill",
+    "title": {
+      "rendered": "Magento"
+    },
+    "content": {
+      "rendered": "",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "skills_type": "CMS & E-commerce",
+    "skills_value": "Magento",
+    "skills_weight": 0,
+    "skills_info_url": null
+  }
+]

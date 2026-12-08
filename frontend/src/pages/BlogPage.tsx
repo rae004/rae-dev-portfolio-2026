@@ -2,6 +2,8 @@ import React from 'react'
 import { useBlogPosts } from '../hooks/useWordPress'
 import type { WordPressPost } from '../types/wordpress'
 import { decodeHtml } from '../utils/decodeHtml'
+import { stripHtml } from '../utils/stripHtml'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const BlogPage: React.FC = () => {
   const {
@@ -44,7 +46,7 @@ const BlogPage: React.FC = () => {
 
   // Transform WordPress data to match component expectations
   const transformWpBlogPost = (wp: WordPressPost) => {
-    const content = wp.content.rendered.replace(/<[^>]*>/g, '') // Strip HTML
+    const content = stripHtml(wp.content.rendered)
     const wordCount = content.split(/\s+/).length
     const readTime = Math.max(1, Math.ceil(wordCount / 200)) // ~200 words per minute
 
@@ -54,7 +56,7 @@ const BlogPage: React.FC = () => {
     return {
       title: decodeHtml(wp.title.rendered),
       excerpt: wp.excerpt.rendered
-        ? wp.excerpt.rendered.replace(/<[^>]*>/g, '').trim()
+        ? stripHtml(wp.excerpt.rendered).trim()
         : content.substring(0, 200) + '...',
       date: new Date(wp.date).toLocaleDateString('en-US', {
         year: 'numeric',
@@ -73,6 +75,8 @@ const BlogPage: React.FC = () => {
 
   // Use WordPress data if available, otherwise fallback
   const blogPosts = error || !wpBlogPosts ? fallbackPosts : wpBlogPosts.map(transformWpBlogPost)
+
+  useDocumentTitle('Blog')
 
   return (
     <div className='container mx-auto px-4 py-8'>
@@ -125,7 +129,7 @@ const BlogPage: React.FC = () => {
                 <div className='flex justify-between items-start mb-4'>
                   <div className='flex-1'>
                     <h2 className='card-title text-2xl mb-2'>{post.title}</h2>
-                    <p className='text-base-content/70 mb-4'>{post.excerpt}</p>
+                    <p className='text-base-content/80 mb-4'>{post.excerpt}</p>
                   </div>
                 </div>
 
@@ -138,7 +142,7 @@ const BlogPage: React.FC = () => {
                 </div>
 
                 <div className='flex justify-between items-center'>
-                  <div className='text-sm text-base-content/60'>
+                  <div className='text-sm text-base-content/80'>
                     <span>{post.date}</span> • <span>{post.readTime}</span>
                   </div>
                   <button className='btn btn-primary btn-sm'>Read More</button>

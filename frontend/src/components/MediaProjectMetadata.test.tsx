@@ -1,0 +1,212 @@
+import { describe, it, expect } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import MediaProjectMetadata from './MediaProjectMetadata'
+import { makeMediaProject } from '../test/fixtures'
+
+const fullMusic = makeMediaProject({
+  project_type: 'Music',
+  music_artist_name: 'The Testers',
+  music_genre: 'Indie Rock',
+  music_record_label: 'Fixture Records',
+  music_release_date: '2021-07-04T12:00:00',
+  music_duration: '42:10',
+  music_studio: 'Studio A',
+  music_producer: 'Pat Producer',
+  music_artist_website: 'https://thetesters.example.com',
+  music_album_names: ['First Light', 'Second Wind'],
+  music_songs_list: ['Opening Track', 'Closing Track'],
+  music_collaborators: ['Sam Strings'],
+  music_online_links: [
+    { platform: 'Spotify', url: 'https://open.spotify.com/album/1', type: 'audio' },
+  ],
+})
+
+const fullAudioPost = makeMediaProject({
+  project_type: 'Audio_Post_Production',
+  audio_project_name: 'The Long Mix',
+  audio_director: 'Dana Director',
+  audio_genre: 'Documentary',
+  audio_project_type: 'Feature Film',
+  audio_release_date: '2019-11-20T12:00:00',
+  audio_duration: '1h 32m',
+  audio_language: 'English',
+  audio_awards: 'Best Sound 2020',
+  audio_writers: ['Will Writer'],
+  audio_producers: ['Polly Producer'],
+  audio_actors: ['Alex Actor'],
+  audio_studios: ['Foley House'],
+  audio_engineer: 'Erin Engineer',
+  audio_sound_designer: 'Sasha Designer',
+  audio_distribution: 'Streaming',
+})
+
+describe('MediaProjectMetadata', () => {
+  it('explains when a project has no type instead of rendering empty details', () => {
+    render(<MediaProjectMetadata project={makeMediaProject({ project_type: null })} />)
+
+    expect(screen.getByText('Project Information')).toBeInTheDocument()
+    expect(screen.getByText(/no project type specified/i)).toBeInTheDocument()
+    expect(screen.queryByText('Project Details')).not.toBeInTheDocument()
+  })
+
+  describe('music projects', () => {
+    it('shows every populated music field', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      expect(screen.getByText('Music')).toHaveClass('badge-primary')
+      expect(screen.getByText('The Testers')).toBeInTheDocument()
+      expect(screen.getByText('Indie Rock')).toBeInTheDocument()
+      expect(screen.getByText('Fixture Records')).toBeInTheDocument()
+      expect(screen.getByText('July 4, 2021')).toBeInTheDocument()
+      expect(screen.getByText('42:10')).toBeInTheDocument()
+      expect(screen.getByText('Studio A')).toBeInTheDocument()
+      expect(screen.getByText('Pat Producer')).toBeInTheDocument()
+    })
+
+    it('links to the artist website in a new tab', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      const link = screen.getByRole('link', { name: 'Visit Artist Site' })
+      expect(link).toHaveAttribute('href', 'https://thetesters.example.com')
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    })
+
+    it('lists albums, songs and collaborators', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Albums' })).toBeInTheDocument()
+      expect(screen.getByText('First Light')).toBeInTheDocument()
+      expect(screen.getByText('Second Wind')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Songs' })).toBeInTheDocument()
+      expect(screen.getByText('Opening Track')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Collaborators' })).toBeInTheDocument()
+      expect(screen.getByText('Sam Strings')).toBeInTheDocument()
+    })
+
+    it('renders streaming links when the project has them', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+
+      expect(
+        screen.getAllByRole('link').some(link => link.getAttribute('href')?.includes('spotify'))
+      ).toBe(true)
+    })
+
+    it('leaves out labels and sections for fields WordPress left empty', () => {
+      render(
+        <MediaProjectMetadata
+          project={makeMediaProject({
+            project_type: 'Music',
+            music_artist_name: 'Solo Act',
+            music_album_names: [],
+            music_songs_list: null,
+            music_online_links: [],
+          })}
+        />
+      )
+
+      expect(screen.getByText('Solo Act')).toBeInTheDocument()
+      expect(screen.queryByText('Genre:')).not.toBeInTheDocument()
+      expect(screen.queryByText('Label:')).not.toBeInTheDocument()
+      expect(screen.queryByText('Release Date:')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Albums' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Songs' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Collaborators' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    it('does not render audio post fields for a music project', () => {
+      render(
+        <MediaProjectMetadata project={{ ...fullMusic, audio_director: 'Should Not Appear' }} />
+      )
+
+      expect(screen.queryByText('Should Not Appear')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('audio post production projects', () => {
+    it('shows every populated audio post field', () => {
+      render(<MediaProjectMetadata project={fullAudioPost} />)
+
+      expect(screen.getByText('Audio Post Production')).toHaveClass('badge-secondary')
+      expect(screen.getByText('The Long Mix')).toBeInTheDocument()
+      expect(screen.getByText('Dana Director')).toBeInTheDocument()
+      expect(screen.getByText('Documentary')).toBeInTheDocument()
+      expect(screen.getByText('Feature Film')).toBeInTheDocument()
+      expect(screen.getByText('November 20, 2019')).toBeInTheDocument()
+      expect(screen.getByText('1h 32m')).toBeInTheDocument()
+      expect(screen.getByText('English')).toBeInTheDocument()
+      expect(screen.getByText('Best Sound 2020')).toBeInTheDocument()
+      expect(screen.getByText('Erin Engineer')).toBeInTheDocument()
+      expect(screen.getByText('Sasha Designer')).toBeInTheDocument()
+      expect(screen.getByText('Streaming')).toBeInTheDocument()
+    })
+
+    it('lists the team under writers, producers, cast and studios', () => {
+      render(<MediaProjectMetadata project={fullAudioPost} />)
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Writers' })).toBeInTheDocument()
+      expect(screen.getByText('Will Writer')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByText('Polly Producer')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Cast' })).toBeInTheDocument()
+      expect(screen.getByText('Alex Actor')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Studios' })).toBeInTheDocument()
+      expect(screen.getByText('Foley House')).toBeInTheDocument()
+    })
+
+    it('leaves out sections for fields WordPress left empty', () => {
+      render(
+        <MediaProjectMetadata
+          project={makeMediaProject({
+            project_type: 'Audio_Post_Production',
+            audio_director: 'Only Director',
+            audio_writers: [],
+            audio_studios: null,
+          })}
+        />
+      )
+
+      expect(screen.getByText('Only Director')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Writers' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Studios' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Audio Engineer:')).not.toBeInTheDocument()
+      expect(screen.queryByText('Distribution:')).not.toBeInTheDocument()
+    })
+
+    it('never renders streaming links, even if the data carries them', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullAudioPost, music_online_links: fullMusic.music_online_links }}
+        />
+      )
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('pill styling', () => {
+    // Free-text values can wrap on a phone, so the pill must grow with them.
+    // Outline pills take their text colour from the theme's brand colour, which
+    // fails contrast on several themes; filled pills pair it with *-content.
+    const expectReadablePill = (text: string) => {
+      const pill = screen.getByText(text)
+      expect(pill).toHaveClass('badge', 'badge-grow')
+      expect(pill).not.toHaveClass('badge-outline')
+    }
+
+    it('lets every music pill grow and keeps them filled', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
+      for (const text of ['First Light', 'Opening Track', 'Sam Strings']) expectReadablePill(text)
+      expect(screen.getByText('Sam Strings')).toHaveClass('badge-neutral')
+    })
+
+    it('lets every audio post pill grow and keeps them filled', () => {
+      render(<MediaProjectMetadata project={fullAudioPost} />)
+      for (const text of ['Will Writer', 'Polly Producer', 'Alex Actor', 'Foley House']) {
+        expectReadablePill(text)
+      }
+      expect(screen.getByText('Foley House')).toHaveClass('badge-neutral')
+    })
+  })
+})

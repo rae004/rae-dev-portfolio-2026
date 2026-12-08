@@ -1,0 +1,168 @@
+[
+  {
+    "id": 133,
+    "date": "2026-09-27 23:44:09",
+    "slug": "full-sail-university-recording-arts-technology",
+    "type": "resume",
+    "title": {
+      "rendered": "Full Sail University — A.S. Recording Arts Technology"
+    },
+    "content": {
+      "rendered": "<ul>\n<li>Associate of Science: Recording Arts Technology, completed December 2002.</li>\n<li>Winter Park, FL.</li>\n</ul>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Associate of Science: Recording Arts Technology, completed December 2002. Winter Park, FL.",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "employment_dates": {
+      "start_date": null,
+      "end_date": "December 2002",
+      "currently_employed": false,
+      "start_date_raw": "2001-01-01",
+      "end_date_raw": "2002-12-31",
+      "formatted_range": null
+    },
+    "related_skills": [
+      {
+        "id": 116,
+        "date": "2026-09-27 23:44:09",
+        "slug": "audio-engineering",
+        "type": "skill",
+        "title": {
+          "rendered": "Audio Engineering"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Audio Engineering",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 118,
+        "date": "2026-09-27 23:44:09",
+        "slug": "recording",
+        "type": "skill",
+        "title": {
+          "rendered": "Recording"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Recording",
+        "skills_weight": 0,
+        "skills_info_url": null
+      }
+    ]
+  },
+  {
+    "id": 132,
+    "date": "2026-09-27 23:44:09",
+    "slug": "reflection-sound-studios-studio-manager",
+    "type": "resume",
+    "title": {
+      "rendered": "Reflection Sound Studios — Studio Manager"
+    },
+    "content": {
+      "rendered": "<ul>\n<li>Welcomed customers and asked open-ended questions to understand individual needs.</li>\n<li>Trained new employees and sustained high staff morale through ongoing coaching and team-building activities.</li>\n<li>Guided studio equipment repairs and services to maintain high-quality work.</li>\n<li>Assigned tasks to staff, establishing priorities and goals.</li>\n</ul>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Welcomed customers and asked open-ended questions to understand individual needs. Trained new employees and sustained high staff morale through ongoing coaching and team-building activities. Guided studio equipment repairs and services to maintain high-quality work. Assigned tasks to staff, establishing priorities and goals.",
+      "protected": false
+    },
+    "featured_image_url": null,
+    "employment_dates": {
+      "start_date": "January 2003",
+      "end_date": "July 2007",
+      "currently_employed": false,
+      "start_date_raw": "2003-01-01",
+      "end_date_raw": "2007-06-30",
+      "formatted_range": "January 2003 - July 2007"
+    },
+    "related_skills": [
+      {
+        "id": 116,
+        "date": "2026-09-27 23:44:09",
+        "slug": "audio-engineering",
+        "type": "skill",
+        "title": {
+          "rendered": "Audio Engineering"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Audio Engineering",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 115,
+        "date": "2026-09-27 23:44:09",
+        "slug": "pro-tools",
+        "type": "skill",
+        "title": {
+          "rendered": "Pro Tools"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Pro Tools",
+        "skills_weight": 0,
+        "skills_info_url": null
+      },
+      {
+        "id": 118,
+        "date": "2026-09-27 23:44:09",
+        "slug": "recording",
+        "type": "skill",
+        "title": {
+          "rendered": "Recording"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "featured_image_url": null,
+        "skills_type": "Audio",
+        "skills_value": "Recording",
+        "skills_weight": 0,
+        "skills_info_url": null
+      }
+    ]
+  }
+]

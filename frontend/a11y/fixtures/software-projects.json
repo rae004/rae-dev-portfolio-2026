@@ -1,0 +1,220 @@
+[
+  {
+    "id": 145,
+    "date": "2026-09-27 23:44:10",
+    "slug": "docker-wordpress",
+    "type": "software-project",
+    "title": {
+      "rendered": "docker-wordpress"
+    },
+    "content": {
+      "rendered": "<p>Docker Compose Bitnami WordPress quick-start setup.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Docker Compose Bitnami WordPress quick-start setup.",
+      "protected": false
+    },
+    "author": "0",
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "format": "standard",
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2024-01-08",
+    "project_demo_link": null,
+    "project_repo_link": "https://github.com/rae004/docker-wordpress",
+    "project_state": "Completed",
+    "tech_categories": [
+      "Tools/Practices"
+    ],
+    "related_skills": [
+      {
+        "id": 31,
+        "date": "2026-09-27 23:44:08",
+        "slug": "docker",
+        "type": "skill",
+        "title": {
+          "rendered": "Docker"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "format": "standard",
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "Docker",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 27,
+        "date": "2026-09-27 23:44:08",
+        "slug": "php",
+        "type": "skill",
+        "title": {
+          "rendered": "PHP"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "format": "standard",
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "PHP",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 121,
+        "date": "2026-09-27 23:44:09",
+        "slug": "wordpress",
+        "type": "skill",
+        "title": {
+          "rendered": "WordPress"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "format": "standard",
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "CMS & E-commerce",
+        "skills_value": "WordPress",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  },
+  {
+    "id": 144,
+    "date": "2026-09-27 23:44:10",
+    "slug": "raefetch",
+    "type": "software-project",
+    "title": {
+      "rendered": "raefetch"
+    },
+    "content": {
+      "rendered": "<p>Bash script for displaying Linux system information at terminal startup.</p>\n",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "Bash script for displaying Linux system information at terminal startup.",
+      "protected": false
+    },
+    "author": "0",
+    "comment_status": "closed",
+    "ping_status": "closed",
+    "sticky": false,
+    "format": "standard",
+    "categories": [],
+    "tags": [],
+    "featured_image_url": false,
+    "project_release_date": "2021-11-19",
+    "project_demo_link": "https://demo.example.test/",
+    "project_repo_link": "https://github.example.test/demo",
+    "project_state": "Completed",
+    "tech_categories": [
+      "Tools/Practices"
+    ],
+    "related_skills": [
+      {
+        "id": 29,
+        "date": "2026-09-27 23:44:08",
+        "slug": "bash",
+        "type": "skill",
+        "title": {
+          "rendered": "Bash"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "format": "standard",
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Back-end",
+        "skills_value": "Bash",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      },
+      {
+        "id": 114,
+        "date": "2026-09-27 23:44:09",
+        "slug": "linux-macos",
+        "type": "skill",
+        "title": {
+          "rendered": "Linux &#038; macOS"
+        },
+        "content": {
+          "rendered": "",
+          "protected": false
+        },
+        "excerpt": {
+          "rendered": "",
+          "protected": false
+        },
+        "author": "0",
+        "comment_status": "closed",
+        "ping_status": "closed",
+        "sticky": false,
+        "format": "standard",
+        "categories": [],
+        "tags": [],
+        "featured_image_url": false,
+        "skills_type": "Tools/Practices",
+        "skills_value": "Linux & macOS",
+        "skills_weight": 0,
+        "skills_info_url": null,
+        "skills_description": null
+      }
+    ]
+  }
+]

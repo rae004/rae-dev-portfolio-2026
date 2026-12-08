@@ -32,6 +32,15 @@ describe('ThemeSwitcher', () => {
     })
   })
 
+  it('hides the decorative trigger icon from assistive technology', () => {
+    render(<ThemeSwitcher />)
+    const trigger = screen.getByRole('button', { name: 'Change theme' })
+    trigger.querySelectorAll('svg').forEach(icon => {
+      expect(icon).toHaveAttribute('aria-hidden', 'true')
+    })
+    expect(trigger.querySelector('svg')).not.toBeNull()
+  })
+
   it('renders the three category labels (Dark / Color / Light)', () => {
     render(<ThemeSwitcher />)
     expect(screen.getByText('Dark:')).toBeInTheDocument()
@@ -39,7 +48,7 @@ describe('ThemeSwitcher', () => {
     expect(screen.getByText('Light:')).toBeInTheDocument()
   })
 
-  it('renders all 14 theme buttons with their display labels', () => {
+  it('renders all 13 theme buttons with their display labels', () => {
     render(<ThemeSwitcher />)
     const expected = [
       'Black',
@@ -48,7 +57,6 @@ describe('ThemeSwitcher', () => {
       'Dracula',
       'Coffee',
       'Synthwave',
-      'Aqua',
       'Cyberpunk',
       'Retro',
       'CMYK',
@@ -60,6 +68,18 @@ describe('ThemeSwitcher', () => {
     for (const label of expected) {
       expect(screen.getByRole('button', { name: `Switch to ${label} theme` })).toBeInTheDocument()
     }
+  })
+
+  it('no longer offers Aqua, whose own colours fall short of WCAG AA contrast', () => {
+    render(<ThemeSwitcher />)
+    expect(screen.queryByRole('button', { name: 'Switch to Aqua theme' })).not.toBeInTheDocument()
+  })
+
+  it('moves a visitor who had Aqua saved to the default theme', () => {
+    localStorage.setItem('theme', 'aqua')
+    render(<ThemeSwitcher />)
+    expect(localStorage.getItem('theme')).toBe('acid')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'acid')
   })
 
   it('marks the saved theme as active with btn-primary + aria-pressed', () => {
@@ -104,5 +124,37 @@ describe('ThemeSwitcher', () => {
     mockMatchMedia(true)
     render(<ThemeSwitcher />)
     expect(localStorage.getItem('theme')).toBe('dracula')
+  })
+
+  describe('menu open state', () => {
+    it('exposes aria-expanded and toggles from the button', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(button).toHaveAttribute('aria-controls', 'theme-menu')
+      expect(document.getElementById('theme-menu')).toHaveClass('hidden')
+      fireEvent.click(button)
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(document.getElementById('theme-menu')).not.toHaveClass('hidden')
+    })
+
+    it('closes on Escape and returns focus to the button', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      fireEvent.click(button)
+      const option = screen.getByRole('button', { name: 'Switch to Dracula theme' })
+      option.focus()
+      fireEvent.keyDown(option, { key: 'Escape' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(button).toHaveFocus()
+    })
+
+    it('closes on a press outside', () => {
+      render(<ThemeSwitcher />)
+      const button = screen.getByRole('button', { name: 'Change theme' })
+      fireEvent.click(button)
+      fireEvent.pointerDown(document.body)
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+    })
   })
 })

@@ -1,6 +1,9 @@
 import type {
   MediaProject,
   MediaProjectQueryParams,
+  PhotoCollection,
+  PhotoPage,
+  PhotoPageQueryParams,
   ResumeItem,
   SkillItem,
   SocialLinksQueryParams,
@@ -11,13 +14,13 @@ import type {
   WordPressQueryParams,
 } from '../types/wordpress'
 import { devLog, getWordPressApiBase, validateEnvironment } from '../config/environment'
+import { PHOTOS_PER_PAGE, takeEarlyApiResponse, WP_API_ROUTE } from '../config/earlyApi'
 
 // Initialize and validate environment configuration
 const environmentConfig = validateEnvironment()
 
 // WordPress API configuration
 const WP_API_BASE = getWordPressApiBase()
-const WP_API_ROUTE = '/?rest_route=/wp/v2'
 
 // Log configuration for debugging
 devLog('WordPress Service initialized:', {
@@ -64,12 +67,19 @@ async function apiRequest<T>(endpoint: string, params?: WordPressQueryParams): P
   const url = buildApiUrl(endpoint, params)
 
   try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-    })
+    const request = () =>
+      fetch(url, {
+        // Accept only. A GET has no body, and sending Content-Type here made the
+        // request "non-simple", so the browser sent a CORS preflight (an extra
+        // round trip to WordPress) before every API call.
+        headers: {
+          Accept: 'application/json',
+        },
+      })
+    // index.html may already have this exact request in flight (see
+    // config/earlyApi.ts). If that one failed, ask again as normal.
+    const early = takeEarlyApiResponse(url)
+    const response = await (early ? early.catch(request) : request())
 
     if (!response.ok) {
       let errorData: WordPressError
@@ -108,6 +118,11 @@ async function apiRequest<T>(endpoint: string, params?: WordPressQueryParams): P
 
 // API service functions
 
+// The most skills the API returns per request (the server's default and its
+// ceiling, RAE_API_Params::MAX_PER_PAGE), and a stop for the paging loop.
+const SKILLS_PAGE_SIZE = 100
+const SKILLS_MAX_PAGES = 10
+
 export const wordpressApi = {
   // Resume items
   async getResumeItems(params?: WordPressQueryParams): Promise<ResumeItem[]> {
@@ -137,8 +152,23 @@ export const wordpressApi = {
   },
 
   // Skills
+  // Returns every skill, not one page of them. The API gives at most
+  // SKILLS_PAGE_SIZE per request, and every caller needs the whole list (to
+  // group it, or to look a related skill up by id), so further pages are
+  // fetched until a short one arrives. The first request is sent exactly as
+  // given, so it still matches the one index.html starts early.
   async getSkills(params?: WordPressQueryParams): Promise<SkillItem[]> {
-    return apiRequest<SkillItem[]>('/skills', params)
+    const firstPage = await apiRequest<SkillItem[]>('/skills', params)
+    if (params?.page !== undefined) return firstPage
+
+    const pageSize = Math.min(params?.per_page ?? SKILLS_PAGE_SIZE, SKILLS_PAGE_SIZE)
+    const skills = [...firstPage]
+    let lastPage = firstPage
+    for (let page = 2; lastPage.length >= pageSize && page <= SKILLS_MAX_PAGES; page++) {
+      lastPage = await apiRequest<SkillItem[]>('/skills', { ...params, page })
+      skills.push(...lastPage)
+    }
+    return skills
   },
 
   async getSkill(id: number): Promise<SkillItem> {
@@ -167,6 +197,34 @@ export const wordpressApi = {
     }
 
     return apiRequest<SocialLinksResponse>('/social-links', queryParams)
+  },
+
+  // Photo collections (the themes on the Photos page)
+  async getPhotoCollections(): Promise<PhotoCollection[]> {
+    return apiRequest<PhotoCollection[]>('/photo-collections')
+  },
+
+  // Resolves to null when no collection has that slug. The slug is compared
+  // again here rather than trusting the first result, so a server that
+  // ignored the filter could never hand back an unrelated collection.
+  //
+  // Also asks for the first page of photos (`first_page`), so a collection
+  // page opens with one request. The parameters and their order must match
+  // buildEarlyCollectionUrl: index.html starts this same request early.
+  async getPhotoCollectionBySlug(slug: string): Promise<PhotoCollection | null> {
+    const matches = await apiRequest<PhotoCollection[]>('/photo-collections', {
+      slug,
+      include_photos: PHOTOS_PER_PAGE,
+    })
+    return matches.find(collection => collection.slug === slug) ?? null
+  },
+
+  // One page of a collection's photos, with the totals needed to page on
+  async getCollectionPhotos(
+    collectionId: number,
+    params?: PhotoPageQueryParams
+  ): Promise<PhotoPage> {
+    return apiRequest<PhotoPage>(`/photo-collections/${collectionId}/photos`, params)
   },
 
   // Health check
