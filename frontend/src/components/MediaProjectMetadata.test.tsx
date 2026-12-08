@@ -92,6 +92,24 @@ describe('MediaProjectMetadata', () => {
       expect(headings.indexOf('Collaborators')).toBe(headings.indexOf('Producer') + 1)
     })
 
+    it.each([
+      ['Pat Producer, Quinn Mixer', ['Pat Producer', 'Quinn Mixer']],
+      ['Pat Producer & Quinn Mixer', ['Pat Producer', 'Quinn Mixer']],
+      ['Pat Producer and Quinn Mixer', ['Pat Producer', 'Quinn Mixer']],
+      [
+        'Pat Producer, Quinn Mixer and Sandy Anderson',
+        ['Pat Producer', 'Quinn Mixer', 'Sandy Anderson'],
+      ],
+    ])('labels "%s" as Producers with one badge per name', (value, names) => {
+      render(<MediaProjectMetadata project={{ ...fullMusic, music_producer: value }} />)
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 3, name: 'Producer' })).not.toBeInTheDocument()
+      for (const name of names) {
+        expect(screen.getByText(name)).toHaveClass('badge')
+      }
+    })
+
     it('leaves the Producer section out when no producer is set', () => {
       render(<MediaProjectMetadata project={{ ...fullMusic, music_producer: null }} />)
 
@@ -156,12 +174,24 @@ describe('MediaProjectMetadata', () => {
       expect(screen.getByText('Streaming')).toBeInTheDocument()
     })
 
+    it('labels several audio producers as Producers, splitting comma-separated names', () => {
+      render(
+        <MediaProjectMetadata
+          project={{ ...fullAudioPost, audio_producers: ['Polly Producer, Quinn Mixer'] }}
+        />
+      )
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByText('Polly Producer')).toHaveClass('badge')
+      expect(screen.getByText('Quinn Mixer')).toHaveClass('badge')
+    })
+
     it('lists the team under writers, producers, cast and studios', () => {
       render(<MediaProjectMetadata project={fullAudioPost} />)
 
       expect(screen.getByRole('heading', { level: 3, name: 'Writers' })).toBeInTheDocument()
       expect(screen.getByText('Will Writer')).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 3, name: 'Producers' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Producer' })).toBeInTheDocument()
       expect(screen.getByText('Polly Producer')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Cast' })).toBeInTheDocument()
       expect(screen.getByText('Alex Actor')).toBeInTheDocument()

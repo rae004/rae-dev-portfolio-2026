@@ -7,6 +7,17 @@ interface MediaProjectMetadataProps {
   layout?: 'detailed' | 'compact'
 }
 
+// Producer fields are typed as free text ("Ann Lee, Bo Diaz" or "Ann Lee & Bo
+// Diaz"), so split them into individual names: one badge each, and a heading
+// that reads "Producer" for one name and "Producers" for several.
+const splitNames = (value: string | string[] | null | undefined): string[] =>
+  (Array.isArray(value) ? value : [value ?? ''])
+    .flatMap(entry => entry.split(/\s*(?:,|&|\band\b)\s*/i))
+    .map(name => name.trim())
+    .filter(Boolean)
+
+const producerHeading = (names: string[]) => (names.length > 1 ? 'Producers' : 'Producer')
+
 const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
   const renderMusicMetadata = (musicProject: MusicProject) => (
     <div className='space-y-4'>
@@ -219,11 +230,17 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
       )}
 
       {/* Producer */}
-      {musicProject.music_producer && (
+      {splitNames(musicProject.music_producer).length > 0 && (
         <div>
-          <h3 className='font-semibold mb-2'>Producer</h3>
+          <h3 className='font-semibold mb-2'>
+            {producerHeading(splitNames(musicProject.music_producer))}
+          </h3>
           <div className='flex flex-wrap gap-2'>
-            <span className='badge badge-grow badge-neutral'>{musicProject.music_producer}</span>
+            {splitNames(musicProject.music_producer).map((producer, index) => (
+              <span key={index} className='badge badge-grow badge-neutral'>
+                {producer}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -457,9 +474,11 @@ const MediaProjectMetadata = ({ project }: MediaProjectMetadataProps) => {
 
       {audioProject.audio_producers && audioProject.audio_producers.length > 0 && (
         <div>
-          <h3 className='font-semibold mb-2'>Producers</h3>
+          <h3 className='font-semibold mb-2'>
+            {producerHeading(splitNames(audioProject.audio_producers))}
+          </h3>
           <div className='flex flex-wrap gap-2'>
-            {audioProject.audio_producers.map((producer, index) => (
+            {splitNames(audioProject.audio_producers).map((producer, index) => (
               <span key={index} className='badge badge-grow badge-secondary'>
                 {producer}
               </span>
