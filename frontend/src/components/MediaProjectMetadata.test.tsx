@@ -13,10 +13,8 @@ const fullMusic = makeMediaProject({
   music_studio: 'Studio A',
   music_producer: 'Pat Producer',
   music_artist_website: 'https://thetesters.example.com',
-  music_album_names: ['First Light', 'Second Wind'],
   music_songs_list: ['Opening Track', 'Closing Track'],
   music_collaborators: ['Sam Strings'],
-  music_album_title: 'Greatest Fixtures',
   music_role: 'Mix Engineer',
   music_credits: ['Casey Credit'],
   music_studios: ['Room B'],
@@ -82,12 +80,9 @@ describe('MediaProjectMetadata', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     })
 
-    it('lists albums, songs and collaborators', () => {
+    it('lists songs and collaborators', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
 
-      expect(screen.getByRole('heading', { level: 3, name: 'Albums' })).toBeInTheDocument()
-      expect(screen.getByText('First Light')).toBeInTheDocument()
-      expect(screen.getByText('Second Wind')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Songs' })).toBeInTheDocument()
       expect(screen.getByText('Opening Track')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Collaborators' })).toBeInTheDocument()
@@ -126,79 +121,32 @@ describe('MediaProjectMetadata', () => {
       expect(screen.queryByRole('heading', { name: 'Collaborators' })).not.toBeInTheDocument()
     })
 
-    it('shows comma-separated albums and songs as one badge per title', () => {
+    it('shows comma-separated songs as one badge per title', () => {
       render(
         <MediaProjectMetadata
-          project={{
-            ...fullMusic,
-            music_album_names: ['First Light, Second Wind'],
-            music_songs_list: ['Opening Track, Closing Track'],
-          }}
+          project={{ ...fullMusic, music_songs_list: ['Opening Track, Closing Track'] }}
         />
       )
 
-      for (const text of ['First Light', 'Second Wind', 'Opening Track', 'Closing Track']) {
+      for (const text of ['Opening Track', 'Closing Track']) {
         expect(screen.getByText(text)).toHaveClass('badge')
       }
     })
 
-    it('leaves an album out of Albums when it repeats the Album row', () => {
-      render(
-        <MediaProjectMetadata
-          project={{
-            ...fullMusic,
-            music_album_title: 'To the Fallen, Vol. 1',
-            music_album_names: ['To the Fallen, Vol. 1'],
-            music_songs_list: [],
-          }}
-        />
-      )
+    it('has no album field: the page title is the album', () => {
+      render(<MediaProjectMetadata project={fullMusic} />)
 
-      expect(screen.getAllByText('To the Fallen, Vol. 1')).toHaveLength(1)
+      expect(screen.queryByText('Album:')).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { level: 3, name: 'Albums' })).not.toBeInTheDocument()
-      expect(screen.queryByText('Vol. 1')).not.toBeInTheDocument()
     })
 
-    it('still lists albums that differ from the Album row', () => {
-      render(
-        <MediaProjectMetadata
-          project={{
-            ...fullMusic,
-            music_album_title: 'First Light',
-            music_album_names: ['First Light', 'Second Wind'],
-          }}
-        />
-      )
-
-      expect(screen.getByRole('heading', { level: 3, name: 'Albums' })).toBeInTheDocument()
-      expect(screen.getByText('Second Wind')).toHaveClass('badge')
-      expect(screen.getAllByText('First Light')).toHaveLength(1)
-    })
-
-    it('shows album text with HTML entities decoded', () => {
-      render(
-        <MediaProjectMetadata
-          project={{
-            ...fullMusic,
-            music_album_title: 'Final&eacute;: Act One',
-            music_album_names: ['Final&eacute;: Act One', 'Rock &amp; Roll'],
-          }}
-        />
-      )
-
-      expect(screen.getAllByText('Finalé: Act One')).toHaveLength(1)
-      expect(screen.getByText('Rock & Roll')).toHaveClass('badge')
-    })
-
-    it('shows the album title, role, credits, studios and equipment (#420)', () => {
+    it('shows the role, credits, studios and equipment (#420)', () => {
       render(
         <MediaProjectMetadata
           project={{ ...fullMusic, music_equipment_used: ['Tape Machine, Plate Reverb'] }}
         />
       )
 
-      expect(screen.getByText('Album:')).toBeInTheDocument()
-      expect(screen.getByText('Greatest Fixtures')).toBeInTheDocument()
       expect(screen.getByText('Role:')).toBeInTheDocument()
       expect(screen.getByText('Mix Engineer')).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 3, name: 'Credits' })).toBeInTheDocument()
@@ -216,9 +164,7 @@ describe('MediaProjectMetadata', () => {
           project={makeMediaProject({
             project_type: 'Music',
             music_artist_name: 'Solo Act',
-            music_album_title: null,
             music_role: null,
-            music_album_names: [],
             music_songs_list: [],
             music_collaborators: [],
             music_credits: [],
@@ -229,7 +175,6 @@ describe('MediaProjectMetadata', () => {
       )
 
       expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
-      expect(screen.queryByText('Album:')).not.toBeInTheDocument()
       expect(screen.queryByText('Role:')).not.toBeInTheDocument()
       // An empty list must not leak a stray "0" from a length check.
       expect(container.querySelector('.card-body')?.textContent).not.toMatch(/0/)
@@ -286,7 +231,6 @@ describe('MediaProjectMetadata', () => {
           project={makeMediaProject({
             project_type: 'Music',
             music_artist_name: 'Solo Act',
-            music_album_names: [],
             music_songs_list: null,
             music_online_links: [],
           })}
@@ -297,7 +241,6 @@ describe('MediaProjectMetadata', () => {
       expect(screen.queryByText('Genre:')).not.toBeInTheDocument()
       expect(screen.queryByText('Label:')).not.toBeInTheDocument()
       expect(screen.queryByText('Release Date:')).not.toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: 'Albums' })).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Songs' })).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Collaborators' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link')).not.toBeInTheDocument()
@@ -458,7 +401,7 @@ describe('MediaProjectMetadata', () => {
 
     it('lets every music pill grow and keeps them filled', () => {
       render(<MediaProjectMetadata project={fullMusic} />)
-      for (const text of ['First Light', 'Opening Track', 'Sam Strings']) expectReadablePill(text)
+      for (const text of ['Opening Track', 'Sam Strings']) expectReadablePill(text)
       expect(screen.getByText('Sam Strings')).toHaveClass('badge-neutral')
     })
 

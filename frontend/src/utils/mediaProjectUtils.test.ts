@@ -123,7 +123,6 @@ describe('filterMusicProjects', () => {
       music_record_label: 'Label1',
       title: { rendered: 'Album One' },
       content: { rendered: 'about cats', protected: false },
-      music_album_names: ['First'],
     }),
     makeMusic({
       id: 2,
@@ -132,7 +131,6 @@ describe('filterMusicProjects', () => {
       music_record_label: 'Label2',
       title: { rendered: 'Album Two' },
       content: { rendered: 'about dogs', protected: false },
-      music_album_names: ['Second'],
     }),
   ]
 
@@ -145,9 +143,9 @@ describe('filterMusicProjects', () => {
     expect(filterMusicProjects(projects, { recordLabel: 'Label1' }).map(p => p.id)).toEqual([1])
   })
 
-  it('search matches across title, content, artist, and album names', () => {
+  it('search matches across title, content and artist', () => {
     expect(filterMusicProjects(projects, { search: 'cats' }).map(p => p.id)).toEqual([1])
-    expect(filterMusicProjects(projects, { search: 'second' }).map(p => p.id)).toEqual([2])
+    expect(filterMusicProjects(projects, { search: 'two' }).map(p => p.id)).toEqual([2])
     expect(filterMusicProjects(projects, { search: 'album' }).map(p => p.id)).toEqual([1, 2])
   })
 

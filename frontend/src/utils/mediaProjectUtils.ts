@@ -108,19 +108,17 @@ export function filterMusicProjects(
       return false
     }
 
-    // Search filter (searches title, content, artist, album names)
+    // Search filter (searches title, content, artist)
     if (filters.search) {
       const searchTerm = filters.search.toLowerCase()
       const title = project.title.rendered.toLowerCase()
       const content = project.content.rendered.toLowerCase()
       const artist = project.music_artist_name?.toLowerCase() || ''
-      const albums = project.music_album_names?.join(' ').toLowerCase() || ''
 
       if (
         !title.includes(searchTerm) &&
         !content.includes(searchTerm) &&
-        !artist.includes(searchTerm) &&
-        !albums.includes(searchTerm)
+        !artist.includes(searchTerm)
       ) {
         return false
       }
