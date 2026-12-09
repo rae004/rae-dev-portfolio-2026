@@ -190,7 +190,7 @@ key or long-lived AWS key in GitHub.
 |---|---|---|
 | A pull request that touches the theme | The PR's theme, as a release candidate | dev |
 | A release tag on `main` | The tagged theme | dev, then prod |
-| **Deploy Theme** → *Run workflow* | Any ref you choose | dev or prod |
+| **Deploy Theme** → *Run workflow* | Any branch or tag you choose | dev or prod |
 
 Only the theme directory is replaced. Plugins, WordPress core and database
 content are still managed by hand.

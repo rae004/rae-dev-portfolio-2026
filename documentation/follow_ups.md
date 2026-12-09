@@ -26,14 +26,13 @@ off rather than deleting them so the history stays readable.
   terminal session on 2026-10-24 while reading prod's `AS3CF_SETTINGS`
   from wp-config. Scoped to the media bucket, but rotate anyway (create new
   key → update `AS3CF_SETTINGS` in prod wp-config → delete old key).
-- ⬜ Delete the pre-migration dev snapshot
-  `rae-portfolio-wp-dev-pre-ls10-migration-20261024` (~$1/month for 20 GB)
-  after dev has been stable for a week or so (~2026-11-01).
-- ⬜ Old dev had 24 published media-projects; prod (and therefore the new
-  dev clone) has 23. Probably an intentional prod-side edit since the
-  2026-09 seeding, but worth a quick diff against the snapshot if anything
-  seems missing. The pre-migration DB dump is not retained locally; the
-  snapshot above holds it.
+- ✅ (2026-12-09, #414) Deleted both old Bitnami dev snapshots
+  (`rae-portfolio-wp-dev-1778434872` and
+  `rae-portfolio-wp-dev-pre-ls10-migration-20261024`). The account has no
+  Lightsail snapshots now.
+- ✅ (2026-12-09) The old-dev vs prod media-projects count question (24 vs
+  23) can no longer be checked: the pre-migration snapshot that held the old
+  dev database is deleted, and dev's database is now a restore of prod's.
 - ⬜ Verify unattended fresh-boot end to end (`archive/production_deployment_plan.md`
   Phase 1b item): the cloud-init deadlock fix (`systemd-run`) shipped with
   the dev migration but the migration itself needed one manual unblock
