@@ -1,172 +1,136 @@
-import type { MediaProject, MusicProject, AudioPostProject } from '../types/wordpress'
+import type { MediaProject } from '../types/wordpress'
 import { isMusicProject, isAudioPostProject } from '../types/wordpress'
+import { decodeHtml } from './decodeHtml'
+import { stripHtml } from './stripHtml'
 
-// Project type separation utilities
-export function separateProjectsByType(projects: MediaProject[]) {
-  const musicProjects: MusicProject[] = []
-  const audioPostProjects: AudioPostProject[] = []
-  const uncategorizedProjects: MediaProject[] = []
-
-  projects.forEach(project => {
-    if (isMusicProject(project)) {
-      musicProjects.push(project)
-    } else if (isAudioPostProject(project)) {
-      audioPostProjects.push(project)
-    } else {
-      uncategorizedProjects.push(project)
-    }
-  })
-
-  return {
-    musicProjects,
-    audioPostProjects,
-    uncategorizedProjects,
-  }
-}
-
-// Get unique filter values for dynamic filter generation
-export function getMusicProjectFilters(projects: MusicProject[]) {
-  const artists = new Set<string>()
-  const genres = new Set<string>()
-  const recordLabels = new Set<string>()
-
-  projects.forEach(project => {
-    if (project.music_artist_name) {
-      artists.add(project.music_artist_name)
-    }
-    if (project.music_genre) {
-      genres.add(project.music_genre)
-    }
-    if (project.music_record_label) {
-      recordLabels.add(project.music_record_label)
-    }
-  })
-
-  return {
-    artists: Array.from(artists).sort(),
-    genres: Array.from(genres).sort(),
-    recordLabels: Array.from(recordLabels).sort(),
-  }
-}
-
-export function getAudioPostProjectFilters(projects: AudioPostProject[]) {
-  const directors = new Set<string>()
-  const studios = new Set<string>()
-  const genres = new Set<string>()
-
-  projects.forEach(project => {
-    if (project.audio_director) {
-      directors.add(project.audio_director)
-    }
-    if (project.audio_studios) {
-      project.audio_studios.forEach(studio => studios.add(studio))
-    }
-    if (project.audio_genre) {
-      genres.add(project.audio_genre)
-    }
-  })
-
-  return {
-    directors: Array.from(directors).sort(),
-    studios: Array.from(studios).sort(),
-    genres: Array.from(genres).sort(),
-  }
-}
-
-// Project filtering functions
-export interface MusicProjectFilters {
+// Filtering for the list on /media. Every project is filtered the same way,
+// whatever its type.
+export interface MediaProjectFilters {
+  search?: string
   artist?: string
   genre?: string
   recordLabel?: string
-  search?: string
-}
-
-export interface AudioPostProjectFilters {
-  director?: string
   studio?: string
-  genre?: string
-  search?: string
 }
 
-export function filterMusicProjects(
-  projects: MusicProject[],
-  filters: MusicProjectFilters
-): MusicProject[] {
-  return projects.filter(project => {
-    // Artist filter
-    if (filters.artist && project.music_artist_name !== filters.artist) {
-      return false
-    }
+// What the filter bar on /media holds: every filter always has a value, and
+// an empty string means "not set".
+export type MediaFilterState = Required<MediaProjectFilters>
 
-    // Genre filter
-    if (filters.genre && project.music_genre !== filters.genre) {
-      return false
-    }
-
-    // Record label filter
-    if (filters.recordLabel && project.music_record_label !== filters.recordLabel) {
-      return false
-    }
-
-    // Search filter (searches title, content, artist)
-    if (filters.search) {
-      const searchTerm = filters.search.toLowerCase()
-      const title = project.title.rendered.toLowerCase()
-      const content = project.content.rendered.toLowerCase()
-      const artist = project.music_artist_name?.toLowerCase() || ''
-
-      if (
-        !title.includes(searchTerm) &&
-        !content.includes(searchTerm) &&
-        !artist.includes(searchTerm)
-      ) {
-        return false
-      }
-    }
-
-    return true
-  })
+export const EMPTY_MEDIA_FILTERS: MediaFilterState = {
+  search: '',
+  artist: '',
+  genre: '',
+  recordLabel: '',
+  studio: '',
 }
 
-export function filterAudioPostProjects(
-  projects: AudioPostProject[],
-  filters: AudioPostProjectFilters
-): AudioPostProject[] {
+export interface MediaFilterOptions {
+  artists: string[]
+  genres: string[]
+  recordLabels: string[]
+  studios: string[]
+}
+
+type TextValue = string | string[] | null | undefined
+
+// WordPress stores several values in one field as a comma-separated line
+// ("Rock, Pop"), so each one is split into its own value.
+const splitValues = (...values: TextValue[]): string[] =>
+  values
+    .flatMap(value => (Array.isArray(value) ? value : [value ?? '']))
+    .flatMap(entry => decodeHtml(entry).split(','))
+    .map(entry => entry.trim())
+    .filter(Boolean)
+
+const normalize = (value: string) => value.trim().toLowerCase()
+
+// WordPress turns typed quotes into curly ones ("Ain’t"). Search treats
+// both forms as the same character, so "ain't" finds it.
+const straightenQuotes = (value: string) =>
+  value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+
+// The values a project can be filtered by, one list per filter.
+export function getMediaProjectFacets(project: MediaProject): MediaFilterOptions {
+  return {
+    // An artist name is one value: "Earth, Wind & Fire" must not be split.
+    artists: project.music_artist_name ? [decodeHtml(project.music_artist_name).trim()] : [],
+    genres: splitValues(project.music_genre, project.audio_genre),
+    recordLabels: splitValues(project.music_record_label),
+    studios: splitValues(project.music_studio, project.music_studios, project.audio_studios),
+  }
+}
+
+// Every value in use across the projects: de-duplicated without regard to
+// case (the first spelling wins) and sorted alphabetically.
+export function getMediaFilterOptions(projects: MediaProject[]): MediaFilterOptions {
+  const collect = (key: keyof MediaFilterOptions): string[] => {
+    const seen = new Map<string, string>()
+    projects.forEach(project => {
+      getMediaProjectFacets(project)[key].forEach(value => {
+        if (!seen.has(normalize(value))) seen.set(normalize(value), value)
+      })
+    })
+    return Array.from(seen.values()).sort((a, b) =>
+      a.localeCompare(b, 'en', { sensitivity: 'base' })
+    )
+  }
+
+  return {
+    artists: collect('artists'),
+    genres: collect('genres'),
+    recordLabels: collect('recordLabels'),
+    studios: collect('studios'),
+  }
+}
+
+// Everything the search box looks at, as one lower-case string of plain text
+// (entities decoded, HTML tags removed).
+const searchableText = (project: MediaProject): string => {
+  const facets = getMediaProjectFacets(project)
+  return [
+    decodeHtml(project.title.rendered),
+    stripHtml(project.content.rendered),
+    ...facets.artists,
+    ...facets.genres,
+    ...facets.recordLabels,
+    ...facets.studios,
+    ...splitValues(
+      project.music_producer,
+      project.music_collaborators,
+      project.music_songs_list,
+      project.music_role,
+      project.audio_project_name,
+      project.audio_director,
+      project.audio_writers,
+      project.audio_producers,
+      project.audio_actors
+    ),
+  ]
+    .map(straightenQuotes)
+    .join(' \n ')
+    .toLowerCase()
+}
+
+// A project stays in the list only if it matches every filter that is set.
+export function filterMediaProjects<T extends MediaProject>(
+  projects: T[],
+  filters: MediaProjectFilters
+): T[] {
+  const search = straightenQuotes(normalize(filters.search ?? ''))
+  const selected: [keyof MediaFilterOptions, string][] = [
+    ['artists', normalize(filters.artist ?? '')],
+    ['genres', normalize(filters.genre ?? '')],
+    ['recordLabels', normalize(filters.recordLabel ?? '')],
+    ['studios', normalize(filters.studio ?? '')],
+  ]
+
   return projects.filter(project => {
-    // Director filter
-    if (filters.director && project.audio_director !== filters.director) {
-      return false
-    }
-
-    // Studio filter
-    if (filters.studio && !project.audio_studios?.includes(filters.studio)) {
-      return false
-    }
-
-    // Genre filter
-    if (filters.genre && project.audio_genre !== filters.genre) {
-      return false
-    }
-
-    // Search filter (searches title, content, director, project name)
-    if (filters.search) {
-      const searchTerm = filters.search.toLowerCase()
-      const title = project.title.rendered.toLowerCase()
-      const content = project.content.rendered.toLowerCase()
-      const director = project.audio_director?.toLowerCase() || ''
-      const projectName = project.audio_project_name?.toLowerCase() || ''
-
-      if (
-        !title.includes(searchTerm) &&
-        !content.includes(searchTerm) &&
-        !director.includes(searchTerm) &&
-        !projectName.includes(searchTerm)
-      ) {
-        return false
-      }
-    }
-
-    return true
+    const facets = getMediaProjectFacets(project)
+    const matchesSelects = selected.every(
+      ([key, wanted]) => !wanted || facets[key].some(value => normalize(value) === wanted)
+    )
+    return matchesSelects && (!search || searchableText(project).includes(search))
   })
 }
 
@@ -218,62 +182,10 @@ const mediaProjectTime = (project: MediaProject): number => {
   return Number.isNaN(time) ? 0 : time
 }
 
-// The order of the "All Projects" list on /media: music, then audio post,
-// then uncategorized, each group newest release first.
-export function sortMediaProjectsForList(projects: MediaProject[]): MediaProject[] {
-  const { musicProjects, audioPostProjects, uncategorizedProjects } =
-    separateProjectsByType(projects)
-  const newestFirst = (a: MediaProject, b: MediaProject) =>
-    mediaProjectTime(b) - mediaProjectTime(a)
-  return [
-    ...[...musicProjects].sort(newestFirst),
-    ...[...audioPostProjects].sort(newestFirst),
-    ...[...uncategorizedProjects].sort(newestFirst),
-  ]
-}
-
-// Project sorting utilities
-export function sortProjectsByDate(projects: MediaProject[], order: 'asc' | 'desc' = 'desc') {
-  return [...projects].sort((a, b) => {
-    const aDate = new Date(a.date).getTime()
-    const bDate = new Date(b.date).getTime()
-    return order === 'desc' ? bDate - aDate : aDate - bDate
-  })
-}
-
-export function sortMusicProjectsByReleaseDate(
-  projects: MusicProject[],
-  order: 'asc' | 'desc' = 'desc'
-) {
-  return [...projects].sort((a, b) => {
-    const aDate = a.music_release_date ? new Date(a.music_release_date).getTime() : 0
-    const bDate = b.music_release_date ? new Date(b.music_release_date).getTime() : 0
-    return order === 'desc' ? bDate - aDate : aDate - bDate
-  })
-}
-
-export function sortAudioPostProjectsByReleaseDate(
-  projects: AudioPostProject[],
-  order: 'asc' | 'desc' = 'desc'
-) {
-  return [...projects].sort((a, b) => {
-    const aDate = a.audio_release_date ? new Date(a.audio_release_date).getTime() : 0
-    const bDate = b.audio_release_date ? new Date(b.audio_release_date).getTime() : 0
-    return order === 'desc' ? bDate - aDate : aDate - bDate
-  })
-}
-
-// Project counting utilities
-export function getProjectCounts(projects: MediaProject[]) {
-  const { musicProjects, audioPostProjects, uncategorizedProjects } =
-    separateProjectsByType(projects)
-
-  return {
-    total: projects.length,
-    music: musicProjects.length,
-    audioPost: audioPostProjects.length,
-    uncategorized: uncategorizedProjects.length,
-  }
+// The order of the list on /media: newest release first, whatever the type.
+// Projects with the same date keep the order they arrived in.
+export function sortMediaProjectsForList<T extends MediaProject>(projects: T[]): T[] {
+  return [...projects].sort((a, b) => mediaProjectTime(b) - mediaProjectTime(a))
 }
 
 // Validation utilities
@@ -301,18 +213,12 @@ export function validateProjectData(project: MediaProject): string[] {
 
 // Export all utility functions
 export const mediaProjectUtils = {
-  separateProjectsByType,
-  getMusicProjectFilters,
-  getAudioPostProjectFilters,
-  filterMusicProjects,
-  filterAudioPostProjects,
+  getMediaProjectFacets,
+  getMediaFilterOptions,
+  filterMediaProjects,
   getMediaProjectDate,
   parseCalendarDate,
   formatMediaProjectDate,
   sortMediaProjectsForList,
-  sortProjectsByDate,
-  sortMusicProjectsByReleaseDate,
-  sortAudioPostProjectsByReleaseDate,
-  getProjectCounts,
   validateProjectData,
 }

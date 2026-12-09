@@ -1,30 +1,19 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import MediaFilterBar, { type MediaFilterState } from './MediaFilterBar'
-import type { UseMediaProjectFiltersResult } from '../hooks/useWordPress'
+import MediaFilterBar from './MediaFilterBar'
+import {
+  EMPTY_MEDIA_FILTERS,
+  type MediaFilterOptions,
+  type MediaFilterState,
+} from '../utils/mediaProjectUtils'
 
-const emptyFilters: MediaFilterState = {
-  projectType: 'all',
-  musicArtist: '',
-  musicGenre: '',
-  musicRecordLabel: '',
-  audioDirector: '',
-  audioStudio: '',
-  audioGenre: '',
-  search: '',
-}
+const emptyFilters = EMPTY_MEDIA_FILTERS
 
-const availableFilters: UseMediaProjectFiltersResult = {
-  musicFilters: {
-    artists: ['Abba', 'Zed'],
-    genres: ['Rock'],
-    recordLabels: ['Indie Co'],
-  },
-  audioPostFilters: {
-    directors: ['Kubrick'],
-    studios: ['Skywalker'],
-    genres: ['Documentary'],
-  },
+const availableFilters: MediaFilterOptions = {
+  artists: ['Abba', 'Zed'],
+  genres: ['Comedy', 'Rock'],
+  recordLabels: ['Indie Co'],
+  studios: ['Reflection Sound Studios', 'Skywalker'],
 }
 
 const renderBar = (filters: Partial<MediaFilterState> = {}) => {
@@ -48,15 +37,21 @@ describe('MediaFilterBar', () => {
   it.each([
     ['Search Projects', 'textbox'],
     ['Artist', 'combobox'],
-    ['Music Genre', 'combobox'],
+    ['Genre', 'combobox'],
     ['Record Label', 'combobox'],
-    ['Director', 'combobox'],
     ['Studio', 'combobox'],
-    ['Audio Genre', 'combobox'],
   ])('gives the %s control an accessible name from its visible label', (name, role) => {
     renderBar()
 
     expect(screen.getByRole(role, { name })).toBeInTheDocument()
+  })
+
+  it('has one set of filters, with no per-type controls', () => {
+    renderBar()
+
+    expect(screen.getAllByRole('combobox')).toHaveLength(4)
+    expect(screen.queryByRole('combobox', { name: 'Director' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Audio Genre' })).not.toBeInTheDocument()
   })
 
   it('starts collapsed and toggles the expanded state for assistive tech', () => {
@@ -115,18 +110,20 @@ describe('MediaFilterBar', () => {
     expect(screen.queryByRole('button', { name: /clear all/i })).not.toBeInTheDocument()
   })
 
-  it('counts every active filter, including a non-default project type', () => {
-    renderBar({ projectType: 'Music', search: 'live', musicGenre: 'Rock' })
+  it('counts every active filter', () => {
+    renderBar({ search: 'live', genre: 'Rock', studio: 'Skywalker' })
 
     expect(screen.getByText('3 active')).toBeInTheDocument()
   })
 
-  it('Clear All resets every filter, including project type and search', () => {
-    const { onFiltersChange } = renderBar({
-      projectType: 'Audio_Post_Production',
-      search: 'doc',
-      audioDirector: 'Kubrick',
-    })
+  it('does not count a search of only spaces as active', () => {
+    renderBar({ search: '   ' })
+
+    expect(screen.queryByText(/active$/)).not.toBeInTheDocument()
+  })
+
+  it('Clear All resets every filter, including search', () => {
+    const { onFiltersChange } = renderBar({ search: 'doc', artist: 'Abba', studio: 'Skywalker' })
 
     fireEvent.click(screen.getByRole('button', { name: /clear all/i }))
 
@@ -134,7 +131,7 @@ describe('MediaFilterBar', () => {
   })
 
   it('updates only the search term as the user types', () => {
-    const { onFiltersChange, state } = renderBar({ musicArtist: 'Abba' })
+    const { onFiltersChange, state } = renderBar({ artist: 'Abba' })
 
     fireEvent.change(screen.getByPlaceholderText(/search by title/i), {
       target: { value: 'abbey' },
@@ -146,19 +143,17 @@ describe('MediaFilterBar', () => {
   it('lists the available options from the loaded projects', () => {
     renderBar()
 
-    expect(screen.getByRole('option', { name: 'Abba' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Zed' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Indie Co' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Kubrick' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Skywalker' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Documentary' })).toBeInTheDocument()
+    for (const name of ['Abba', 'Zed', 'Comedy', 'Rock', 'Indie Co', 'Skywalker']) {
+      expect(screen.getByRole('option', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('option', { name: 'Reflection Sound Studios' })).toBeInTheDocument()
   })
 
   it.each([
-    ['All Artists', 'musicArtist', 'Zed'],
-    ['All Labels', 'musicRecordLabel', 'Indie Co'],
-    ['All Directors', 'audioDirector', 'Kubrick'],
-    ['All Studios', 'audioStudio', 'Skywalker'],
+    ['All Artists', 'artist', 'Zed'],
+    ['All Genres', 'genre', 'Rock'],
+    ['All Labels', 'recordLabel', 'Indie Co'],
+    ['All Studios', 'studio', 'Skywalker'],
   ] as const)(
     'choosing from "%s" sets %s and leaves other filters alone',
     (allOption, key, value) => {
@@ -170,35 +165,8 @@ describe('MediaFilterBar', () => {
     }
   )
 
-  it('keeps the music and audio genre filters independent', () => {
-    const { onFiltersChange, state } = renderBar()
-    const [musicGenre, audioGenre] = screen
-      .getAllByRole('option', { name: 'All Genres' })
-      .map(option => option.closest('select') as HTMLSelectElement)
-
-    fireEvent.change(musicGenre, { target: { value: 'Rock' } })
-    expect(onFiltersChange).toHaveBeenLastCalledWith({ ...state, musicGenre: 'Rock' })
-
-    fireEvent.change(audioGenre, { target: { value: 'Documentary' } })
-    expect(onFiltersChange).toHaveBeenLastCalledWith({ ...state, audioGenre: 'Documentary' })
-  })
-
-  it('shows only music filters when the project type is Music', () => {
-    renderBar({ projectType: 'Music' })
-
-    expect(screen.getByRole('option', { name: 'All Artists' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'All Directors' })).not.toBeInTheDocument()
-  })
-
-  it('shows only audio post filters when the project type is Audio Post Production', () => {
-    renderBar({ projectType: 'Audio_Post_Production' })
-
-    expect(screen.getByRole('option', { name: 'All Directors' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'All Artists' })).not.toBeInTheDocument()
-  })
-
   it('reflects the current filter values in the controls', () => {
-    renderBar({ search: 'live', musicArtist: 'Zed' })
+    renderBar({ search: 'live', artist: 'Zed' })
 
     expect(screen.getByPlaceholderText(/search by title/i)).toHaveValue('live')
     expect(selectWithOption('All Artists')).toHaveValue('Zed')

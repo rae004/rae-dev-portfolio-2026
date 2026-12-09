@@ -1,6 +1,6 @@
 import React from 'react'
 import { useParams, Link } from '@tanstack/react-router'
-import { useMediaProject, useMediaProjectsWithSeparation, useSkills } from '../hooks/useWordPress'
+import { useMediaProject, useMediaProjects, useSkills } from '../hooks/useWordPress'
 import { isMusicProject, isAudioPostProject } from '../types/wordpress'
 import {
   getMediaProjectSkills,
@@ -24,7 +24,7 @@ const MediaDetailPage: React.FC = () => {
   const { data: mediaProject, isLoading: projectLoading, error: projectError } = useMediaProject(id)
 
   // Get all media projects for navigation
-  const { data: allProjectsData, isLoading: allProjectsLoading } = useMediaProjectsWithSeparation({
+  const { data: allProjectsData, isLoading: allProjectsLoading } = useMediaProjects({
     per_page: 100,
   })
 
@@ -75,7 +75,7 @@ const MediaDetailPage: React.FC = () => {
   }
 
   // Same order as the list on /media, so Previous / Next match what the visitor browsed
-  const allProjects = allProjectsData?.all || []
+  const allProjects = allProjectsData || []
   const sortedProjects = sortMediaProjectsForList(allProjects)
 
   // Find previous and next projects

@@ -1,14 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
-  separateProjectsByType,
-  getMusicProjectFilters,
-  getAudioPostProjectFilters,
-  filterMusicProjects,
-  filterAudioPostProjects,
-  sortProjectsByDate,
-  sortMusicProjectsByReleaseDate,
-  sortAudioPostProjectsByReleaseDate,
-  getProjectCounts,
+  getMediaProjectFacets,
+  getMediaFilterOptions,
+  filterMediaProjects,
   validateProjectData,
   getMediaProjectDate,
   parseCalendarDate,
@@ -49,200 +43,181 @@ const makeAudioPost = (overrides: Partial<AudioPostProject> = {}): AudioPostProj
     ...overrides,
   }) as AudioPostProject
 
-describe('separateProjectsByType', () => {
-  it('splits projects into music / audio post / uncategorized', () => {
-    const projects: MediaProject[] = [
-      makeMusic({ id: 1 }),
-      makeAudioPost({ id: 2 }),
-      makeMedia({ id: 3, project_type: null }),
-    ]
-    const result = separateProjectsByType(projects)
-    expect(result.musicProjects.map(p => p.id)).toEqual([1])
-    expect(result.audioPostProjects.map(p => p.id)).toEqual([2])
-    expect(result.uncategorizedProjects.map(p => p.id)).toEqual([3])
-  })
-})
+describe('getMediaProjectFacets', () => {
+  it('splits comma-separated genres, labels and studios into separate values', () => {
+    const project = makeMusic({
+      music_genre: 'Rock, Pop',
+      music_record_label: 'Atlantic, Rhino',
+      music_studio: 'Fidelitorium Recordings, Head In The Clouds',
+      music_studios: ['Room B'],
+    })
 
-describe('getMusicProjectFilters', () => {
-  it('returns deduped, sorted lists of artists/genres/labels', () => {
-    const projects = [
-      makeMusic({
-        id: 1,
-        music_artist_name: 'B',
-        music_genre: 'Jazz',
-        music_record_label: 'Z',
-      }),
-      makeMusic({
-        id: 2,
-        music_artist_name: 'A',
-        music_genre: 'Jazz',
-        music_record_label: 'A',
-      }),
-    ]
-    expect(getMusicProjectFilters(projects)).toEqual({
-      artists: ['A', 'B'],
-      genres: ['Jazz'],
-      recordLabels: ['A', 'Z'],
+    expect(getMediaProjectFacets(project)).toEqual({
+      artists: ['Artist A'],
+      genres: ['Rock', 'Pop'],
+      recordLabels: ['Atlantic', 'Rhino'],
+      studios: ['Fidelitorium Recordings', 'Head In The Clouds', 'Room B'],
     })
   })
 
-  it('skips falsy fields', () => {
-    const projects = [
-      makeMusic({
-        id: 1,
-        music_artist_name: null,
-        music_genre: null,
-        music_record_label: null,
-      }),
-    ]
-    expect(getMusicProjectFilters(projects)).toEqual({
+  it('keeps an artist name whole even when it contains a comma', () => {
+    const project = makeMusic({ music_artist_name: 'Earth, Wind & Fire' })
+    expect(getMediaProjectFacets(project).artists).toEqual(['Earth, Wind & Fire'])
+  })
+
+  it('reads genre and studios from an audio post project too', () => {
+    const project = makeAudioPost({ audio_genre: 'Comedy', audio_studios: ['Studio A, Studio B'] })
+    expect(getMediaProjectFacets(project)).toEqual({
+      artists: [],
+      genres: ['Comedy'],
+      recordLabels: [],
+      studios: ['Studio A', 'Studio B'],
+    })
+  })
+
+  it('returns empty lists for blank fields', () => {
+    const project = makeMedia({ music_genre: null, music_studio: ' , ' })
+    expect(getMediaProjectFacets(project)).toEqual({
       artists: [],
       genres: [],
       recordLabels: [],
+      studios: [],
     })
   })
 })
 
-describe('getAudioPostProjectFilters', () => {
-  it('flattens audio_studios across projects', () => {
+describe('getMediaFilterOptions', () => {
+  it('lists every value across all project types, de-duplicated and sorted', () => {
     const projects = [
-      makeAudioPost({ id: 1, audio_studios: ['A', 'B'] }),
-      makeAudioPost({ id: 2, audio_studios: ['B', 'C'] }),
+      makeMusic({
+        id: 1,
+        music_artist_name: 'Zed',
+        music_genre: 'Rock, Pop',
+        music_record_label: 'Label Z',
+        music_studio: 'Reflection Sound Studios',
+      }),
+      makeMusic({
+        id: 2,
+        music_artist_name: 'Abba',
+        music_genre: 'rock',
+        music_record_label: 'Label A',
+        music_studio: 'Fidelitorium Recordings',
+      }),
+      makeAudioPost({ id: 3, audio_genre: 'Comedy', audio_studios: ['Fidelitorium Recordings'] }),
     ]
-    const result = getAudioPostProjectFilters(projects)
-    expect(result.studios).toEqual(['A', 'B', 'C'])
-  })
-})
 
-describe('filterMusicProjects', () => {
-  const projects = [
-    makeMusic({
-      id: 1,
-      music_artist_name: 'A',
-      music_genre: 'Rock',
-      music_record_label: 'Label1',
-      title: { rendered: 'Album One' },
-      content: { rendered: 'about cats', protected: false },
-    }),
-    makeMusic({
-      id: 2,
-      music_artist_name: 'B',
-      music_genre: 'Jazz',
-      music_record_label: 'Label2',
-      title: { rendered: 'Album Two' },
-      content: { rendered: 'about dogs', protected: false },
-    }),
-  ]
-
-  it('filters by artist exact match', () => {
-    expect(filterMusicProjects(projects, { artist: 'A' }).map(p => p.id)).toEqual([1])
-  })
-
-  it('filters by genre and record label', () => {
-    expect(filterMusicProjects(projects, { genre: 'Jazz' }).map(p => p.id)).toEqual([2])
-    expect(filterMusicProjects(projects, { recordLabel: 'Label1' }).map(p => p.id)).toEqual([1])
-  })
-
-  it('search matches across title, content and artist', () => {
-    expect(filterMusicProjects(projects, { search: 'cats' }).map(p => p.id)).toEqual([1])
-    expect(filterMusicProjects(projects, { search: 'two' }).map(p => p.id)).toEqual([2])
-    expect(filterMusicProjects(projects, { search: 'album' }).map(p => p.id)).toEqual([1, 2])
-  })
-
-  it('returns empty when no project matches', () => {
-    expect(filterMusicProjects(projects, { search: 'reptiles' })).toEqual([])
-  })
-})
-
-describe('filterAudioPostProjects', () => {
-  const projects = [
-    makeAudioPost({
-      id: 1,
-      audio_director: 'X',
-      audio_genre: 'Drama',
-      audio_studios: ['Alpha'],
-      title: { rendered: 'Show One' },
-      audio_project_name: 'Pilot',
-    }),
-    makeAudioPost({
-      id: 2,
-      audio_director: 'Y',
-      audio_genre: 'Comedy',
-      audio_studios: ['Beta', 'Gamma'],
-      title: { rendered: 'Show Two' },
-      audio_project_name: 'Finale',
-    }),
-  ]
-
-  it('filters by director, genre, and studio (array contains)', () => {
-    expect(filterAudioPostProjects(projects, { director: 'X' }).map(p => p.id)).toEqual([1])
-    expect(filterAudioPostProjects(projects, { genre: 'Comedy' }).map(p => p.id)).toEqual([2])
-    expect(filterAudioPostProjects(projects, { studio: 'Gamma' }).map(p => p.id)).toEqual([2])
-  })
-
-  it('search matches across title, director, and project name', () => {
-    expect(filterAudioPostProjects(projects, { search: 'pilot' }).map(p => p.id)).toEqual([1])
-    expect(filterAudioPostProjects(projects, { search: 'finale' }).map(p => p.id)).toEqual([2])
-  })
-})
-
-describe('sortProjectsByDate', () => {
-  const projects = [
-    makeMedia({ id: 1, date: '2025-01-01T00:00:00' }),
-    makeMedia({ id: 2, date: '2026-01-01T00:00:00' }),
-    makeMedia({ id: 3, date: '2024-01-01T00:00:00' }),
-  ]
-
-  it('sorts descending by default', () => {
-    expect(sortProjectsByDate(projects).map(p => p.id)).toEqual([2, 1, 3])
-  })
-
-  it('sorts ascending when requested', () => {
-    expect(sortProjectsByDate(projects, 'asc').map(p => p.id)).toEqual([3, 1, 2])
-  })
-
-  it('does not mutate input', () => {
-    const input = [...projects]
-    sortProjectsByDate(input)
-    expect(input.map(p => p.id)).toEqual([1, 2, 3])
-  })
-})
-
-describe('sortMusicProjectsByReleaseDate', () => {
-  it('sorts by music_release_date, treating missing as epoch 0', () => {
-    const projects = [
-      makeMusic({ id: 1, music_release_date: '2025-06-01' }),
-      makeMusic({ id: 2, music_release_date: null }),
-      makeMusic({ id: 3, music_release_date: '2026-06-01' }),
-    ]
-    expect(sortMusicProjectsByReleaseDate(projects).map(p => p.id)).toEqual([3, 1, 2])
-  })
-})
-
-describe('sortAudioPostProjectsByReleaseDate', () => {
-  it('sorts by audio_release_date', () => {
-    const projects = [
-      makeAudioPost({ id: 1, audio_release_date: '2024-12-01' }),
-      makeAudioPost({ id: 2, audio_release_date: '2025-04-01' }),
-    ]
-    expect(sortAudioPostProjectsByReleaseDate(projects, 'asc').map(p => p.id)).toEqual([1, 2])
-  })
-})
-
-describe('getProjectCounts', () => {
-  it('returns totals split by type', () => {
-    const projects = [
-      makeMusic({ id: 1 }),
-      makeMusic({ id: 2 }),
-      makeAudioPost({ id: 3 }),
-      makeMedia({ id: 4, project_type: null }),
-    ]
-    expect(getProjectCounts(projects)).toEqual({
-      total: 4,
-      music: 2,
-      audioPost: 1,
-      uncategorized: 1,
+    expect(getMediaFilterOptions(projects)).toEqual({
+      artists: ['Abba', 'Zed'],
+      genres: ['Comedy', 'Pop', 'Rock'],
+      recordLabels: ['Label A', 'Label Z'],
+      studios: ['Fidelitorium Recordings', 'Reflection Sound Studios'],
     })
+  })
+
+  it('returns empty lists when there are no projects', () => {
+    expect(getMediaFilterOptions([])).toEqual({
+      artists: [],
+      genres: [],
+      recordLabels: [],
+      studios: [],
+    })
+  })
+})
+
+describe('filterMediaProjects', () => {
+  const rock = makeMusic({
+    id: 1,
+    title: { rendered: 'Ain&#8217;t Nobody Worryin&#8217;' },
+    content: { rendered: '<p><strong>Role:</strong> Engineer, about cats</p>', protected: false },
+    music_artist_name: 'Zed',
+    music_genre: 'Rock, Pop',
+    music_record_label: 'Atlantic, Rhino',
+    music_studio: 'Reflection Sound Studios',
+    music_producer: 'Don Dixon',
+    music_songs_list: ['Morningside, The Arrow'],
+  })
+  const jazz = makeMusic({
+    id: 2,
+    title: { rendered: 'Blue Hours' },
+    content: { rendered: '<p>about dogs</p>', protected: false },
+    music_artist_name: 'Abba',
+    music_genre: 'Jazz',
+    music_record_label: 'Verve',
+    music_studio: 'Fidelitorium Recordings',
+  })
+  const film = makeAudioPost({
+    id: 3,
+    title: { rendered: 'Observe and Report' },
+    content: { rendered: '<p>a film</p>', protected: false },
+    audio_director: 'Jody Hill',
+    audio_genre: 'Comedy',
+    audio_studios: ['Fidelitorium Recordings'],
+  })
+  const untyped = makeMedia({ id: 4, title: { rendered: 'Loose Ends' } })
+  const projects = [rock, jazz, film, untyped]
+  const ids = (filters: Parameters<typeof filterMediaProjects>[1]) =>
+    filterMediaProjects(projects, filters).map(project => project.id)
+
+  it('returns every project when no filter is set', () => {
+    expect(ids({})).toEqual([1, 2, 3, 4])
+    expect(ids({ search: '   ', artist: '' })).toEqual([1, 2, 3, 4])
+  })
+
+  it('artist removes every project that is not by that artist, including other types', () => {
+    expect(ids({ artist: 'Zed' })).toEqual([1])
+  })
+
+  it('genre matches one value of a combined genre, and a film genre', () => {
+    expect(ids({ genre: 'Pop' })).toEqual([1])
+    expect(ids({ genre: 'Comedy' })).toEqual([3])
+  })
+
+  it('record label matches one value of a combined label', () => {
+    expect(ids({ recordLabel: 'Rhino' })).toEqual([1])
+  })
+
+  it('studio matches music and audio post projects that used it', () => {
+    expect(ids({ studio: 'Fidelitorium Recordings' })).toEqual([2, 3])
+    expect(ids({ studio: 'Reflection Sound Studios' })).toEqual([1])
+  })
+
+  it('matches select values without regard to case', () => {
+    expect(ids({ genre: 'jazz' })).toEqual([2])
+  })
+
+  it('requires a project to match every filter that is set', () => {
+    expect(ids({ studio: 'Fidelitorium Recordings', genre: 'Jazz' })).toEqual([2])
+    expect(ids({ studio: 'Fidelitorium Recordings', artist: 'Zed' })).toEqual([])
+  })
+
+  it('search finds a title typed with a plain apostrophe or its curly form', () => {
+    expect(ids({ search: "ain't nobody worryin'" })).toEqual([1])
+    expect(ids({ search: 'Ain\u2019t' })).toEqual([1])
+  })
+
+  it('search reads the description as text, not as HTML', () => {
+    expect(ids({ search: 'cats' })).toEqual([1])
+    expect(ids({ search: 'strong' })).toEqual([])
+    expect(ids({ search: '<p>' })).toEqual([])
+  })
+
+  it('search covers artist, genre, label, studio, producer, songs and director', () => {
+    expect(ids({ search: 'abba' })).toEqual([2])
+    expect(ids({ search: 'comedy' })).toEqual([3])
+    expect(ids({ search: 'rhino' })).toEqual([1])
+    expect(ids({ search: 'reflection' })).toEqual([1])
+    expect(ids({ search: 'don dixon' })).toEqual([1])
+    expect(ids({ search: 'morningside' })).toEqual([1])
+    expect(ids({ search: 'jody hill' })).toEqual([3])
+  })
+
+  it('search applies to projects with no type', () => {
+    expect(ids({ search: 'loose' })).toEqual([4])
+    expect(ids({ search: 'jazz' })).toEqual([2])
+  })
+
+  it('returns an empty list when nothing matches', () => {
+    expect(ids({ search: 'reptiles' })).toEqual([])
   })
 })
 
@@ -299,7 +274,7 @@ describe('formatMediaProjectDate', () => {
 })
 
 describe('sortMediaProjectsForList', () => {
-  it('orders like /media: music, audio post, uncategorized, each newest release first', () => {
+  it('orders every project newest release first, whatever its type', () => {
     const projects: MediaProject[] = [
       makeMedia({ id: 1, date: '2020-01-01T00:00:00' }),
       makeAudioPost({ id: 2, audio_release_date: '2012-01-01' }),
@@ -308,7 +283,16 @@ describe('sortMediaProjectsForList', () => {
       makeAudioPost({ id: 5, audio_release_date: '2018-01-01' }),
       makeMedia({ id: 6, date: '2022-01-01T00:00:00' }),
     ]
-    expect(sortMediaProjectsForList(projects).map(p => p.id)).toEqual([4, 3, 5, 2, 6, 1])
+    expect(sortMediaProjectsForList(projects).map(p => p.id)).toEqual([6, 1, 5, 4, 2, 3])
+  })
+
+  it('keeps projects with the same date in the order they arrived', () => {
+    const projects = [
+      makeMusic({ id: 1, music_release_date: '2009-01-01' }),
+      makeMusic({ id: 2, music_release_date: '2009-01-01' }),
+      makeMusic({ id: 3, music_release_date: '2009-01-01' }),
+    ]
+    expect(sortMediaProjectsForList(projects).map(p => p.id)).toEqual([1, 2, 3])
   })
 
   it('does not mutate its input', () => {
