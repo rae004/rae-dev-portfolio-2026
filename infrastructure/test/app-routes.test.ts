@@ -75,7 +75,7 @@ describe('matchesAppRoute', () => {
     ['/assets/index-abc.js', false],
     ['/favicon.ico', false],
     ['/robots.txt', false],
-    ['/vite.svg', false],
+    ['/favicon.svg', false],
     ['/resume/main.js', false],
     ['/photos/a.b', false],
     ['/media/156.json', false],
