@@ -101,22 +101,18 @@ describe('MediaDetailPage', () => {
     expect(screen.getAllByText('Music Project').length).toBeGreaterThan(0)
     expect(screen.getByText('June 2022')).toBeInTheDocument()
     expect(screen.getByText('live').tagName).toBe('EM')
-    expect(screen.getByRole('link', { name: /more music projects/i })).toHaveAttribute(
-      'href',
-      '/media'
-    )
-    expect(screen.queryByRole('link', { name: /more audio post/i })).not.toBeInTheDocument()
+    // The list has no per-type view to link to.
+    expect(screen.queryByRole('link', { name: /more music projects/i })).not.toBeInTheDocument()
   })
 
-  it('renders an audio post project with its own label and follow-up link', () => {
+  it('renders an audio post project with its own label', () => {
     useParams.mockReturnValue({ mediaId: '1' })
     useMediaProject.mockReturnValue(queryResult({ data: olderFilm }))
 
     render(<MediaDetailPage />)
 
     expect(screen.getAllByText('Audio Post Production').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: /more audio post projects/i })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /more music projects/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /more audio post/i })).not.toBeInTheDocument()
     expect(screen.getByText('Kubrick')).toBeInTheDocument()
   })
 

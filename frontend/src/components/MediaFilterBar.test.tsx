@@ -16,7 +16,7 @@ const availableFilters: MediaFilterOptions = {
   studios: ['Reflection Sound Studios', 'Skywalker'],
 }
 
-const renderBar = (filters: Partial<MediaFilterState> = {}) => {
+const renderBar = (filters: Partial<MediaFilterState> = {}, defaultExpanded?: boolean) => {
   const onFiltersChange = vi.fn()
   const state = { ...emptyFilters, ...filters }
   render(
@@ -24,6 +24,7 @@ const renderBar = (filters: Partial<MediaFilterState> = {}) => {
       filters={state}
       onFiltersChange={onFiltersChange}
       availableFilters={availableFilters}
+      defaultExpanded={defaultExpanded}
     />
   )
   return { onFiltersChange, state }
@@ -68,6 +69,15 @@ describe('MediaFilterBar', () => {
 
     fireEvent.click(expanded)
     expect(screen.getByRole('button', { name: 'Show filters' })).toBeInTheDocument()
+  })
+
+  it('can start open, for a link that arrives with filters set', () => {
+    renderBar({ genre: 'Rock' }, true)
+
+    const toggle = screen.getByRole('button', { name: 'Hide filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') as string)
+    expect(panel).not.toHaveAttribute('inert')
   })
 
   // Collapsed must mean out of the tab order and the accessibility tree,

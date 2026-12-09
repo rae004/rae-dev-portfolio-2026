@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   getMediaProjectFacets,
   getMediaFilterOptions,
+  resolveMediaFilters,
+  EMPTY_MEDIA_FILTERS,
   filterMediaProjects,
   validateProjectData,
   getMediaProjectDate,
@@ -121,6 +123,47 @@ describe('getMediaFilterOptions', () => {
       recordLabels: [],
       studios: [],
     })
+  })
+})
+
+describe('resolveMediaFilters', () => {
+  const options = {
+    artists: ['Anthony Hamilton'],
+    genres: ['Rock'],
+    recordLabels: ['Atlantic'],
+    studios: ['Fidelitorium Recordings'],
+  }
+
+  it('keeps select values that a project still has', () => {
+    const filters = {
+      search: 'live',
+      artist: 'Anthony Hamilton',
+      genre: 'Rock',
+      recordLabel: 'Atlantic',
+      studio: 'Fidelitorium Recordings',
+    }
+    expect(resolveMediaFilters(filters, options)).toEqual(filters)
+  })
+
+  it('drops select values no project has, and keeps the rest', () => {
+    expect(
+      resolveMediaFilters(
+        { ...EMPTY_MEDIA_FILTERS, artist: 'Renamed Artist', genre: 'Rock', studio: 'Gone Studio' },
+        options
+      )
+    ).toEqual({ ...EMPTY_MEDIA_FILTERS, genre: 'Rock' })
+  })
+
+  it('takes the stored spelling for a value that differs only in case', () => {
+    expect(
+      resolveMediaFilters({ ...EMPTY_MEDIA_FILTERS, artist: 'anthony hamilton' }, options).artist
+    ).toBe('Anthony Hamilton')
+  })
+
+  it('keeps the search text exactly as typed', () => {
+    expect(
+      resolveMediaFilters({ ...EMPTY_MEDIA_FILTERS, search: 'no such thing ' }, options).search
+    ).toBe('no such thing ')
   })
 })
 

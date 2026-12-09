@@ -25,7 +25,7 @@ demand.
 | `/resume/<id>` | `ResumeDetailPage` | One resume item and its skills |
 | `/projects` | `ProjectsPage` | Software projects |
 | `/projects/<id>` | `SoftwareProjectDetailPage` | One software project |
-| `/media` | `EnhancedMediaPage` | Media projects in one list, newest release first, with search and Artist, Genre, Record Label and Studio filters |
+| `/media` | `EnhancedMediaPage` | Media projects in one list, newest release first, with search and Artist, Genre, Record Label and Studio filters. The filters are kept in the URL (`?q=&artist=&genre=&label=&studio=`), so a reload keeps them and a filtered list can be shared |
 | `/media/<id>` | `MediaDetailPage` | One media project, its gallery and streaming links |
 | `/photos` | `PhotosPage` | One cover tile per photo collection |
 | `/photos/<slug>` | `PhotoCollectionPage` | A justified wall of photos, 40 at a time, with a lightbox |

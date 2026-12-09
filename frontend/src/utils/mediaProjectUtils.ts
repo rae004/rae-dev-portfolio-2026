@@ -84,6 +84,26 @@ export function getMediaFilterOptions(projects: MediaProject[]): MediaFilterOpti
   }
 }
 
+// Filters from a link can be out of date: an artist renamed since, say. A
+// select value no project has is dropped, so the list is not left empty with
+// nothing selected; a value that differs only in case takes the stored
+// spelling. The search text is kept as typed.
+export function resolveMediaFilters(
+  filters: MediaFilterState,
+  options: MediaFilterOptions
+): MediaFilterState {
+  const resolve = (value: string, available: string[]) =>
+    available.find(option => normalize(option) === normalize(value)) ?? ''
+
+  return {
+    search: filters.search,
+    artist: resolve(filters.artist, options.artists),
+    genre: resolve(filters.genre, options.genres),
+    recordLabel: resolve(filters.recordLabel, options.recordLabels),
+    studio: resolve(filters.studio, options.studios),
+  }
+}
+
 // Everything the search box looks at, as one lower-case string of plain text
 // (entities decoded, HTML tags removed).
 const searchableText = (project: MediaProject): string => {
@@ -215,6 +235,7 @@ export function validateProjectData(project: MediaProject): string[] {
 export const mediaProjectUtils = {
   getMediaProjectFacets,
   getMediaFilterOptions,
+  resolveMediaFilters,
   filterMediaProjects,
   getMediaProjectDate,
   parseCalendarDate,
