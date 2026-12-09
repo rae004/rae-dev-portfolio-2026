@@ -402,6 +402,47 @@ DEV_SSH_HOST=admin@<ip> wordpress/scripts/configure-instance.sh dev
 It sends the same script (with the secret read locally and the commit
 recorded) and then makes the checks from outside.
 
+## Backup and restore
+
+Prod's database is exported every night. Dev is not backed up: it is a URL-rewritten clone of prod and can be rebuilt from it. No whole-instance snapshots are taken (storage cost); issue #414 has the decision.
+
+| | |
+|---|---|
+| What | `wp db export` (gzipped) and `wp plugin list` |
+| Where | S3 bucket `rae-portfolio-backups-prod-<account>`: `db/<UTC stamp>.sql.gz`, `plugins/<UTC stamp>.txt` |
+| When | 07:00 UTC daily, by an SSM State Manager association (`rae-portfolio-backup-db-prod`) on instances tagged `Project=RaePortfolio`, `Environment=prod` |
+| Script | `wordpress/scripts/backup-db.sh`, embedded in the SSM document `rae-portfolio-backup-db-prod` by CDK, so **a change to it needs a `cdk deploy`**. Tests: `bash wordpress/scripts/test-backup-db.sh` |
+| Kept | 30 days (versioned bucket; replaced versions go after 7 more days; bucket is `RETAIN`) |
+| Access | The instance role can only write `db/*` and `plugins/*`. Reading or deleting needs your own AWS login. The bucket is private, TLS-only and encrypted. |
+
+**`wp-config.php` is never backed up.** It holds the credentials, and every secret in it can be recreated. The dump itself is sensitive (password hashes, plugin settings), so handle a downloaded copy like a secret and delete it afterwards.
+
+### Check that it ran
+
+```bash
+aws s3 ls s3://rae-portfolio-backups-prod-<account>/db/ --region us-east-1 | tail -3
+aws ssm list-associations --association-filter-list key=AssociationName,value=rae-portfolio-backup-db-prod --region us-east-1
+```
+
+To run one now: `aws ssm start-associations-once --association-ids <id> --region us-east-1`.
+
+### Restore
+
+> Not yet tried end to end. The test restore on dev (issue #414) must be done and its result recorded here before relying on these steps.
+
+1. **Get a running WordPress.** If the instance is lost, recreate it from CDK (the user-data installs WordPress and the theme setup). Register it with SSM again (`wordpress/scripts/register-ssm.sh prod`) and re-run the instance configuration (see "Server settings through SSM").
+2. **Fetch the newest dump** with your own AWS login: `aws s3 cp s3://<bucket>/db/<stamp>.sql.gz . --region us-east-1`, then copy it to the instance.
+3. **Import it:** `gunzip -c <stamp>.sql.gz | sudo -u admin wp --path=/var/www/html db import -`.
+4. **Recreate the secrets that were not backed up** in `/var/www/wp-config.php`: the media offload key (`AS3CF_SETTINGS`, see "Media offload") and the three `RAE_CACHE_PURGE_*` constants (see "Purge on save"). Issue new IAM keys rather than reusing old ones. Database login and salts come from the fresh install; new salts log everyone out.
+5. **Reinstall plugins** listed in `plugins/<stamp>.txt` that are missing.
+6. **Check:** `sudo -u admin wp --path=/var/www/html rewrite flush`, `curl -I https://api.rae-dev.com/?rest_route=/wp/v2/skills`, and sign in to wp-admin.
+
+### Test restore log
+
+| Date | Where | Result |
+|---|---|---|
+| _pending_ | dev | |
+
 ## Instance firewall and origin lock
 
 Each WordPress instance should only be reachable through CloudFront, plus SSH

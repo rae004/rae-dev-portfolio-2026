@@ -37,9 +37,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - "infrastructure/**"
-      # Both scripts are embedded in the stack (SSM documents), so a change
+      # These scripts are embedded in the stack (SSM documents), so a change
       # to them is a change to the template.
       - "wordpress/scripts/deploy-theme.sh"
+      - "wordpress/scripts/backup-db.sh"
       - "wordpress/scripts/configure-instance-remote.sh"
       - ".github/workflows/infra-diff.yml"
 

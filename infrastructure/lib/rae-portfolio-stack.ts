@@ -1203,6 +1203,97 @@ echo "$(date): WordPress setup complete — https://${apiFqdn}/health-check.php"
       },
     });
 
+    // ---------- Nightly database backup (prod only) ----------
+    //
+    // State Manager runs wordpress/scripts/backup-db.sh on the prod instance
+    // every night. It exports the database (wp db export) and the plugin list
+    // to a private bucket. wp-config.php is deliberately NOT copied: it holds
+    // the credentials, and each secret in it can be recreated. The instance
+    // role may only write here, so a compromised instance cannot read or
+    // delete earlier backups. Restore steps: documentation/AWS_DEPLOYMENT_GUIDE.md
+    // -> "Backup and restore".
+    if (envName === 'prod') {
+      const backupBucket = new s3.Bucket(this, 'BackupBucket', {
+        bucketName: `rae-portfolio-backups-${envName}-${cdk.Aws.ACCOUNT_ID}`,
+        publicReadAccess: false,
+        blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+        encryption: s3.BucketEncryption.S3_MANAGED,
+        enforceSSL: true,
+        versioned: true,
+        // The dump holds password hashes and settings, so it does not live
+        // forever: current objects expire after 30 days and replaced or
+        // deleted versions go 7 days after that.
+        lifecycleRules: [{
+          expiration: cdk.Duration.days(30),
+          noncurrentVersionExpiration: cdk.Duration.days(7),
+        }],
+        removalPolicy: cdk.RemovalPolicy.RETAIN,
+      });
+
+      themeDeployInstanceRole.addToPolicy(new iam.PolicyStatement({
+        sid: 'WriteDatabaseBackups',
+        actions: ['s3:PutObject', 's3:AbortMultipartUpload'],
+        resources: [backupBucket.arnForObjects('db/*'), backupBucket.arnForObjects('plugins/*')],
+      }));
+
+      const backupScript = fs.readFileSync(
+        path.join(__dirname, '..', '..', 'wordpress', 'scripts', 'backup-db.sh'),
+        'utf8',
+      );
+      const backupHeredocMarker = 'RAE_BACKUP_DB_SCRIPT_EOF';
+      if (backupScript.includes(backupHeredocMarker) || backupScript.includes('{{')) {
+        throw new Error('backup-db.sh must not contain the heredoc marker or "{{" (SSM parameter syntax)');
+      }
+
+      const backupDocument = new ssm.CfnDocument(this, 'BackupDocument', {
+        name: `rae-portfolio-backup-db-${envName}`,
+        documentType: 'Command',
+        documentFormat: 'JSON',
+        updateMethod: 'NewVersion',
+        targetType: '/AWS::SSM::ManagedInstance',
+        content: {
+          schemaVersion: '2.2',
+          description: `Export the ${envName} WordPress database and plugin list to the private backup bucket.`,
+          mainSteps: [
+            {
+              action: 'aws:runShellScript',
+              name: 'backupDatabase',
+              inputs: {
+                timeoutSeconds: '600',
+                runCommand: [
+                  'set -eu',
+                  'WORK="$(mktemp -d)"',
+                  'trap \'rm -rf "$WORK"\' EXIT',
+                  `cat > "$WORK/backup-db.sh" <<'${backupHeredocMarker}'`,
+                  ...backupScript.replace(/\n$/, '').split('\n'),
+                  backupHeredocMarker,
+                  `bash "$WORK/backup-db.sh" --bucket "${backupBucket.bucketName}" --region ${this.region}`,
+                ],
+              },
+            },
+          ],
+        },
+      });
+
+      // 07:00 UTC is the middle of the night in the US. Runs on instances
+      // tagged for this environment by register-ssm.sh.
+      const backupAssociation = new ssm.CfnAssociation(this, 'BackupAssociation', {
+        associationName: `rae-portfolio-backup-db-${envName}`,
+        name: backupDocument.ref,
+        scheduleExpression: 'cron(0 7 * * ? *)',
+        targets: [
+          { key: 'tag:Project', values: ['RaePortfolio'] },
+          { key: 'tag:Environment', values: [envName] },
+        ],
+      });
+      backupAssociation.addDependency(backupDocument);
+
+      new cdk.CfnOutput(this, 'BackupBucketName', {
+        value: backupBucket.bucketName,
+        description: 'Private bucket holding the nightly database exports',
+      });
+    }
+
     // What the GitHub deploy role may do for a theme deploy: upload tarballs,
     // run this one document on instances tagged for this environment, and
     // read the result.
