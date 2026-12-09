@@ -236,10 +236,13 @@ jobs:
           coverage: none
 
       - name: ShellCheck
-        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh wordpress/scripts/import-photos.sh wordpress/scripts/regenerate-photo-sizes.sh wordpress/scripts/configure-instance.sh wordpress/scripts/configure-instance-remote.sh wordpress/scripts/origin-secret.sh
+        run: shellcheck wordpress/scripts/deploy-theme.sh wordpress/scripts/test-deploy-theme.sh wordpress/scripts/register-ssm.sh wordpress/scripts/seed.sh wordpress/scripts/import-photos.sh wordpress/scripts/regenerate-photo-sizes.sh wordpress/scripts/configure-instance.sh wordpress/scripts/configure-instance-remote.sh wordpress/scripts/origin-secret.sh wordpress/scripts/backup-db.sh wordpress/scripts/test-backup-db.sh
 
       - name: Run the deploy script tests
         run: bash wordpress/scripts/test-deploy-theme.sh
+
+      - name: Run the database backup script tests
+        run: bash wordpress/scripts/test-backup-db.sh
 
   cdk-synth:
     name: CDK synth

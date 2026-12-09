@@ -79,6 +79,7 @@ jobs:
           if ! git diff --quiet HEAD FETCH_HEAD -- \
               infrastructure \
               wordpress/scripts/deploy-theme.sh \
+              wordpress/scripts/backup-db.sh \
               wordpress/scripts/configure-instance-remote.sh; then
             echo "::error::main has newer infrastructure changes than this run. Use the newest Infrastructure deploy run instead."
             exit 1

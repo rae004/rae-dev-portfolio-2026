@@ -1519,3 +1519,102 @@ describe('GitHub infra-deploy roles', () => {
     expect(stack).not.toMatch(/--no-version-reporting/);
   });
 });
+
+describe('nightly database backup (prod only)', () => {
+  const baseProps = {
+    env: { account: '233416806179', region: 'us-east-1' },
+    domainName: 'rae-dev.com',
+    certificateArn:
+      'arn:aws:acm:us-east-1:233416806179:certificate/00000000-0000-0000-0000-000000000000',
+  };
+  let prod: Template;
+  let dev: Template;
+
+  beforeAll(() => {
+    prod = Template.fromStack(
+      new RaePortfolioStack(new cdk.App(), 'RaePortfolioProd', { ...baseProps, envName: 'prod' }),
+    );
+    dev = Template.fromStack(
+      new RaePortfolioStack(new cdk.App(), 'RaePortfolioDev', { ...baseProps, envName: 'dev' }),
+    );
+  });
+
+  test('the backup bucket is private, TLS-only, encrypted, versioned, retained and expires old dumps', () => {
+    prod.hasResource('AWS::S3::Bucket', {
+      Properties: {
+        BucketName: Match.objectLike({
+          'Fn::Join': Match.arrayWith([Match.arrayWith(['rae-portfolio-backups-prod-'])]),
+        }),
+        PublicAccessBlockConfiguration: {
+          BlockPublicAcls: true,
+          BlockPublicPolicy: true,
+          IgnorePublicAcls: true,
+          RestrictPublicBuckets: true,
+        },
+        BucketEncryption: Match.objectLike({
+          ServerSideEncryptionConfiguration: [
+            Match.objectLike({ ServerSideEncryptionByDefault: { SSEAlgorithm: 'AES256' } }),
+          ],
+        }),
+        VersioningConfiguration: { Status: 'Enabled' },
+        LifecycleConfiguration: {
+          Rules: [
+            Match.objectLike({
+              ExpirationInDays: 30,
+              NoncurrentVersionExpiration: { NoncurrentDays: 7 },
+              Status: 'Enabled',
+            }),
+          ],
+        },
+      },
+      DeletionPolicy: 'Retain',
+      UpdateReplacePolicy: 'Retain',
+    });
+    const policies = Object.values(prod.findResources('AWS::S3::BucketPolicy')).filter(p =>
+      JSON.stringify(p.Properties.Bucket).includes('BackupBucket'),
+    );
+    expect(JSON.stringify(policies)).toContain('aws:SecureTransport');
+  });
+
+  test('the instance role may only write dumps and plugin lists, never read or delete', () => {
+    const statements = Object.values(prod.findResources('AWS::IAM::Policy')).flatMap(
+      p => p.Properties.PolicyDocument.Statement as Array<{ Sid?: string; Action: string | string[] }>,
+    );
+    const write = statements.find(s => s.Sid === 'WriteDatabaseBackups');
+    expect(write).toBeDefined();
+    expect(write!.Action).toEqual(['s3:PutObject', 's3:AbortMultipartUpload']);
+    const everyAction = JSON.stringify(statements.filter(s => JSON.stringify(s).includes('BackupBucket')));
+    expect(everyAction).not.toMatch(/s3:(Get|Delete|List|\*)/);
+  });
+
+  test('the backup document embeds the script and never mentions wp-config.php outside comments', () => {
+    const doc = Object.values(prod.findResources('AWS::SSM::Document')).find(
+      d => d.Properties.Name === 'rae-portfolio-backup-db-prod',
+    )!;
+    // The command Fn::Join-ed with the bucket name is an object, not a string.
+    const commands = (doc.Properties.Content.mainSteps[0].inputs.runCommand as unknown[]).map(c =>
+      typeof c === 'string' ? c : JSON.stringify(c),
+    );
+    expect(commands.some(c => c.includes('wp --allow-root'))).toBe(true);
+    expect(
+      commands.filter(c => !c.trimStart().startsWith('#')).some(c => c.includes('wp-config')),
+    ).toBe(false);
+  });
+
+  test('a nightly association runs the document on prod-tagged instances', () => {
+    prod.hasResourceProperties('AWS::SSM::Association', {
+      AssociationName: 'rae-portfolio-backup-db-prod',
+      ScheduleExpression: 'cron(0 7 * * ? *)',
+      Targets: [
+        { Key: 'tag:Project', Values: ['RaePortfolio'] },
+        { Key: 'tag:Environment', Values: ['prod'] },
+      ],
+    });
+  });
+
+  test('dev has no backup bucket, document or association', () => {
+    dev.resourceCountIs('AWS::SSM::Association', 0);
+    expect(JSON.stringify(dev.toJSON())).not.toContain('rae-portfolio-backup-db');
+    expect(JSON.stringify(dev.toJSON())).not.toContain('rae-portfolio-backups');
+  });
+});
