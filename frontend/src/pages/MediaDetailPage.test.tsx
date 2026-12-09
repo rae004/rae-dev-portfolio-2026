@@ -301,4 +301,16 @@ describe('MediaDetailPage', () => {
 
     expect(screen.queryByRole('button', { name: /share project/i })).not.toBeInTheDocument()
   })
+
+  it('has no Quick Actions card, and still links back to /media from the breadcrumb and pagination', () => {
+    render(<MediaDetailPage />)
+
+    expect(screen.queryByRole('heading', { name: 'Quick Actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /back to all projects/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Media Projects' })).toHaveAttribute('href', '/media')
+    expect(screen.getByRole('link', { name: 'Back to Media Projects' })).toHaveAttribute(
+      'href',
+      '/media'
+    )
+  })
 })

@@ -185,32 +185,6 @@ const MediaDetailPage: React.FC = () => {
             {/* Project Metadata */}
             <MediaProjectMetadata project={mediaProject} layout='detailed' />
 
-            {/* Quick Actions */}
-            <div className='card bg-base-100 shadow-xl'>
-              <div className='card-body'>
-                <h2 className='card-title'>Quick Actions</h2>
-                <div className='divider'></div>
-                <div className='space-y-3'>
-                  <Link to='/media' className='btn btn-primary btn-block'>
-                    <svg
-                      className='w-4 h-4 mr-2'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M15 19l-7-7 7-7'
-                      />
-                    </svg>
-                    Back to All Projects
-                  </Link>
-                </div>
-              </div>
-            </div>
-
             {/* Highlighted Projects */}
             {!allProjectsLoading && highlightedProjects.length > 0 && (
               <div className='card bg-base-100 shadow-xl'>
