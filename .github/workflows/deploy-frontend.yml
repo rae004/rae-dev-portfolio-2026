@@ -35,7 +35,12 @@ name: Deploy Frontend
 # Trigger modes:
 #   - workflow_call: from release.yml (tag → dev → prod) and from
 #     preview.yml (PR release candidate → dev).
-#   - workflow_dispatch: manual, e.g. hotfix or re-deploy of a known ref.
+#   - workflow_dispatch: manual, e.g. hotfix or re-deploy of a branch or tag.
+#     There is deliberately NO `ref` input here. Pick the branch or tag with
+#     GitHub's own selector ("Use workflow from", or `gh workflow run --ref`):
+#     the run then uses that ref's own cache. With a `ref` input, a run started
+#     on main would install and build other code with main's cache, which that
+#     code could poison for the next release build.
 
 on:
   workflow_call:
@@ -67,11 +72,6 @@ on:
         type: choice
         options: [dev, prod]
         default: dev
-      ref:
-        description: "Git ref to deploy (defaults to current main)"
-        required: false
-        type: string
-        default: ""
 
 jobs:
   build:
