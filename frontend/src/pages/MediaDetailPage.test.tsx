@@ -157,34 +157,71 @@ describe('MediaDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Related Skills' })).not.toBeInTheDocument()
   })
 
-  it('suggests other projects of the same type only', () => {
+  it('lists only the highlighted projects, whatever their type', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([{ ...olderFilm, highlighted: true }, newerAlbum, album])
+    )
+
     render(<MediaDetailPage />)
 
-    const related = screen.getByRole('heading', { name: 'Related Projects' }).closest('.card-body')
-    expect(related).toHaveTextContent('Newer Album')
-    expect(screen.getByRole('heading', { level: 3, name: 'Newer Album' })).toBeInTheDocument()
-    expect(related).not.toHaveTextContent('Older Film')
-    expect(related).not.toHaveTextContent('Middle Album')
+    const highlighted = screen
+      .getByRole('heading', { name: 'Highlighted Projects' })
+      .closest('.card-body')
+    expect(highlighted).toHaveTextContent('Older Film')
+    expect(highlighted).not.toHaveTextContent('Newer Album')
   })
 
-  it('caps related projects at three', () => {
+  it('leaves the project being viewed out of its own list', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([
+        olderFilm,
+        { ...newerAlbum, highlighted: true },
+        { ...album, highlighted: true },
+      ])
+    )
+
+    render(<MediaDetailPage />)
+
+    const highlighted = screen
+      .getByRole('heading', { name: 'Highlighted Projects' })
+      .closest('.card-body')
+    expect(highlighted).toHaveTextContent('Newer Album')
+    expect(highlighted).not.toHaveTextContent('Middle Album')
+  })
+
+  it('lists every highlighted project, in /media order, with no cap', () => {
     const others = [10, 11, 12, 13].map(id =>
-      makeMediaProject({ id, title: { rendered: `Album ${id}` }, project_type: 'Music' })
+      makeMediaProject({
+        id,
+        title: { rendered: `Album ${id}` },
+        date: `20${id}-01-01T00:00:00`,
+        project_type: 'Music',
+        highlighted: true,
+      })
     )
     useMediaProjects.mockReturnValue(allProjects([album, ...others]))
 
     render(<MediaDetailPage />)
 
-    const related = screen.getByRole('heading', { name: 'Related Projects' }).closest('.card-body')
-    expect(related?.querySelectorAll('a')).toHaveLength(3)
+    const titles = screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)
+    expect(titles).toEqual(['Album 13', 'Album 12', 'Album 11', 'Album 10'])
   })
 
-  it('says so when no other project shares the type', () => {
-    useMediaProjects.mockReturnValue(allProjects([album, olderFilm]))
+  it('hides the Highlighted Projects section when none are highlighted', () => {
+    render(<MediaDetailPage />)
+
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
+  })
+
+  it('hides the section when the only highlighted project is the one being viewed', () => {
+    useMediaProject.mockReturnValue(queryResult({ data: { ...album, highlighted: true } }))
+    useMediaProjects.mockReturnValue(
+      allProjects([olderFilm, newerAlbum, { ...album, highlighted: true }])
+    )
 
     render(<MediaDetailPage />)
 
-    expect(screen.getByText('No other projects of this type found.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
   })
 
   it('links to the neighbouring projects in newest-first order', () => {
@@ -206,11 +243,11 @@ describe('MediaDetailPage', () => {
     render(<MediaDetailPage />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Middle Album' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Related Projects' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /previous:/i })).not.toBeInTheDocument()
   })
 
-  it('shows the release date, not the publish date, in the header and related projects', () => {
+  it('shows the release date, not the publish date, in the header and highlighted projects', () => {
     const released = {
       ...album,
       date: '2026-09-27 23:44:10',
@@ -222,6 +259,7 @@ describe('MediaDetailPage', () => {
       date: '2026-09-27 23:44:10',
       project_type: 'Music',
       music_release_date: '2011-03-24',
+      highlighted: true,
     } as Partial<MediaProject>)
     useMediaProject.mockReturnValue(queryResult({ data: released }))
     useMediaProjects.mockReturnValue(allProjects([released, sibling]))

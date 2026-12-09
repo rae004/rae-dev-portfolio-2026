@@ -84,6 +84,11 @@ const MediaDetailPage: React.FC = () => {
   const nextProject =
     currentIndex < sortedProjects.length - 1 ? sortedProjects[currentIndex + 1] : null
 
+  // Projects picked by hand in WordPress admin, in /media order, without this one
+  const highlightedProjects = sortedProjects.filter(
+    project => project.highlighted && project.id !== mediaProject.id
+  )
+
   // Get project type for breadcrumb
   const getProjectTypeLabel = () => {
     if (isMusicProject(mediaProject)) return 'Music Project'
@@ -206,47 +211,29 @@ const MediaDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Related Projects */}
-            {!allProjectsLoading && allProjectsData && (
+            {/* Highlighted Projects */}
+            {!allProjectsLoading && highlightedProjects.length > 0 && (
               <div className='card bg-base-100 shadow-xl'>
                 <div className='card-body'>
-                  <h2 className='card-title'>Related Projects</h2>
+                  <h2 className='card-title'>Highlighted Projects</h2>
                   <div className='divider'></div>
                   <div className='space-y-4'>
-                    {/* Show other projects of the same type */}
-                    {(() => {
-                      const relatedProjects = allProjects
-                        .filter(
-                          p =>
-                            p.id !== mediaProject.id && p.project_type === mediaProject.project_type
-                        )
-                        .slice(0, 3)
-
-                      if (relatedProjects.length === 0) {
-                        return (
-                          <p className='text-base-content/80 text-sm'>
-                            No other projects of this type found.
+                    {highlightedProjects.map(project => (
+                      <div key={project.id} className='border-l-2 border-primary/30 pl-3'>
+                        <Link
+                          to='/media/$mediaId'
+                          params={{ mediaId: project.id.toString() }}
+                          className='block hover:bg-base-200/50 rounded p-2 transition-colors'
+                        >
+                          <h3 className='font-medium text-sm link link-hover'>
+                            {decodeHtml(project.title.rendered)}
+                          </h3>
+                          <p className='text-xs text-base-content/80 mt-1'>
+                            {formatMediaProjectDate(project, 'short')}
                           </p>
-                        )
-                      }
-
-                      return relatedProjects.map(project => (
-                        <div key={project.id} className='border-l-2 border-primary/30 pl-3'>
-                          <Link
-                            to='/media/$mediaId'
-                            params={{ mediaId: project.id.toString() }}
-                            className='block hover:bg-base-200/50 rounded p-2 transition-colors'
-                          >
-                            <h3 className='font-medium text-sm link link-hover'>
-                              {decodeHtml(project.title.rendered)}
-                            </h3>
-                            <p className='text-xs text-base-content/80 mt-1'>
-                              {formatMediaProjectDate(project, 'short')}
-                            </p>
-                          </Link>
-                        </div>
-                      ))
-                    })()}
+                        </Link>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
