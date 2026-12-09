@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { SoftwareProject } from '../types/wordpress'
 import {
@@ -9,6 +9,7 @@ import {
   getDomainFromUrl,
 } from '../utils/softwareProjectUtils'
 import SkillPill from './SkillPill'
+import Lightbox from './Lightbox'
 import { decodeHtml } from '../utils/decodeHtml'
 
 interface SoftwareProjectCardProps {
@@ -27,6 +28,11 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
   maxSkillsPreview = 6,
 }) => {
   const isDetailed = layout === 'detailed'
+
+  // The featured image opens full size in the lightbox; the button that opened
+  // it gets focus back on close.
+  const [imageOpen, setImageOpen] = useState(false)
+  const [imageTrigger, setImageTrigger] = useState<HTMLElement | null>(null)
 
   // Get filtered tech skills based on selected categories
   const techSkills = getFilteredTechSkills(project, maxSkillsPreview)
@@ -96,10 +102,35 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
         {/* Featured image: detail page only, above the description */}
         {isDetailed && project.featured_image_url && (
-          <img
-            src={project.featured_image_url}
-            alt={`${decodeHtml(project.title.rendered)} screenshot`}
-            className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'
+          <button
+            type='button'
+            className='block w-full p-0 cursor-zoom-in rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+            onClick={event => {
+              setImageTrigger(event.currentTarget)
+              setImageOpen(true)
+            }}
+            aria-label={`View the ${decodeHtml(project.title.rendered)} screenshot full size`}
+          >
+            <img
+              src={project.featured_image_url}
+              alt={`${decodeHtml(project.title.rendered)} screenshot`}
+              className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'
+            />
+          </button>
+        )}
+        {imageOpen && project.featured_image_url && (
+          <Lightbox
+            images={[
+              {
+                id: project.id,
+                url: project.featured_image_url,
+                alt: `${decodeHtml(project.title.rendered)} screenshot`,
+              },
+            ]}
+            index={0}
+            onIndexChange={() => {}}
+            onClose={() => setImageOpen(false)}
+            returnFocusTo={imageTrigger}
           />
         )}
 

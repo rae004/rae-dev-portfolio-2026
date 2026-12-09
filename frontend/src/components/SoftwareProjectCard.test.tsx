@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import SoftwareProjectCard from './SoftwareProjectCard'
@@ -133,6 +133,23 @@ describe('SoftwareProjectCard', () => {
     expect(
       image.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+  })
+
+  it('opens the featured image full size in the lightbox and closes it again', () => {
+    const project = makeProject({ featured_image_url: 'https://media.example.com/shot.png' })
+    render(<SoftwareProjectCard project={project} layout='detailed' />)
+    expect(screen.queryByRole('button', { name: 'Close image viewer' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /View the My Project screenshot/ }))
+    expect(screen.getByRole('button', { name: 'Close image viewer' })).toBeInTheDocument()
+    const sources = screen.getAllByRole('img').map(img => img.getAttribute('src'))
+    expect(sources).toEqual([
+      'https://media.example.com/shot.png',
+      'https://media.example.com/shot.png',
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close image viewer' }))
+    expect(screen.queryByRole('button', { name: 'Close image viewer' })).not.toBeInTheDocument()
   })
 
   it('shows no image in detailed layout when the project has none', () => {
