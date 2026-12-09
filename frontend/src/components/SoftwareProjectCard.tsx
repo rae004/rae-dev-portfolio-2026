@@ -49,7 +49,8 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
           Demo: {getDomainFromUrl(project.project_demo_link)}
         </span>
       )}
-      {project.project_repo_link && isValidUrl(project.project_repo_link) && (
+      {/* The detail page header has its own "View Code" button. */}
+      {!isDetailed && project.project_repo_link && isValidUrl(project.project_repo_link) && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
             <path
@@ -92,6 +93,15 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
 
         {/* Project metadata */}
         {showMetadata && <div className='space-y-2'>{renderProjectMetadata()}</div>}
+
+        {/* Featured image: detail page only, above the description */}
+        {isDetailed && project.featured_image_url && (
+          <img
+            src={project.featured_image_url}
+            alt={`${decodeHtml(project.title.rendered)} screenshot`}
+            className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'
+          />
+        )}
 
         {/* Content/Excerpt - REQUIREMENT 4: Use Post Excerpt as card body */}
         <div

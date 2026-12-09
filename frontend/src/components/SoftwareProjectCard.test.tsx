@@ -116,6 +116,36 @@ describe('SoftwareProjectCard', () => {
     expect(screen.queryByRole('link', { name: /Live Demo/ })).not.toBeInTheDocument()
   })
 
+  it('leaves the repo link to the page header in detailed layout', () => {
+    const project = makeProject({
+      project_repo_link: 'https://github.com/org/repo',
+    })
+    render(<SoftwareProjectCard project={project} layout='detailed' />)
+    expect(screen.queryByText(/Code:/)).not.toBeInTheDocument()
+  })
+
+  it('shows the featured image above the description in detailed layout', () => {
+    const project = makeProject({ featured_image_url: 'https://media.example.com/shot.png' })
+    render(<SoftwareProjectCard project={project} layout='detailed' />)
+    const image = screen.getByRole('img', { name: 'My Project screenshot' })
+    expect(image).toHaveAttribute('src', 'https://media.example.com/shot.png')
+    const description = screen.getByText('Long content')
+    expect(
+      image.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('shows no image in detailed layout when the project has none', () => {
+    render(<SoftwareProjectCard project={makeProject()} layout='detailed' />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('does not show the featured image in summary layout', () => {
+    const project = makeProject({ featured_image_url: 'https://media.example.com/shot.png' })
+    render(<SoftwareProjectCard project={project} />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('renders no heading in detailed layout, where the page supplies the title', () => {
     render(<SoftwareProjectCard project={makeProject()} layout='detailed' />)
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
