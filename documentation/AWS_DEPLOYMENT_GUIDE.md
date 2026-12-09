@@ -428,7 +428,7 @@ To run one now: `aws ssm start-associations-once --association-ids <id> --region
 
 ### Restore
 
-> Not yet tried end to end. The test restore on dev (issue #414) must be done and its result recorded here before relying on these steps.
+> Steps 2, 3, 5 and 6 were tried on dev on 2026-12-09 (see the log below). **Step 1 (rebuilding a lost instance) and step 4 (recreating the secrets) have not been tried.**
 
 1. **Get a running WordPress.** If the instance is lost, recreate it from CDK (the user-data installs WordPress and the theme setup). Register it with SSM again (`wordpress/scripts/register-ssm.sh prod`) and re-run the instance configuration (see "Server settings through SSM").
 2. **Fetch the newest dump** with your own AWS login: `aws s3 cp s3://<bucket>/db/<stamp>.sql.gz . --region us-east-1`, then copy it to the instance.
@@ -441,7 +441,14 @@ To run one now: `aws ssm start-associations-once --association-ids <id> --region
 
 | Date | Where | Result |
 |---|---|---|
-| _pending_ | dev | |
+| 2026-12-09 | dev instance (existing) | Newest prod dump (`db/20261209T143841Z.sql.gz`, 148 KB) fetched through a 5-minute pre-signed URL by SSM Run Command, imported with `wp db import`, then rewritten for dev. The REST endpoints returned the same item counts as prod (skills, resume, software and media projects, photo collections), the plugin list matched `plugins/<stamp>.txt`, and `dev.rae-dev.com` answered 200. Not tried: step 1 (rebuilding an instance), step 4 (new secrets), wp-admin sign-in, the contact form. |
+
+What the test showed:
+
+- **A restore onto prod needs no URL rewrite.** The rewrite is only for restoring onto dev. Dry-run first: `wp search-replace --all-tables --skip-columns=guid` for the media bucket name (prod to dev; the rows are in `wp_as3cf_items`) and for `https://rae-dev.com` to `https://dev.rae-dev.com`. Anchor the apex pattern with `https://`: the bare `rae-dev.com` also matches hosts that were already rewritten. `guid` columns hold the old API host and are left alone on purpose. `siteurl` and `home` need no change, because `WP_HOME` and `WP_SITEURL` from the setup script override the options.
+- **The dump has no AWS key fields.** A search for the offload plugin's `access-key-id` and `secret-access-key` fields found none, because the offload keys are `wp-config.php` constants. It does carry the offload settings rows, the media bucket name, reCAPTCHA settings and user password hashes, which is why the dump is handled as a secret.
+- **Media files are not in the dump.** Uploads live in the media bucket, and dev's bucket is not kept in step with prod's, so a restored dev shows broken images until prod's bucket is copied over: `aws s3 sync s3://rae-portfolio-media-prod-<account>/ s3://rae-portfolio-media-dev-<account>/` (additive; 1,763 objects on 2026-12-09).
+- **Plugins and the `rewrite-uploads-to-cdn` mu-plugin are not in the dump**, only their settings. Reinstall from `plugins/<stamp>.txt`.
 
 ## Instance firewall and origin lock
 
