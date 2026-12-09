@@ -30,8 +30,11 @@ name: Deploy Theme
 # Trigger modes:
 #   - workflow_call: from release.yml (tag → dev → prod) and from
 #     preview.yml (PR release candidate → dev).
-#   - workflow_dispatch: manual redeploy of any ref. Deploying an earlier
-#     tag is also how to roll back by hand.
+#   - workflow_dispatch: manual redeploy of a branch or tag. Deploying an
+#     earlier tag is also how to roll back by hand. There is deliberately NO
+#     `ref` input here, for the reason given in deploy-frontend.yml: pick the
+#     branch or tag with GitHub's own selector ("Use workflow from", or
+#     `gh workflow run --ref`).
 
 on:
   workflow_call:
@@ -72,11 +75,6 @@ on:
         type: choice
         options: [dev, prod]
         default: dev
-      ref:
-        description: "Git ref to deploy (defaults to current main)"
-        required: false
-        type: string
-        default: ""
       force:
         description: "Deploy even if this exact theme build is already live"
         required: false
