@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useParams, Link } from '@tanstack/react-router'
 import { useSoftwareProject, useSoftwareProjects } from '../hooks/useWordPress'
 import {
@@ -11,6 +11,7 @@ import {
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import SkillsGroup from '../components/SkillsGroup'
 import MediaProjectGallery from '../components/MediaProjectGallery'
+import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import { decodeHtml } from '../utils/decodeHtml'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
@@ -34,6 +35,11 @@ const SoftwareProjectDetailPage: React.FC = () => {
   })
   useDocumentTitle(softwareProject ? decodeHtml(softwareProject.title.rendered) : undefined)
   useNoIndex(!projectLoading && (!!projectError || !softwareProject))
+
+  // One lightbox for every image on the page: the featured image, then the
+  // gallery. The element that opened it gets focus back on close.
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [lightboxTrigger, setLightboxTrigger] = useState<HTMLElement | null>(null)
 
   if (projectLoading) {
     return (
@@ -83,6 +89,32 @@ const SoftwareProjectDetailPage: React.FC = () => {
   const groupedSkills = groupSkillsByCategory(projectSkills)
   const projectState = getProjectStateBadge(softwareProject.project_state)
   const releaseDate = formatReleaseDate(softwareProject.project_release_date)
+
+  // The lightbox shows the featured image first, then the gallery in order
+  const galleryImages = softwareProject.gallery ?? []
+  const featuredImageUrl = softwareProject.featured_image_url
+  const lightboxImages: LightboxImage[] = [
+    ...(featuredImageUrl
+      ? [
+          {
+            id: `featured-${softwareProject.id}`,
+            url: featuredImageUrl,
+            alt: `${decodeHtml(softwareProject.title.rendered)} screenshot`,
+          },
+        ]
+      : []),
+    ...galleryImages.map(image => ({
+      id: image.id,
+      url: image.url,
+      alt: image.alt,
+      caption: image.caption,
+    })),
+  ]
+  const galleryOffset = featuredImageUrl ? 1 : 0
+  const openLightbox = (index: number, opener: HTMLElement) => {
+    setLightboxTrigger(opener)
+    setLightboxIndex(index)
+  }
 
   // Navigation helpers
   const currentIndex = allProjects?.findIndex(p => p.id === softwareProject.id) ?? -1
@@ -191,15 +223,17 @@ const SoftwareProjectDetailPage: React.FC = () => {
                   layout='detailed'
                   showMetadata={true}
                   showSkills={false} // We'll show skills separately below
+                  onFeaturedImageClick={opener => openLightbox(0, opener)}
                 />
               </div>
             </div>
 
             {/* Project Gallery: hidden when the project has no gallery images */}
             <MediaProjectGallery
-              images={softwareProject.gallery ?? []}
+              images={galleryImages}
               title='Project Gallery'
               imagesPerPage={6}
+              onSelectImage={(index, opener) => openLightbox(galleryOffset + index, opener)}
             />
 
             {/* Related Skills Section */}
@@ -270,6 +304,16 @@ const SoftwareProjectDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {lightboxIndex !== null && (
+        <Lightbox
+          images={lightboxImages}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          returnFocusTo={lightboxTrigger}
+        />
+      )}
     </div>
   )
 }

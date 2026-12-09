@@ -7,12 +7,19 @@ interface MediaProjectGalleryProps {
   images: GalleryImage[]
   title?: string
   imagesPerPage?: number
+  /**
+   * When given, the page owns the lightbox: a click reports the image's index
+   * in `images` and the button that was clicked, and the gallery opens nothing
+   * itself. Without it the gallery opens its own lightbox over `images`.
+   */
+  onSelectImage?: (index: number, opener: HTMLElement) => void
 }
 
 const MediaProjectGallery: React.FC<MediaProjectGalleryProps> = ({
   images,
   title = 'Project Gallery',
   imagesPerPage = 6,
+  onSelectImage,
 }) => {
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedImage, setSelectedImage] = useState<number | null>(null)
@@ -25,6 +32,10 @@ const MediaProjectGallery: React.FC<MediaProjectGalleryProps> = ({
   const [trigger, setTrigger] = useState<HTMLElement | null>(null)
 
   const openLightbox = (index: number, opener: HTMLElement) => {
+    if (onSelectImage) {
+      onSelectImage(startIndex + index, opener)
+      return
+    }
     setTrigger(opener)
     setSelectedImage(startIndex + index)
   }

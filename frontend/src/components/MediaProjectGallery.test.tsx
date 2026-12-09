@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import MediaProjectGallery from './MediaProjectGallery'
 import type { GalleryImage } from '../types/wordpress'
 
@@ -266,16 +266,35 @@ describe('MediaProjectGallery lightbox', () => {
     expect(lightboxImage()).toHaveAttribute('alt', 'Image 3')
   })
 
-  it('stays on the only image when a single-image gallery is navigated', () => {
+  it('shows a single-image gallery with no arrows to step with', () => {
     render(<MediaProjectGallery images={[image(7)]} />)
     openImage(1)
 
-    fireEvent.click(nextButton())
-    expect(lightboxImage()).toHaveAttribute('alt', 'Image 7')
-
-    fireEvent.click(prevButton())
+    expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument()
     expect(lightboxImage()).toHaveAttribute('alt', 'Image 7')
     expect(screen.getByRole('dialog', { name: 'Image 1 of 1' })).toBeInTheDocument()
+  })
+
+  it('leaves the lightbox to the page when it is given onSelectImage', () => {
+    const onSelectImage = vi.fn()
+    render(<MediaProjectGallery images={images} onSelectImage={onSelectImage} />)
+
+    const opener = screen.getByRole('button', { name: /View image 2 of/ })
+    fireEvent.click(opener)
+
+    expect(onSelectImage).toHaveBeenCalledWith(1, opener)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('reports the index in the whole list, not the page, to onSelectImage', () => {
+    const onSelectImage = vi.fn()
+    render(<MediaProjectGallery images={images} imagesPerPage={2} onSelectImage={onSelectImage} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    fireEvent.click(screen.getByRole('button', { name: /View image 3 of/ }))
+
+    expect(onSelectImage).toHaveBeenCalledWith(2, expect.any(HTMLElement))
   })
 
   describe('keyboard and focus', () => {
