@@ -4,6 +4,7 @@ import { useBlogPosts, useSoftwareProjects, useMediaProjects } from '../hooks/us
 import { decodeHtml } from '../utils/decodeHtml'
 import { stripHtml } from '../utils/stripHtml'
 import Turntable, { TURNTABLE_SONGS } from '../components/Turntable'
+import { TapeReelIcon } from '../components/icons/TapeReelIcon'
 import { FEATURES } from '../config/features'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
@@ -67,7 +68,9 @@ const HomePage: React.FC = () => {
             <div className='grid md:grid-cols-3 gap-6'>
               <div className='card bg-base-200 shadow-lg'>
                 <div className='card-body text-center'>
-                  <h3 className='card-title justify-center'>🎵 Music Industry</h3>
+                  <h3 className='card-title justify-center'>
+                    <TapeReelIcon /> Music Industry
+                  </h3>
                   <p>Recording, mixing, and studio management experience</p>
                 </div>
               </div>
@@ -186,7 +189,8 @@ const HomePage: React.FC = () => {
                   {mediaProjects && mediaProjects.length > 0 && (
                     <div>
                       <h3 className='text-xl font-semibold mb-4 flex items-center'>
-                        🎵 Media Projects
+                        <TapeReelIcon className='w-7 h-7 mr-2' />
+                        Media Projects
                         <Link to='/media' className='btn btn-ghost btn-sm ml-auto'>
                           View All →
                         </Link>
