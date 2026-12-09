@@ -167,6 +167,49 @@ describe('SoftwareProjectDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Technologies & Skills' })).not.toBeInTheDocument()
   })
 
+  it('shows the project gallery, below the project card and above the skills', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          title: { rendered: 'Second App' },
+          gallery: [1, 2].map(n => ({
+            id: 100 + n,
+            url: `https://media.test/full-${n}.jpg`,
+            thumbnail_url: `https://media.test/thumb-${n}.jpg`,
+            alt: `Screenshot ${n}`,
+          })),
+          related_skills: [makeSkill({ id: 5, skills_type: 'Front-end', skills_value: 'React' })],
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    const gallery = screen.getByRole('heading', { name: 'Project Gallery' })
+    const skills = screen.getByRole('heading', { name: 'Technologies & Skills' })
+    expect(
+      screen.getByRole('button', { name: 'View image 1 of 2: Screenshot 1' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'View image 2 of 2: Screenshot 2' })
+    ).toBeInTheDocument()
+    expect(gallery.compareDocumentPosition(skills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('hides the gallery when the project has none, or the API does not return one yet', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({ data: makeSoftwareProject({ id: 2, gallery: [] }) })
+    )
+    const { unmount } = render(<SoftwareProjectDetailPage />)
+    expect(screen.queryByRole('heading', { name: 'Project Gallery' })).not.toBeInTheDocument()
+    unmount()
+
+    useSoftwareProject.mockReturnValue(queryResult({ data: second }))
+    render(<SoftwareProjectDetailPage />)
+    expect(screen.queryByRole('heading', { name: 'Project Gallery' })).not.toBeInTheDocument()
+  })
+
   it('links to the previous and next projects', () => {
     render(<SoftwareProjectDetailPage />)
 

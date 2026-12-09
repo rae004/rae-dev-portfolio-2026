@@ -150,6 +150,26 @@
     "project_release_date": "2021-11-19",
     "project_demo_link": "https://demo.example.test/",
     "project_repo_link": "https://github.example.test/demo",
+    "gallery": [
+      {
+        "id": 9201,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Sample app screenshot 1",
+        "caption": "Sample app screenshot 1",
+        "width": 1200,
+        "height": 800
+      },
+      {
+        "id": 9202,
+        "url": "/__a11y/img/1200x800.svg",
+        "thumbnail_url": "/__a11y/img/300x200.svg",
+        "alt": "Sample app screenshot 2",
+        "caption": "Sample app screenshot 2",
+        "width": 1200,
+        "height": 800
+      }
+    ],
     "project_state": "Completed",
     "tech_categories": [
       "Tools/Practices"

@@ -10,6 +10,7 @@ import {
 } from '../utils/softwareProjectUtils'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import SkillsGroup from '../components/SkillsGroup'
+import MediaProjectGallery from '../components/MediaProjectGallery'
 import { decodeHtml } from '../utils/decodeHtml'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
@@ -193,6 +194,13 @@ const SoftwareProjectDetailPage: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* Project Gallery: hidden when the project has no gallery images */}
+            <MediaProjectGallery
+              images={softwareProject.gallery ?? []}
+              title='Project Gallery'
+              imagesPerPage={6}
+            />
 
             {/* Related Skills Section */}
             {Object.keys(groupedSkills).length > 0 && (
