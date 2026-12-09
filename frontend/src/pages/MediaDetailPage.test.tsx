@@ -212,6 +212,46 @@ describe('MediaDetailPage', () => {
     )
   })
 
+  it('shows each highlighted project with its thumbnail, falling back to the full image, and text alone without one', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([
+        makeMediaProject({
+          id: 10,
+          title: { rendered: 'With Thumb' },
+          highlighted: true,
+          featured_image_thumbnail_url: 'https://media.test/thumb.jpg',
+          featured_image_url: 'https://media.test/full.jpg',
+        }),
+        makeMediaProject({
+          id: 11,
+          title: { rendered: 'Full Only' },
+          highlighted: true,
+          featured_image_thumbnail_url: null,
+          featured_image_url: 'https://media.test/full-only.jpg',
+        }),
+        makeMediaProject({ id: 12, title: { rendered: 'No Image' }, highlighted: true }),
+        album,
+      ])
+    )
+
+    render(<MediaDetailPage />)
+
+    const tile = (title: string) =>
+      screen.getByRole('heading', { level: 3, name: title }).closest('a') as HTMLElement
+    expect(tile('With Thumb').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://media.test/thumb.jpg'
+    )
+    expect(tile('Full Only').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://media.test/full-only.jpg'
+    )
+    expect(tile('No Image').querySelector('img')).toBeNull()
+    // Decorative: the title names the link, so the image adds nothing to read out.
+    expect(tile('With Thumb').querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getByRole('link', { name: /With Thumb/ })).toHaveAttribute('href', '/media/10')
+  })
+
   it('lists every highlighted project, in /media order, with no cap', () => {
     const others = [10, 11, 12, 13].map(id =>
       makeMediaProject({

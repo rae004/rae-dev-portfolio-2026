@@ -186,25 +186,45 @@ const MediaDetailPage: React.FC = () => {
                   <h2 className='card-title text-2xl'>Highlighted Projects</h2>
                   <div className='divider'></div>
                   <div className='flex flex-wrap justify-center gap-4'>
-                    {highlightedProjects.map(project => (
-                      <div
-                        key={project.id}
-                        className='w-full sm:w-[calc(50%-0.5rem)] border-l-2 border-primary/30 pl-3'
-                      >
-                        <Link
-                          to='/media/$mediaId'
-                          params={{ mediaId: project.id.toString() }}
-                          className='block hover:bg-base-200/50 rounded p-2 transition-colors'
+                    {highlightedProjects.map(project => {
+                      // The small version, falling back to the full image
+                      const thumbnailUrl =
+                        project.featured_image_thumbnail_url || project.featured_image_url || null
+
+                      return (
+                        <div
+                          key={project.id}
+                          className='w-full sm:w-[calc(50%-0.5rem)] border-l-2 border-primary/30 pl-3'
                         >
-                          <h3 className='font-medium text-sm link link-hover'>
-                            {decodeHtml(project.title.rendered)}
-                          </h3>
-                          <p className='text-xs text-base-content/80 mt-1'>
-                            {formatMediaProjectDate(project, 'short')}
-                          </p>
-                        </Link>
-                      </div>
-                    ))}
+                          <Link
+                            to='/media/$mediaId'
+                            params={{ mediaId: project.id.toString() }}
+                            className='flex items-center gap-3 hover:bg-base-200/50 rounded p-2 transition-colors'
+                          >
+                            {thumbnailUrl && (
+                              // The title next to it names the link, so the image is decorative.
+                              <img
+                                src={thumbnailUrl}
+                                alt=''
+                                width={128}
+                                height={128}
+                                loading='lazy'
+                                decoding='async'
+                                className='w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-lg object-cover bg-base-200'
+                              />
+                            )}
+                            <div className='min-w-0'>
+                              <h3 className='font-medium text-sm link link-hover'>
+                                {decodeHtml(project.title.rendered)}
+                              </h3>
+                              <p className='text-xs text-base-content/80 mt-1'>
+                                {formatMediaProjectDate(project, 'short')}
+                              </p>
+                            </div>
+                          </Link>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
