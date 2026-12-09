@@ -98,6 +98,7 @@ export interface GalleryImage {
 export interface MediaProject extends WordPressPost {
   type: 'media-project'
   project_type: 'Music' | 'Audio_Post_Production' | null
+  highlighted?: boolean // Picked by hand in WordPress admin; absent until the theme that adds it is live
   related_skills: SkillItem[] // New field for explicit skill relationships
   gallery?: GalleryImage[] // Ordered gallery images; the featured image is separate
   featured_image_thumbnail_url?: string | null // Small (300px) featured image for list pages

@@ -157,34 +157,134 @@ describe('MediaDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Related Skills' })).not.toBeInTheDocument()
   })
 
-  it('suggests other projects of the same type only', () => {
+  it('lists only the highlighted projects, whatever their type', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([{ ...olderFilm, highlighted: true }, newerAlbum, album])
+    )
+
     render(<MediaDetailPage />)
 
-    const related = screen.getByRole('heading', { name: 'Related Projects' }).closest('.card-body')
-    expect(related).toHaveTextContent('Newer Album')
-    expect(screen.getByRole('heading', { level: 3, name: 'Newer Album' })).toBeInTheDocument()
-    expect(related).not.toHaveTextContent('Older Film')
-    expect(related).not.toHaveTextContent('Middle Album')
+    const highlighted = screen
+      .getByRole('heading', { name: 'Highlighted Projects' })
+      .closest('.card-body')
+    expect(highlighted).toHaveTextContent('Older Film')
+    expect(highlighted).not.toHaveTextContent('Newer Album')
   })
 
-  it('caps related projects at three', () => {
+  it('leaves the project being viewed out of its own list', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([
+        olderFilm,
+        { ...newerAlbum, highlighted: true },
+        { ...album, highlighted: true },
+      ])
+    )
+
+    render(<MediaDetailPage />)
+
+    const highlighted = screen
+      .getByRole('heading', { name: 'Highlighted Projects' })
+      .closest('.card-body')
+    expect(highlighted).toHaveTextContent('Newer Album')
+    expect(highlighted).not.toHaveTextContent('Middle Album')
+  })
+
+  it('puts Highlighted Projects in the main content area, two to a row with a lone last one centred', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects(
+        [10, 11, 12].map(id =>
+          makeMediaProject({ id, title: { rendered: `Album ${id}` }, highlighted: true })
+        )
+      )
+    )
+
+    render(<MediaDetailPage />)
+
+    const heading = screen.getByRole('heading', { name: 'Highlighted Projects' })
+    expect(heading.closest('.lg\\:col-span-2')).not.toBeNull()
+    expect(heading.closest('.lg\\:col-span-1')).toBeNull()
+
+    const list = heading.closest('.card-body')?.querySelector('.flex-wrap')
+    expect(list).toHaveClass('justify-center')
+    expect(list?.children).toHaveLength(3)
+    Array.from(list?.children ?? []).forEach(tile =>
+      expect(tile).toHaveClass('sm:w-[calc(50%-0.5rem)]')
+    )
+  })
+
+  it('shows each highlighted project with its thumbnail, falling back to the full image, and text alone without one', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects([
+        makeMediaProject({
+          id: 10,
+          title: { rendered: 'With Thumb' },
+          highlighted: true,
+          featured_image_thumbnail_url: 'https://media.test/thumb.jpg',
+          featured_image_url: 'https://media.test/full.jpg',
+        }),
+        makeMediaProject({
+          id: 11,
+          title: { rendered: 'Full Only' },
+          highlighted: true,
+          featured_image_thumbnail_url: null,
+          featured_image_url: 'https://media.test/full-only.jpg',
+        }),
+        makeMediaProject({ id: 12, title: { rendered: 'No Image' }, highlighted: true }),
+        album,
+      ])
+    )
+
+    render(<MediaDetailPage />)
+
+    const tile = (title: string) =>
+      screen.getByRole('heading', { level: 3, name: title }).closest('a') as HTMLElement
+    expect(tile('With Thumb').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://media.test/thumb.jpg'
+    )
+    expect(tile('Full Only').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://media.test/full-only.jpg'
+    )
+    expect(tile('No Image').querySelector('img')).toBeNull()
+    // Decorative: the title names the link, so the image adds nothing to read out.
+    expect(tile('With Thumb').querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getByRole('link', { name: /With Thumb/ })).toHaveAttribute('href', '/media/10')
+  })
+
+  it('lists every highlighted project, in /media order, with no cap', () => {
     const others = [10, 11, 12, 13].map(id =>
-      makeMediaProject({ id, title: { rendered: `Album ${id}` }, project_type: 'Music' })
+      makeMediaProject({
+        id,
+        title: { rendered: `Album ${id}` },
+        date: `20${id}-01-01T00:00:00`,
+        project_type: 'Music',
+        highlighted: true,
+      })
     )
     useMediaProjects.mockReturnValue(allProjects([album, ...others]))
 
     render(<MediaDetailPage />)
 
-    const related = screen.getByRole('heading', { name: 'Related Projects' }).closest('.card-body')
-    expect(related?.querySelectorAll('a')).toHaveLength(3)
+    const titles = screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)
+    expect(titles).toEqual(['Album 13', 'Album 12', 'Album 11', 'Album 10'])
   })
 
-  it('says so when no other project shares the type', () => {
-    useMediaProjects.mockReturnValue(allProjects([album, olderFilm]))
+  it('hides the Highlighted Projects section when none are highlighted', () => {
+    render(<MediaDetailPage />)
+
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
+  })
+
+  it('hides the section when the only highlighted project is the one being viewed', () => {
+    useMediaProject.mockReturnValue(queryResult({ data: { ...album, highlighted: true } }))
+    useMediaProjects.mockReturnValue(
+      allProjects([olderFilm, newerAlbum, { ...album, highlighted: true }])
+    )
 
     render(<MediaDetailPage />)
 
-    expect(screen.getByText('No other projects of this type found.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
   })
 
   it('links to the neighbouring projects in newest-first order', () => {
@@ -206,11 +306,11 @@ describe('MediaDetailPage', () => {
     render(<MediaDetailPage />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Middle Album' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Related Projects' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Highlighted Projects' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /previous:/i })).not.toBeInTheDocument()
   })
 
-  it('shows the release date, not the publish date, in the header and related projects', () => {
+  it('shows the release date, not the publish date, in the header and highlighted projects', () => {
     const released = {
       ...album,
       date: '2026-09-27 23:44:10',
@@ -222,6 +322,7 @@ describe('MediaDetailPage', () => {
       date: '2026-09-27 23:44:10',
       project_type: 'Music',
       music_release_date: '2011-03-24',
+      highlighted: true,
     } as Partial<MediaProject>)
     useMediaProject.mockReturnValue(queryResult({ data: released }))
     useMediaProjects.mockReturnValue(allProjects([released, sibling]))
@@ -262,5 +363,17 @@ describe('MediaDetailPage', () => {
     render(<MediaDetailPage />)
 
     expect(screen.queryByRole('button', { name: /share project/i })).not.toBeInTheDocument()
+  })
+
+  it('has no Quick Actions card, and still links back to /media from the breadcrumb and pagination', () => {
+    render(<MediaDetailPage />)
+
+    expect(screen.queryByRole('heading', { name: 'Quick Actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /back to all projects/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Media Projects' })).toHaveAttribute('href', '/media')
+    expect(screen.getByRole('link', { name: 'Back to Media Projects' })).toHaveAttribute(
+      'href',
+      '/media'
+    )
   })
 })

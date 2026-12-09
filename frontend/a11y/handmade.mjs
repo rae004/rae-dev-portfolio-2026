@@ -65,6 +65,8 @@ export const handmade = {
     // Audio post production projects, fully filled in and a sparse one.
     post(9002, 'sample-feature-film', 'Sample Feature Film', {
       project_type: 'Audio_Post_Production',
+      // Picked in admin, so the other media pages show a Highlighted Projects section.
+      highlighted: true,
       audio_project_name: 'Sample Feature Film',
       audio_director: 'Casey Director',
       audio_writers: ['Morgan Writer', 'Taylor Scribe'],

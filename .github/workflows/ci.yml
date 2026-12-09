@@ -197,6 +197,10 @@ jobs:
       - name: Public surface
         run: php wordpress/scripts/test-public-surface.php
 
+      # The highlight flag media projects return to the frontend.
+      - name: Media highlighted flag
+        run: php wordpress/scripts/test-media-highlighted.php
+
       # Which address a REST request is rate-limited as.
       - name: Client IP
         run: php wordpress/scripts/test-client-ip.php

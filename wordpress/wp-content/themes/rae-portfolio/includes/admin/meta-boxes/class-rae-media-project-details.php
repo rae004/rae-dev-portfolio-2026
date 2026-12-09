@@ -290,6 +290,7 @@ class Rae_Media_Project_Details {
 		wp_nonce_field( 'rae_media_project_nonce', 'rae_media_project_nonce_field' );
 
 		$project_type = get_post_meta( $post->ID, '_media_project_type', true );
+		$highlighted  = get_post_meta( $post->ID, '_media_highlighted', true );
 		?>
 		<table class="form-table">
 			<tr>
@@ -307,6 +308,22 @@ class Rae_Media_Project_Details {
 					</select>
 					<p class="description">
 						Select the type of media project. This determines which fields are available below.
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row">
+					<label for="media_highlighted">Highlighted</label>
+				</th>
+				<td>
+					<input type="checkbox"
+							id="media_highlighted"
+							name="media_highlighted"
+							value="1"
+							<?php checked( $highlighted, '1' ); ?> />
+					<label for="media_highlighted">Highlight this project</label>
+					<p class="description">
+						Highlighted projects are listed on every other media project page.
 					</p>
 				</td>
 			</tr>
@@ -1009,6 +1026,9 @@ class Rae_Media_Project_Details {
 				delete_post_meta( $post_id, '_media_project_type' );
 			}
 		}
+
+		// Save the highlight flag. An unchecked box is not posted, so absence means off.
+		update_post_meta( $post_id, '_media_highlighted', isset( $_POST['media_highlighted'] ) ? '1' : '0' );
 
 		// Save music project fields
 		foreach ( self::MUSIC_FIELDS as $field => $meta_key ) {

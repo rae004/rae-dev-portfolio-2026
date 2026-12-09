@@ -50,4 +50,18 @@ class RAE_Meta_Utilities {
 
 		return array();
 	}
+
+	/**
+	 * Get a checkbox flag stored as '1' (on) or '0' (off)
+	 *
+	 * A post that never saved the flag reads as off.
+	 *
+	 * @param int    $post_id  The post ID
+	 * @param string $meta_key The meta key to retrieve
+	 *
+	 * @return bool Whether the flag is on
+	 */
+	public static function get_flag_meta( int $post_id, string $meta_key ): bool {
+		return '1' === get_post_meta( $post_id, $meta_key, true );
+	}
 }
