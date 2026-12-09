@@ -122,14 +122,18 @@ describe('Lightbox', () => {
       expect(shown()).toHaveAttribute('alt', 'Photo 3')
     })
 
-    it('stays put on a single image', () => {
+    it('stays put on a single image, with no arrows to step with', () => {
       render(<Harness list={images(1)} />)
 
-      fireEvent.click(nextButton())
+      expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument()
       pressKey('ArrowLeft')
+      pressKey('ArrowRight')
 
       expect(shown()).toHaveAttribute('alt', 'Photo 1')
+      // The position is not shown for one image, but the dialog keeps its name.
       expect(screen.getByRole('dialog', { name: 'Image 1 of 1' })).toBeInTheDocument()
+      expect(screen.getByText('Image 1 of 1')).toHaveClass('sr-only')
     })
   })
 

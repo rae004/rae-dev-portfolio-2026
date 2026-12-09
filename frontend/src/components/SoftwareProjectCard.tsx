@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link } from '@tanstack/react-router'
 import type { SoftwareProject } from '../types/wordpress'
 import {
@@ -9,7 +9,6 @@ import {
   getDomainFromUrl,
 } from '../utils/softwareProjectUtils'
 import SkillPill from './SkillPill'
-import Lightbox from './Lightbox'
 import { decodeHtml } from '../utils/decodeHtml'
 
 interface SoftwareProjectCardProps {
@@ -18,6 +17,12 @@ interface SoftwareProjectCardProps {
   showMetadata?: boolean
   showSkills?: boolean
   maxSkillsPreview?: number
+  /**
+   * Called with the button that was clicked when the featured image is opened
+   * (detailed layout). The page owns the lightbox, so the featured image can
+   * be viewed together with the project's gallery.
+   */
+  onFeaturedImageClick?: (opener: HTMLElement) => void
 }
 
 const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
@@ -26,13 +31,9 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
   showMetadata = true,
   showSkills = true,
   maxSkillsPreview = 6,
+  onFeaturedImageClick,
 }) => {
   const isDetailed = layout === 'detailed'
-
-  // The featured image opens full size in the lightbox; the button that opened
-  // it gets focus back on close.
-  const [imageOpen, setImageOpen] = useState(false)
-  const [imageTrigger, setImageTrigger] = useState<HTMLElement | null>(null)
 
   // Get filtered tech skills based on selected categories
   const techSkills = getFilteredTechSkills(project, maxSkillsPreview)
@@ -104,10 +105,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
           <button
             type='button'
             className='block w-full p-0 cursor-zoom-in rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-            onClick={event => {
-              setImageTrigger(event.currentTarget)
-              setImageOpen(true)
-            }}
+            onClick={event => onFeaturedImageClick?.(event.currentTarget)}
             aria-label={`View the ${decodeHtml(project.title.rendered)} screenshot full size`}
           >
             <img
@@ -116,21 +114,6 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
               className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'
             />
           </button>
-        )}
-        {imageOpen && project.featured_image_url && (
-          <Lightbox
-            images={[
-              {
-                id: project.id,
-                url: project.featured_image_url,
-                alt: `${decodeHtml(project.title.rendered)} screenshot`,
-              },
-            ]}
-            index={0}
-            onIndexChange={() => {}}
-            onClose={() => setImageOpen(false)}
-            returnFocusTo={imageTrigger}
-          />
         )}
 
         {/* Content/Excerpt - REQUIREMENT 4: Use Post Excerpt as card body */}

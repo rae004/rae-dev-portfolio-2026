@@ -116,6 +116,8 @@ const software2 = software.map((project, index) => ({
   // One project with a demo and a repository link, the rest without a demo.
   project_demo_link: index === 1 ? 'https://demo.example.test/' : null,
   project_repo_link: index === 1 ? 'https://github.example.test/demo' : project.project_repo_link,
+  // The same project also gets a gallery, so the scan covers it.
+  gallery: index === 1 ? handmade.softwareGallery : [],
 }))
 
 const media = [...music, ...handmade.media]

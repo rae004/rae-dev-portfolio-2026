@@ -73,6 +73,7 @@ export interface SoftwareProject extends WordPressPost {
   project_repo_link?: string | null
   project_state?: 'Ongoing' | 'Future' | 'Completed' | null
   tech_categories?: string[]
+  gallery?: GalleryImage[] // Ordered gallery images; the featured image is separate
   related_skills: SkillItem[] // New field for explicit skill relationships
 }
 
@@ -83,7 +84,7 @@ export interface StreamingLink {
   type: 'audio' | 'video'
 }
 
-// One image in a media project's gallery (resolved from a WP attachment)
+// One image in a media or software project's gallery (resolved from a WP attachment)
 export interface GalleryImage {
   id: number
   url: string

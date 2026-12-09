@@ -136,21 +136,23 @@ describe('SoftwareProjectCard', () => {
     ).toBeTruthy()
   })
 
-  it('opens the featured image full size in the lightbox and closes it again', () => {
+  it('hands the clicked featured image button to the page, which owns the lightbox', () => {
     const project = makeProject({ featured_image_url: 'https://media.example.com/shot.png' })
-    render(<SoftwareProjectCard project={project} layout='detailed' />)
-    expect(screen.queryByRole('button', { name: 'Close image viewer' })).not.toBeInTheDocument()
+    const onFeaturedImageClick = vi.fn()
+    render(
+      <SoftwareProjectCard
+        project={project}
+        layout='detailed'
+        onFeaturedImageClick={onFeaturedImageClick}
+      />
+    )
 
-    fireEvent.click(screen.getByRole('button', { name: /View the My Project screenshot/ }))
-    expect(screen.getByRole('button', { name: 'Close image viewer' })).toBeInTheDocument()
-    const sources = screen.getAllByRole('img').map(img => img.getAttribute('src'))
-    expect(sources).toEqual([
-      'https://media.example.com/shot.png',
-      'https://media.example.com/shot.png',
-    ])
+    const button = screen.getByRole('button', { name: /View the My Project screenshot/ })
+    fireEvent.click(button)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close image viewer' }))
-    expect(screen.queryByRole('button', { name: 'Close image viewer' })).not.toBeInTheDocument()
+    expect(onFeaturedImageClick).toHaveBeenCalledWith(button)
+    // The card opens nothing itself.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('shows no image in detailed layout when the project has none', () => {

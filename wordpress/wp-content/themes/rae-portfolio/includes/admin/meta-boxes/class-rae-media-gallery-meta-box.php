@@ -3,16 +3,19 @@
  * Media Gallery Meta Box
  *
  * Lets an editor attach an ordered set of media-library images to a post.
- * Used twice, each with its own post type and meta key:
+ * Used three times, each with its own post type and meta key:
  *
  * - Media projects: the project gallery, stored in `_media_project_gallery`.
  *   The featured image is deliberately separate: it is the album artwork
  *   shown at the top of the project page, while the gallery holds everything
  *   else.
+ * - Software projects: the project gallery, stored in
+ *   `_software_project_gallery`. The featured image is separate: it is the
+ *   screenshot shown above the description, and the gallery holds the rest.
  * - Photo collections: the theme's photos, stored in
  *   `_photo_collection_photos`. The featured image is the theme's cover.
  *
- * Both store a list of attachment IDs in display order. The REST API resolves
+ * All store a list of attachment IDs in display order. The REST API resolves
  * them with RAE_Media_Gallery_Meta_Box::get_gallery() and get_gallery_ids().
  *
  * The edit screen submits the whole list as one comma-separated field rather
@@ -40,6 +43,11 @@ class RAE_Media_Gallery_Meta_Box {
 	 * Post meta key holding a media project's ordered gallery attachment IDs.
 	 */
 	public const META_KEY = '_media_project_gallery';
+
+	/**
+	 * Post meta key holding a software project's ordered gallery attachment IDs.
+	 */
+	public const SOFTWARE_PROJECT_META_KEY = '_software_project_gallery';
 
 	/**
 	 * Post meta key holding a photo collection's ordered attachment IDs.
@@ -486,6 +494,18 @@ class RAE_Media_Gallery_Meta_Box {
 
 // The media project gallery.
 new RAE_Media_Gallery_Meta_Box();
+
+// The software project gallery.
+new RAE_Media_Gallery_Meta_Box(
+	array(
+		'post_type'   => 'software-project',
+		'storage_key' => RAE_Media_Gallery_Meta_Box::SOFTWARE_PROJECT_META_KEY,
+		'box_id'      => 'rae_software_project_gallery',
+		'field'       => 'software_project_gallery',
+		'description' => 'Images shown in the project gallery, in this order. Drag to reorder. '
+			. 'The featured image (the screenshot above the description) is set separately in the sidebar and is not repeated here.',
+	)
+);
 
 // The photos of a photo collection (one theme on the Photos page).
 new RAE_Media_Gallery_Meta_Box(

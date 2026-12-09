@@ -203,6 +203,12 @@ class RAE_Software_Projects_API extends RAE_API_Base {
 			? get_post_meta( $post->ID, '_software_project_tech_categories', true )
 			: array();
 
+		// The project gallery; the featured image is separate
+		$data['gallery'] = RAE_Media_Gallery_Meta_Box::get_gallery(
+			$post->ID,
+			RAE_Media_Gallery_Meta_Box::SOFTWARE_PROJECT_META_KEY
+		);
+
 		// Add related skills with full skill data
 		$data['related_skills'] = $this->get_software_project_skills( $post->ID );
 

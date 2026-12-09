@@ -63,6 +63,7 @@ const Lightbox: React.FC<LightboxProps> = ({
   const count = images.length
   const totalCount = Math.max(total ?? count, count)
   const allLoaded = count >= totalCount
+  const hasSeveral = totalCount > 1
   const image = images[index]
 
   const canGoPrevious = count > 0 && (index > 0 || allLoaded)
@@ -158,13 +159,18 @@ const Lightbox: React.FC<LightboxProps> = ({
       >
         <div className='flex shrink-0 justify-between items-center mb-4'>
           {/* aria-live announces the new position as the visitor steps through */}
-          <h3 id={titleId} className='text-lg font-semibold' aria-live='polite'>
+          {/* A lone image has no position to show, but the dialog still needs its name */}
+          <h3
+            id={titleId}
+            className={`text-lg font-semibold ${hasSeveral ? '' : 'sr-only'}`}
+            aria-live='polite'
+          >
             Image {index + 1} of {totalCount}
           </h3>
           <button
             ref={closeButtonRef}
             type='button'
-            className='btn btn-sm btn-circle'
+            className='btn btn-sm btn-circle ml-auto'
             onClick={onClose}
             aria-label='Close image viewer'
           >
@@ -173,27 +179,31 @@ const Lightbox: React.FC<LightboxProps> = ({
         </div>
 
         <div className='relative flex flex-1 min-h-0 justify-center items-center'>
-          <button
-            type='button'
-            className='btn btn-circle btn-primary absolute left-4 z-10'
-            onClick={goPrevious}
-            disabled={!canGoPrevious}
-            aria-label='Previous image'
-          >
-            <ChevronLeft size='md' />
-          </button>
+          {hasSeveral && (
+            <button
+              type='button'
+              className='btn btn-circle btn-primary absolute left-4 z-10'
+              onClick={goPrevious}
+              disabled={!canGoPrevious}
+              aria-label='Previous image'
+            >
+              <ChevronLeft size='md' />
+            </button>
+          )}
 
           <img src={image.url} alt={image.alt} className='max-w-full max-h-full object-contain' />
 
-          <button
-            type='button'
-            className='btn btn-circle btn-primary absolute right-4 z-10'
-            onClick={goNext}
-            disabled={!canGoNext}
-            aria-label='Next image'
-          >
-            <ChevronRight size='md' />
-          </button>
+          {hasSeveral && (
+            <button
+              type='button'
+              className='btn btn-circle btn-primary absolute right-4 z-10'
+              onClick={goNext}
+              disabled={!canGoNext}
+              aria-label='Next image'
+            >
+              <ChevronRight size='md' />
+            </button>
+          )}
         </div>
 
         {showCaptions && image.caption && (

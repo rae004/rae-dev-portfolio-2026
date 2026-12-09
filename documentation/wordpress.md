@@ -33,7 +33,7 @@ All five use the Classic Editor, not the Block Editor.
 |---|---|---|
 | `resume` | Resume | Start and end dates, "currently employed", related skills |
 | `skill` | Skills | Category, name, weight (sort order), information URL |
-| `software-project` | Software Projects | Release date, demo link, repository link, state, related skills, which skill categories show on the card |
+| `software-project` | Software Projects | Release date, demo link, repository link, state, gallery, related skills, which skill categories show on the card |
 | `media-project` | Media Projects | Type (Music or Audio Post Production) and that type's details, streaming links, gallery, related skills |
 | `photo-collection` | Photo Collections | Cover (the featured image), order, an ordered list of photos |
 
@@ -44,8 +44,9 @@ it starts from:
 flowchart LR
   R[resume] -->|related skills| S[skill]
   SP[software-project] -->|related skills| S
+  SP -->|gallery| I[media library image]
   MP[media-project] -->|related skills| S
-  MP -->|gallery| I[media library image]
+  MP -->|gallery| I
   PC[photo-collection] -->|photos, in order| I
   PC -->|cover| I
 ```
@@ -64,7 +65,7 @@ read-only except the reCAPTCHA check.
 |---|---|
 | `GET /resume`, `/resume/<id>` | Resume items with `employment_dates` and `related_skills`, in job-date order: current roles first, then the most recently ended |
 | `GET /skills`, `/skills/<id>` | Skills with `skills_type`, `skills_value`, `skills_weight`, `skills_info_url` |
-| `GET /software-projects`, `/software-projects/<id>` | Software projects with their details and related skills |
+| `GET /software-projects`, `/software-projects/<id>` | Software projects with their details, `gallery` and related skills |
 | `GET /media-projects`, `/media-projects/<id>` | Media projects with `project_type`, the `music_*` or `audio_*` fields, `gallery`, related skills, and the featured image at full size (`featured_image_url`) and at 300 px for list pages (`featured_image_thumbnail_url`) |
 | `GET /photo-collections` | Each collection's title, cover and `photo_count`, never its photos. `?slug=` finds one; `&include_photos=<n>` adds its first photos |
 | `GET /photo-collections/<id>/photos` | One page of photos, each with its dimensions and the sizes that exist as files. Totals are in the body |

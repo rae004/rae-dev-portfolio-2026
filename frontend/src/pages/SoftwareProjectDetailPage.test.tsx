@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { SoftwareProject } from '../types/wordpress'
 import { makeSkill, makeSoftwareProject, queryResult } from '../test/fixtures'
 import { useParams } from '../test/routerMock'
 
@@ -165,6 +166,129 @@ describe('SoftwareProjectDetailPage', () => {
     render(<SoftwareProjectDetailPage />)
 
     expect(screen.queryByRole('heading', { name: 'Technologies & Skills' })).not.toBeInTheDocument()
+  })
+
+  it('shows the project gallery, below the project card and above the skills', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          title: { rendered: 'Second App' },
+          gallery: [1, 2].map(n => ({
+            id: 100 + n,
+            url: `https://media.test/full-${n}.jpg`,
+            thumbnail_url: `https://media.test/thumb-${n}.jpg`,
+            alt: `Screenshot ${n}`,
+          })),
+          related_skills: [makeSkill({ id: 5, skills_type: 'Front-end', skills_value: 'React' })],
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    const gallery = screen.getByRole('heading', { name: 'Project Gallery' })
+    const skills = screen.getByRole('heading', { name: 'Technologies & Skills' })
+    expect(
+      screen.getByRole('button', { name: 'View image 1 of 2: Screenshot 1' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'View image 2 of 2: Screenshot 2' })
+    ).toBeInTheDocument()
+    expect(gallery.compareDocumentPosition(skills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  describe('the image viewer', () => {
+    const galleryOf = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: 100 + i + 1,
+        url: `https://media.test/full-${i + 1}.jpg`,
+        thumbnail_url: `https://media.test/thumb-${i + 1}.jpg`,
+        alt: `Screenshot ${i + 1}`,
+      }))
+    const project = (extra: Partial<SoftwareProject>) =>
+      queryResult({
+        data: makeSoftwareProject({ id: 2, title: { rendered: 'Second App' }, ...extra }),
+      })
+    const shown = () => screen.getByRole('dialog').querySelector('img') as HTMLImageElement
+
+    it('pages from the featured image into the gallery, in one viewer', () => {
+      useSoftwareProject.mockReturnValue(
+        project({ featured_image_url: 'https://media.test/featured.jpg', gallery: galleryOf(2) })
+      )
+      render(<SoftwareProjectDetailPage />)
+
+      fireEvent.click(screen.getByRole('button', { name: /View the Second App screenshot/ }))
+      expect(screen.getByRole('dialog', { name: 'Image 1 of 3' })).toBeInTheDocument()
+      expect(shown()).toHaveAttribute('src', 'https://media.test/featured.jpg')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next image' }))
+      expect(screen.getByRole('dialog', { name: 'Image 2 of 3' })).toBeInTheDocument()
+      expect(shown()).toHaveAttribute('src', 'https://media.test/full-1.jpg')
+    })
+
+    it('opens a gallery image at its place after the featured image, and pages back to it', () => {
+      useSoftwareProject.mockReturnValue(
+        project({ featured_image_url: 'https://media.test/featured.jpg', gallery: galleryOf(2) })
+      )
+      render(<SoftwareProjectDetailPage />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'View image 2 of 2: Screenshot 2' }))
+      expect(screen.getByRole('dialog', { name: 'Image 3 of 3' })).toBeInTheDocument()
+      expect(shown()).toHaveAttribute('src', 'https://media.test/full-2.jpg')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Previous image' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Previous image' }))
+      expect(shown()).toHaveAttribute('src', 'https://media.test/featured.jpg')
+    })
+
+    it('numbers the gallery from 1 when there is no featured image', () => {
+      useSoftwareProject.mockReturnValue(project({ gallery: galleryOf(2) }))
+      render(<SoftwareProjectDetailPage />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'View image 1 of 2: Screenshot 1' }))
+
+      expect(screen.getByRole('dialog', { name: 'Image 1 of 2' })).toBeInTheDocument()
+      expect(shown()).toHaveAttribute('src', 'https://media.test/full-1.jpg')
+    })
+
+    it('shows no arrows when the featured image is the only image', () => {
+      useSoftwareProject.mockReturnValue(
+        project({ featured_image_url: 'https://media.test/featured.jpg' })
+      )
+      render(<SoftwareProjectDetailPage />)
+
+      fireEvent.click(screen.getByRole('button', { name: /View the Second App screenshot/ }))
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument()
+    })
+
+    it('closes and returns focus to the image that opened it', () => {
+      useSoftwareProject.mockReturnValue(project({ gallery: galleryOf(2) }))
+      render(<SoftwareProjectDetailPage />)
+
+      const opener = screen.getByRole('button', { name: 'View image 2 of 2: Screenshot 2' })
+      fireEvent.click(opener)
+      fireEvent.click(screen.getByRole('button', { name: 'Close image viewer' }))
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(opener).toHaveFocus()
+    })
+  })
+
+  it('hides the gallery when the project has none, or the API does not return one yet', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({ data: makeSoftwareProject({ id: 2, gallery: [] }) })
+    )
+    const { unmount } = render(<SoftwareProjectDetailPage />)
+    expect(screen.queryByRole('heading', { name: 'Project Gallery' })).not.toBeInTheDocument()
+    unmount()
+
+    useSoftwareProject.mockReturnValue(queryResult({ data: second }))
+    render(<SoftwareProjectDetailPage />)
+    expect(screen.queryByRole('heading', { name: 'Project Gallery' })).not.toBeInTheDocument()
   })
 
   it('links to the previous and next projects', () => {

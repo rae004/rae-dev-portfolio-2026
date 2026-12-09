@@ -37,6 +37,16 @@ const gallery = [1, 2].map(n => ({
 }))
 
 export const handmade = {
+  // Screenshots for a software project; dev has none, so the scan would never see the gallery.
+  softwareGallery: [1, 2].map(n => ({
+    id: 9200 + n,
+    url: placeholderUrl(1200, 800),
+    thumbnail_url: placeholderUrl(300, 200),
+    alt: `Sample app screenshot ${n}`,
+    caption: `Sample app screenshot ${n}`,
+    width: 1200,
+    height: 800,
+  })),
   media: [
     // A music project with collaborators, streaming links and a gallery.
     post(9001, 'sample-album', 'Sample Album', {
