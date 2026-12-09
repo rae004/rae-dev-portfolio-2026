@@ -146,7 +146,12 @@ await write('posts', [])
 const collections = []
 const bySlug = {}
 for (const summary of collectionsAll.slice(0, 2)) {
-  const [full] = await get('/photo-collections', `&slug=${summary.slug}&include_photos=40`)
+  // The slug comes from an API response, so it is encoded: a stray `&` in it
+  // must not add query parameters.
+  const [full] = await get(
+    '/photo-collections',
+    `&slug=${encodeURIComponent(summary.slug)}&include_photos=40`
+  )
   const photos = clean(full.first_page.photos).slice(0, MAX_PHOTOS)
   const page = {
     collection_id: full.id,
