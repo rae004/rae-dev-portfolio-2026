@@ -178,22 +178,19 @@ const MediaDetailPage: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
 
-          {/* Sidebar */}
-          <div className='lg:col-span-1 space-y-6'>
-            {/* Project Metadata */}
-            <MediaProjectMetadata project={mediaProject} layout='detailed' />
-
-            {/* Highlighted Projects */}
+            {/* Highlighted Projects: two to a row, a lone last item sits in the middle */}
             {!allProjectsLoading && highlightedProjects.length > 0 && (
               <div className='card bg-base-100 shadow-xl'>
                 <div className='card-body'>
-                  <h2 className='card-title'>Highlighted Projects</h2>
+                  <h2 className='card-title text-2xl'>Highlighted Projects</h2>
                   <div className='divider'></div>
-                  <div className='space-y-4'>
+                  <div className='flex flex-wrap justify-center gap-4'>
                     {highlightedProjects.map(project => (
-                      <div key={project.id} className='border-l-2 border-primary/30 pl-3'>
+                      <div
+                        key={project.id}
+                        className='w-full sm:w-[calc(50%-0.5rem)] border-l-2 border-primary/30 pl-3'
+                      >
                         <Link
                           to='/media/$mediaId'
                           params={{ mediaId: project.id.toString() }}
@@ -212,6 +209,12 @@ const MediaDetailPage: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Sidebar */}
+          <div className='lg:col-span-1 space-y-6'>
+            {/* Project Metadata */}
+            <MediaProjectMetadata project={mediaProject} layout='detailed' />
           </div>
         </div>
 

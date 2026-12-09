@@ -189,6 +189,29 @@ describe('MediaDetailPage', () => {
     expect(highlighted).not.toHaveTextContent('Middle Album')
   })
 
+  it('puts Highlighted Projects in the main content area, two to a row with a lone last one centred', () => {
+    useMediaProjects.mockReturnValue(
+      allProjects(
+        [10, 11, 12].map(id =>
+          makeMediaProject({ id, title: { rendered: `Album ${id}` }, highlighted: true })
+        )
+      )
+    )
+
+    render(<MediaDetailPage />)
+
+    const heading = screen.getByRole('heading', { name: 'Highlighted Projects' })
+    expect(heading.closest('.lg\\:col-span-2')).not.toBeNull()
+    expect(heading.closest('.lg\\:col-span-1')).toBeNull()
+
+    const list = heading.closest('.card-body')?.querySelector('.flex-wrap')
+    expect(list).toHaveClass('justify-center')
+    expect(list?.children).toHaveLength(3)
+    Array.from(list?.children ?? []).forEach(tile =>
+      expect(tile).toHaveClass('sm:w-[calc(50%-0.5rem)]')
+    )
+  })
+
   it('lists every highlighted project, in /media order, with no cap', () => {
     const others = [10, 11, 12, 13].map(id =>
       makeMediaProject({
