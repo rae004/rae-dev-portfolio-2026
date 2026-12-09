@@ -7,11 +7,11 @@ import type { MediaProject } from '../types/wordpress'
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
 
 const useMediaProject = vi.fn()
-const useMediaProjectsWithSeparation = vi.fn()
+const useMediaProjects = vi.fn()
 const useSkills = vi.fn()
 vi.mock('../hooks/useWordPress', () => ({
   useMediaProject: (...args: unknown[]) => useMediaProject(...args),
-  useMediaProjectsWithSeparation: (...args: unknown[]) => useMediaProjectsWithSeparation(...args),
+  useMediaProjects: (...args: unknown[]) => useMediaProjects(...args),
   useSkills: (...args: unknown[]) => useSkills(...args),
 }))
 
@@ -38,7 +38,7 @@ const olderFilm = makeMediaProject({
   audio_director: 'Kubrick',
 })
 
-const allProjects = (all: MediaProject[]) => queryResult({ data: { all } })
+const allProjects = (all: MediaProject[]) => queryResult({ data: all })
 
 describe('MediaDetailPage', () => {
   beforeEach(() => {
@@ -46,7 +46,7 @@ describe('MediaDetailPage', () => {
     useParams.mockReturnValue({ mediaId: '2' })
     useMediaProject.mockReturnValue(queryResult({ data: album }))
     // Deliberately out of order: the page must sort before picking neighbours.
-    useMediaProjectsWithSeparation.mockReturnValue(allProjects([olderFilm, newerAlbum, album]))
+    useMediaProjects.mockReturnValue(allProjects([olderFilm, newerAlbum, album]))
     useSkills.mockReturnValue(queryResult({ data: [] }))
   })
 
@@ -175,7 +175,7 @@ describe('MediaDetailPage', () => {
     const others = [10, 11, 12, 13].map(id =>
       makeMediaProject({ id, title: { rendered: `Album ${id}` }, project_type: 'Music' })
     )
-    useMediaProjectsWithSeparation.mockReturnValue(allProjects([album, ...others]))
+    useMediaProjects.mockReturnValue(allProjects([album, ...others]))
 
     render(<MediaDetailPage />)
 
@@ -184,7 +184,7 @@ describe('MediaDetailPage', () => {
   })
 
   it('says so when no other project shares the type', () => {
-    useMediaProjectsWithSeparation.mockReturnValue(allProjects([album, olderFilm]))
+    useMediaProjects.mockReturnValue(allProjects([album, olderFilm]))
 
     render(<MediaDetailPage />)
 
@@ -205,7 +205,7 @@ describe('MediaDetailPage', () => {
   })
 
   it('still renders the project while the list used for navigation is loading', () => {
-    useMediaProjectsWithSeparation.mockReturnValue(queryResult({ isLoading: true }))
+    useMediaProjects.mockReturnValue(queryResult({ isLoading: true }))
 
     render(<MediaDetailPage />)
 
@@ -228,7 +228,7 @@ describe('MediaDetailPage', () => {
       music_release_date: '2011-03-24',
     } as Partial<MediaProject>)
     useMediaProject.mockReturnValue(queryResult({ data: released }))
-    useMediaProjectsWithSeparation.mockReturnValue(allProjects([released, sibling]))
+    useMediaProjects.mockReturnValue(allProjects([released, sibling]))
 
     render(<MediaDetailPage />)
 
@@ -251,7 +251,7 @@ describe('MediaDetailPage', () => {
     const c = music(3, 'Newest', '2014-06-01')
     useParams.mockReturnValue({ mediaId: '2' })
     useMediaProject.mockReturnValue(queryResult({ data: b }))
-    useMediaProjectsWithSeparation.mockReturnValue(allProjects([a, c, b]))
+    useMediaProjects.mockReturnValue(allProjects([a, c, b]))
 
     render(<MediaDetailPage />)
 

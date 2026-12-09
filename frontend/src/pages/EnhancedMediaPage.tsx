@@ -1,59 +1,32 @@
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo } from 'react'
+import { useMediaProjects, useSkills } from '../hooks/useWordPress'
 import {
-  useMediaProjectsWithSeparation,
-  useMediaProjectFilters,
-  useSkills,
-} from '../hooks/useWordPress'
-import {
-  filterMusicProjects,
-  filterAudioPostProjects,
-  sortProjectsByDate,
-  sortMusicProjectsByReleaseDate,
-  sortAudioPostProjectsByReleaseDate,
-  type MusicProjectFilters,
-  type AudioPostProjectFilters,
+  EMPTY_MEDIA_FILTERS,
+  filterMediaProjects,
+  getMediaFilterOptions,
+  sortMediaProjectsForList,
+  type MediaFilterState,
 } from '../utils/mediaProjectUtils'
 import {
   getMediaProjectSkills,
   groupSkillsByCategory,
   sortSkillsInCategories,
 } from '../utils/skillMatching'
-import MediaFilterBar, { type MediaFilterState } from '../components/MediaFilterBar'
-import MediaProjectTabs from '../components/MediaProjectTabs'
+import MediaFilterBar from '../components/MediaFilterBar'
+import MediaProjectList from '../components/MediaProjectList'
 import SkillsGroup from '../components/SkillsGroup'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
-import type { MusicProject, AudioPostProject, SkillItem } from '../types/wordpress'
+import type { SkillItem } from '../types/wordpress'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const EnhancedMediaPage: React.FC = () => {
-  // State for active tab
-  const [activeTab, setActiveTab] = useState<'all' | 'music' | 'audioPost'>('all')
+  const [filters, setFilters] = useState<MediaFilterState>(EMPTY_MEDIA_FILTERS)
 
-  // State for filters
-  const [filters, setFilters] = useState<MediaFilterState>({
-    projectType: 'all',
-    musicArtist: '',
-    musicGenre: '',
-    musicRecordLabel: '',
-    audioDirector: '',
-    audioStudio: '',
-    audioGenre: '',
-    search: '',
-  })
-
-  // Fetch media projects with separation
   const {
-    data: projectsData,
+    data: projects,
     isLoading,
     error,
-  } = useMediaProjectsWithSeparation({
-    per_page: 100,
-    orderby: 'date',
-    order: 'desc',
-  })
-
-  // Get available filter options
-  const availableFilters = useMediaProjectFilters({
+  } = useMediaProjects({
     per_page: 100,
     orderby: 'date',
     order: 'desc',
@@ -62,103 +35,27 @@ const EnhancedMediaPage: React.FC = () => {
   // Fetch all skills for processing
   const { data: allSkills } = useSkills({ per_page: 100 })
 
-  // Apply filters to projects
-  const filteredProjects = useMemo(() => {
-    if (!projectsData) {
-      return {
-        musicProjects: [] as MusicProject[],
-        audioPostProjects: [] as AudioPostProject[],
-        uncategorizedProjects: [],
-      }
-    }
+  // One list for every project, newest release first
+  const sortedProjects = useMemo(() => sortMediaProjectsForList(projects ?? []), [projects])
 
-    let filteredMusic = projectsData.musicProjects
-    let filteredAudioPost = projectsData.audioPostProjects
+  // Filter options come from every project, not from the filtered list
+  const availableFilters = useMemo(() => getMediaFilterOptions(sortedProjects), [sortedProjects])
 
-    // Apply music project filters
-    if (filters.search || filters.musicArtist || filters.musicGenre || filters.musicRecordLabel) {
-      const musicFilters: MusicProjectFilters = {
-        search: filters.search || undefined,
-        artist: filters.musicArtist || undefined,
-        genre: filters.musicGenre || undefined,
-        recordLabel: filters.musicRecordLabel || undefined,
-      }
-      filteredMusic = filterMusicProjects(projectsData.musicProjects, musicFilters)
-    }
-
-    // Apply audio post project filters
-    if (filters.search || filters.audioDirector || filters.audioStudio || filters.audioGenre) {
-      const audioFilters: AudioPostProjectFilters = {
-        search: filters.search || undefined,
-        director: filters.audioDirector || undefined,
-        studio: filters.audioStudio || undefined,
-        genre: filters.audioGenre || undefined,
-      }
-      filteredAudioPost = filterAudioPostProjects(projectsData.audioPostProjects, audioFilters)
-    }
-
-    return {
-      musicProjects: sortMusicProjectsByReleaseDate(filteredMusic, 'desc'),
-      audioPostProjects: sortAudioPostProjectsByReleaseDate(filteredAudioPost, 'desc'),
-      uncategorizedProjects: sortProjectsByDate(projectsData.uncategorizedProjects, 'desc'),
-    }
-  }, [projectsData, filters])
-
-  // Handle filter changes
-  const handleFiltersChange = useCallback((newFilters: MediaFilterState) => {
-    setFilters(newFilters)
-
-    // Update active tab based on project type filter
-    if (newFilters.projectType === 'Music') {
-      setActiveTab('music')
-    } else if (newFilters.projectType === 'Audio_Post_Production') {
-      setActiveTab('audioPost')
-    } else if (newFilters.projectType === 'all') {
-      setActiveTab('all')
-    }
-  }, [])
-
-  // Handle tab changes
-  const handleTabChange = useCallback(
-    (tab: 'all' | 'music' | 'audioPost') => {
-      setActiveTab(tab)
-
-      // Update project type filter to match tab
-      if (tab === 'music') {
-        handleFiltersChange({ ...filters, projectType: 'Music' })
-      } else if (tab === 'audioPost') {
-        handleFiltersChange({ ...filters, projectType: 'Audio_Post_Production' })
-      } else {
-        handleFiltersChange({ ...filters, projectType: 'all' })
-      }
-    },
-    [filters, handleFiltersChange]
+  const filteredProjects = useMemo(
+    () => filterMediaProjects(sortedProjects, filters),
+    [sortedProjects, filters]
   )
-
-  // Calculate project counts for display
-  const projectCounts = projectsData?.counts || {
-    total: 0,
-    music: 0,
-    audioPost: 0,
-    uncategorized: 0,
-  }
 
   // Process dynamic skills from all media projects
   const mediaProjectSkills = useMemo(() => {
-    if (!projectsData || !allSkills) {
+    if (!allSkills) {
       return {}
     }
-
-    const allProjects = [
-      ...projectsData.musicProjects,
-      ...projectsData.audioPostProjects,
-      ...projectsData.uncategorizedProjects,
-    ]
 
     // Collect all unique skills from media projects
     const uniqueSkills = new Map<number, SkillItem>()
 
-    allProjects.forEach(project => {
+    sortedProjects.forEach(project => {
       const projectSkills = getMediaProjectSkills(project, allSkills)
       projectSkills.forEach(skill => {
         uniqueSkills.set(skill.id, skill)
@@ -169,7 +66,7 @@ const EnhancedMediaPage: React.FC = () => {
     const skillsArray = Array.from(uniqueSkills.values())
     const groupedSkills = groupSkillsByCategory(skillsArray)
     return sortSkillsInCategories(groupedSkills)
-  }, [projectsData, allSkills])
+  }, [sortedProjects, allSkills])
 
   useDocumentTitle('Media Projects')
 
@@ -212,24 +109,22 @@ const EnhancedMediaPage: React.FC = () => {
         {/* Content */}
         {!isLoading && !error && (
           <>
-            {/* Filter Bar */}
-            <MediaFilterBar
-              filters={filters}
-              onFiltersChange={handleFiltersChange}
-              availableFilters={availableFilters}
-              projectCounts={projectCounts}
-            />
+            {sortedProjects.length > 0 && (
+              <>
+                <MediaFilterBar
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  availableFilters={availableFilters}
+                />
 
-            {/* Project Tabs */}
-            <MediaProjectTabs
-              musicProjects={filteredProjects.musicProjects}
-              audioPostProjects={filteredProjects.audioPostProjects}
-              uncategorizedProjects={filteredProjects.uncategorizedProjects}
-              allSkills={allSkills}
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isLoading={isLoading}
-            />
+                <MediaProjectList
+                  projects={filteredProjects}
+                  totalCount={sortedProjects.length}
+                  allSkills={allSkills}
+                  onClearFilters={() => setFilters(EMPTY_MEDIA_FILTERS)}
+                />
+              </>
+            )}
 
             {/* Dynamic Skills Section */}
             {Object.keys(mediaProjectSkills).length > 0 && (
@@ -248,7 +143,7 @@ const EnhancedMediaPage: React.FC = () => {
         )}
 
         {/* Fallback Content for Empty State */}
-        {!isLoading && !error && projectCounts.total === 0 && (
+        {!isLoading && !error && sortedProjects.length === 0 && (
           <div className='card bg-base-100 shadow-xl'>
             <div className='card-body text-center py-12'>
               <div className='text-6xl mb-4'>🎵</div>

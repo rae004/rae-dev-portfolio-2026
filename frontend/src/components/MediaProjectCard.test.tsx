@@ -81,19 +81,12 @@ describe('MediaProjectCard', () => {
     expect(screen.getByRole('link', { name: 'Untitled' })).toHaveAttribute('href', '/media/21')
   })
 
-  it('renders a "Music" type badge for music projects', () => {
-    render(<MediaProjectCard project={makeMusic()} />)
-    expect(screen.getByText('Music')).toHaveClass('badge-primary')
-  })
+  it('shows no project type badge: the list does not split projects by type', () => {
+    const { rerender } = render(<MediaProjectCard project={makeMusic()} />)
+    expect(screen.queryByText('Music')).not.toBeInTheDocument()
 
-  it('renders an "Audio Post" type badge for audio post projects', () => {
-    render(<MediaProjectCard project={makeAudioPost()} />)
-    expect(screen.getByText('Audio Post')).toHaveClass('badge-secondary')
-  })
-
-  it('renders a "Project" badge for uncategorized projects', () => {
-    render(<MediaProjectCard project={makeMedia({ project_type: null })} />)
-    expect(screen.getByText('Project')).toHaveClass('badge-neutral')
+    rerender(<MediaProjectCard project={makeAudioPost()} />)
+    expect(screen.queryByText('Audio Post')).not.toBeInTheDocument()
   })
 
   it('shows artist + genre metadata for music projects', () => {

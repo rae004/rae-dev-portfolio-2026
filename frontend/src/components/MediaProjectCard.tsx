@@ -39,17 +39,6 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
   const skillsPreview = getSkillPreview(projectSkills, maxSkillsPreview)
   const remainingCount = getRemainingSkillsCount(projectSkills, maxSkillsPreview)
 
-  // Helper function to get project type badge
-  const getProjectTypeBadge = () => {
-    if (isMusicProject(project)) {
-      return <div className='badge badge-primary badge-sm'>Music</div>
-    }
-    if (isAudioPostProject(project)) {
-      return <div className='badge badge-secondary badge-sm'>Audio Post</div>
-    }
-    return <div className='badge badge-neutral badge-sm'>Project</div>
-  }
-
   // Helper function to render music project metadata
   const renderMusicMetadata = (musicProject: MusicProject) => (
     <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
@@ -191,10 +180,11 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
                 </Link>
               )}
             </h3>
-            <div className='flex items-center gap-2'>
-              {getProjectTypeBadge()}
-              {displayMonth && <div className='badge badge-outline badge-sm'>{displayMonth}</div>}
-            </div>
+            {displayMonth && (
+              <div className='flex items-center gap-2'>
+                <div className='badge badge-outline badge-sm'>{displayMonth}</div>
+              </div>
+            )}
           </div>
 
           {displayDate && (

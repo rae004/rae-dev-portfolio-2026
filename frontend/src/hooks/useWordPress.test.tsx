@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import type { MediaProject } from '../types/wordpress'
 
 vi.mock('../services/wordpress', () => {
   class WordPressAPIError extends Error {
@@ -54,8 +53,6 @@ import {
   useBlogPost,
   useSocialLinks,
   useWordPressHealth,
-  useMediaProjectsWithSeparation,
-  useMediaProjectFilters,
   usePhotoCollections,
   usePhotoCollection,
   useCollectionPhotos,
@@ -70,40 +67,6 @@ const wrapper = ({ children }: { children: ReactNode }) => {
   })
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
-
-const makeMedia = (overrides: Partial<MediaProject>): MediaProject =>
-  ({
-    id: 1,
-    title: { rendered: 'Untitled' },
-    project_type: null,
-    related_skills: [],
-    ...overrides,
-  }) as unknown as MediaProject
-
-const mediaProjects: MediaProject[] = [
-  makeMedia({
-    id: 1,
-    project_type: 'Music',
-    music_artist_name: 'Zed',
-    music_genre: 'Rock',
-    music_record_label: 'Indie Co',
-  }),
-  makeMedia({
-    id: 2,
-    project_type: 'Music',
-    music_artist_name: 'Abba',
-    music_genre: 'Rock',
-    music_record_label: null,
-  }),
-  makeMedia({
-    id: 3,
-    project_type: 'Audio_Post_Production',
-    audio_director: 'Kubrick',
-    audio_studios: ['Skywalker', 'Abbey Road'],
-    audio_genre: 'Documentary',
-  }),
-  makeMedia({ id: 4, project_type: null }),
-]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -430,77 +393,6 @@ describe('useWordPressHealth', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual({ namespace: 'wp/v2', routes: {} })
-  })
-})
-
-describe('useMediaProjectsWithSeparation', () => {
-  it('is loading with no data before the request resolves', () => {
-    api.getMediaProjects.mockReturnValue(new Promise(() => {}))
-
-    const { result } = renderHook(() => useMediaProjectsWithSeparation(), { wrapper })
-
-    expect(result.current.isLoading).toBe(true)
-    expect(result.current.data).toBeUndefined()
-    expect(result.current.error).toBeNull()
-  })
-
-  it('splits projects into music, audio post and uncategorized with counts', async () => {
-    api.getMediaProjects.mockResolvedValue(mediaProjects)
-
-    const { result } = renderHook(() => useMediaProjectsWithSeparation({ per_page: 100 }), {
-      wrapper,
-    })
-
-    await waitFor(() => expect(result.current.data).toBeDefined())
-    const data = result.current.data!
-    expect(data.all).toHaveLength(4)
-    expect(data.musicProjects.map(p => p.id)).toEqual([1, 2])
-    expect(data.audioPostProjects.map(p => p.id)).toEqual([3])
-    expect(data.uncategorizedProjects.map(p => p.id)).toEqual([4])
-    expect(data.counts).toEqual({ total: 4, music: 2, audioPost: 1, uncategorized: 1 })
-    expect(api.getMediaProjects).toHaveBeenCalledWith({ per_page: 100 })
-  })
-
-  it('passes the error through and leaves data undefined', async () => {
-    api.getMediaProjects.mockRejectedValue(new WordPressAPIError('Boom', 'network_error', 0))
-
-    const { result } = renderHook(() => useMediaProjectsWithSeparation(), { wrapper })
-
-    await waitFor(() => expect(result.current.error).not.toBeNull())
-    expect(result.current.error?.code).toBe('network_error')
-    expect(result.current.data).toBeUndefined()
-    expect(result.current.isLoading).toBe(false)
-  })
-})
-
-describe('useMediaProjectFilters', () => {
-  it('returns empty option lists until projects load', () => {
-    api.getMediaProjects.mockReturnValue(new Promise(() => {}))
-
-    const { result } = renderHook(() => useMediaProjectFilters(), { wrapper })
-
-    expect(result.current).toEqual({
-      musicFilters: { artists: [], genres: [], recordLabels: [] },
-      audioPostFilters: { directors: [], studios: [], genres: [] },
-    })
-  })
-
-  it('derives sorted, de-duplicated filter options from the loaded projects', async () => {
-    api.getMediaProjects.mockResolvedValue(mediaProjects)
-
-    const { result } = renderHook(() => useMediaProjectFilters(), { wrapper })
-
-    await waitFor(() => expect(result.current.musicFilters.artists).toHaveLength(2))
-    expect(result.current.musicFilters).toEqual({
-      artists: ['Abba', 'Zed'],
-      genres: ['Rock'],
-      recordLabels: ['Indie Co'],
-    })
-    expect(result.current.audioPostFilters).toEqual({
-      directors: ['Kubrick'],
-      studios: ['Abbey Road', 'Skywalker'],
-      genres: ['Documentary'],
-    })
   })
 })
 

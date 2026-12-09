@@ -7,7 +7,6 @@ import {
   type QueryKey,
   type UseQueryOptions,
 } from '@tanstack/react-query'
-import { useMemo } from 'react'
 import { wordpressApi, WordPressAPIError } from '../services/wordpress'
 import { PHOTOS_PER_PAGE } from '../config/earlyApi'
 import type {
@@ -15,8 +14,6 @@ import type {
   SoftwareProject,
   MediaProject,
   MediaProjectQueryParams,
-  MusicProject,
-  AudioPostProject,
   PhotoCollection,
   PhotoPage,
   SkillItem,
@@ -25,12 +22,6 @@ import type {
   WordPressPost,
   WordPressQueryParams,
 } from '../types/wordpress'
-import {
-  separateProjectsByType,
-  getMusicProjectFilters,
-  getAudioPostProjectFilters,
-  getProjectCounts,
-} from '../utils/mediaProjectUtils'
 
 // Query keys for consistent caching
 export const queryKeys = {
@@ -383,84 +374,4 @@ export function useWordPressHealth(
     gcTime: 15 * 60 * 1000, // 15 minutes
     ...options,
   })
-}
-
-// Enhanced media project hooks with filtering and project type separation
-export interface UseMediaProjectsWithSeparationResult {
-  data?: {
-    all: MediaProject[]
-    musicProjects: MusicProject[]
-    audioPostProjects: AudioPostProject[]
-    uncategorizedProjects: MediaProject[]
-    counts: {
-      total: number
-      music: number
-      audioPost: number
-      uncategorized: number
-    }
-  }
-  isLoading: boolean
-  error: WordPressAPIError | null
-}
-
-export function useMediaProjectsWithSeparation(
-  params?: MediaProjectQueryParams,
-  options?: Omit<UseQueryOptions<MediaProject[], WordPressAPIError>, 'queryKey' | 'queryFn'>
-): UseMediaProjectsWithSeparationResult {
-  const query = useMediaProjects(params, options)
-
-  const processedData = useMemo(() => {
-    if (!query.data) return undefined
-
-    const separated = separateProjectsByType(query.data)
-    const counts = getProjectCounts(query.data)
-
-    return {
-      all: query.data,
-      ...separated,
-      counts,
-    }
-  }, [query.data])
-
-  return {
-    data: processedData,
-    isLoading: query.isLoading,
-    error: query.error,
-  }
-}
-
-export interface UseMediaProjectFiltersResult {
-  musicFilters: {
-    artists: string[]
-    genres: string[]
-    recordLabels: string[]
-  }
-  audioPostFilters: {
-    directors: string[]
-    studios: string[]
-    genres: string[]
-  }
-}
-
-export function useMediaProjectFilters(
-  params?: MediaProjectQueryParams,
-  options?: Omit<UseQueryOptions<MediaProject[], WordPressAPIError>, 'queryKey' | 'queryFn'>
-): UseMediaProjectFiltersResult {
-  const { data } = useMediaProjectsWithSeparation(params, options)
-
-  const filters = useMemo(() => {
-    if (!data) {
-      return {
-        musicFilters: { artists: [], genres: [], recordLabels: [] },
-        audioPostFilters: { directors: [], studios: [], genres: [] },
-      }
-    }
-
-    return {
-      musicFilters: getMusicProjectFilters(data.musicProjects),
-      audioPostFilters: getAudioPostProjectFilters(data.audioPostProjects),
-    }
-  }, [data])
-
-  return filters
 }
