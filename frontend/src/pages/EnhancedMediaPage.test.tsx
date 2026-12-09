@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { navigate, useSearch } from '../test/routerMock'
 import { makeMediaProject, makeSkill, queryResult } from '../test/fixtures'
 import type { MediaProject } from '../types/wordpress'
 
@@ -64,6 +65,7 @@ const optionsOf = (allOption: string) =>
 describe('EnhancedMediaPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useSearch.mockReturnValue({})
     useMediaProjects.mockReturnValue(queryResult({ data: projects }))
     useSkills.mockReturnValue(queryResult({ data: [] }))
   })
@@ -199,6 +201,120 @@ describe('EnhancedMediaPage', () => {
 
     expect(cardTitles()).toHaveLength(3)
     expect(screen.queryByText(/active$/)).not.toBeInTheDocument()
+  })
+
+  describe('filters in the URL', () => {
+    const lastNavigation = () => navigate.mock.calls.at(-1)?.[0]
+
+    it('applies the filters from the URL when the page loads', () => {
+      useSearch.mockReturnValue({ studio: 'Fidelitorium Recordings', genre: 'Jazz' })
+
+      render(<EnhancedMediaPage />)
+
+      expect(cardTitles()).toEqual(['New Jazz Album'])
+      expect(selectWithOption('All Studios')).toHaveValue('Fidelitorium Recordings')
+      expect(selectWithOption('All Genres')).toHaveValue('Jazz')
+      expect(screen.getByText('2 active')).toBeInTheDocument()
+    })
+
+    it('applies a search term from the URL', () => {
+      useSearch.mockReturnValue({ q: 'film' })
+
+      render(<EnhancedMediaPage />)
+
+      expect(cardTitles()).toEqual(['Short Film'])
+      expect(screen.getByPlaceholderText(/search by title/i)).toHaveValue('film')
+    })
+
+    it('opens the filter panel when the URL carries a filter, and leaves it closed otherwise', () => {
+      useSearch.mockReturnValue({ genre: 'Jazz' })
+      const { unmount } = render(<EnhancedMediaPage />)
+      expect(screen.getByRole('button', { name: 'Hide filters' })).toBeInTheDocument()
+      unmount()
+
+      useSearch.mockReturnValue({})
+      render(<EnhancedMediaPage />)
+      expect(screen.getByRole('button', { name: 'Show filters' })).toBeInTheDocument()
+    })
+
+    it('writes a chosen filter to the URL, replacing the history entry without scrolling', () => {
+      render(<EnhancedMediaPage />)
+
+      fireEvent.change(selectWithOption('All Artists'), { target: { value: 'Zed' } })
+
+      expect(lastNavigation()).toEqual({
+        search: { artist: 'Zed' },
+        replace: true,
+        resetScroll: false,
+      })
+    })
+
+    it('writes the search text to the URL as it is typed, keeping other filters', () => {
+      useSearch.mockReturnValue({ genre: 'Jazz' })
+      render(<EnhancedMediaPage />)
+
+      fireEvent.change(screen.getByPlaceholderText(/search by title/i), {
+        target: { value: 'new ' },
+      })
+
+      expect(lastNavigation().search).toEqual({ q: 'new', genre: 'Jazz' })
+      // The box keeps the space the visitor just typed.
+      expect(screen.getByPlaceholderText(/search by title/i)).toHaveValue('new ')
+    })
+
+    it('Clear All empties the URL', () => {
+      useSearch.mockReturnValue({ genre: 'Jazz', q: 'new' })
+      render(<EnhancedMediaPage />)
+
+      fireEvent.click(screen.getByRole('button', { name: /clear all/i }))
+
+      expect(lastNavigation().search).toEqual({})
+      expect(cardTitles()).toHaveLength(3)
+    })
+
+    it('follows the URL when it changes, as with Back and Forward', () => {
+      useSearch.mockReturnValue({ genre: 'Jazz' })
+      const { rerender } = render(<EnhancedMediaPage />)
+      expect(cardTitles()).toEqual(['New Jazz Album'])
+
+      useSearch.mockReturnValue({ artist: 'Zed' })
+      rerender(<EnhancedMediaPage />)
+
+      expect(cardTitles()).toEqual(['Old Rock Album'])
+      expect(selectWithOption('All Genres')).toHaveValue('')
+    })
+
+    it('drops a filter value no project has, from the list and from the URL', () => {
+      useSearch.mockReturnValue({ artist: 'Renamed Artist', genre: 'jazz' })
+
+      render(<EnhancedMediaPage />)
+
+      expect(cardTitles()).toEqual(['New Jazz Album'])
+      expect(selectWithOption('All Artists')).toHaveValue('')
+      expect(selectWithOption('All Genres')).toHaveValue('Jazz')
+      expect(lastNavigation()).toEqual({
+        search: { genre: 'Jazz' },
+        replace: true,
+        resetScroll: false,
+      })
+    })
+
+    it('does not touch the URL when nothing needs cleaning', () => {
+      useSearch.mockReturnValue({ genre: 'Jazz' })
+
+      render(<EnhancedMediaPage />)
+
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('keeps URL filters while projects are still loading', () => {
+      useSearch.mockReturnValue({ artist: 'Zed' })
+      useMediaProjects.mockReturnValue(queryResult({ isLoading: true }))
+
+      render(<EnhancedMediaPage />)
+
+      expect(navigate).not.toHaveBeenCalled()
+    })
   })
 
   it('summarizes the skills used across projects, de-duplicated', () => {

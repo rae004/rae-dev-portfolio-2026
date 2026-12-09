@@ -1,12 +1,15 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect, useCallback } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useMediaProjects, useSkills } from '../hooks/useWordPress'
 import {
   EMPTY_MEDIA_FILTERS,
   filterMediaProjects,
   getMediaFilterOptions,
+  resolveMediaFilters,
   sortMediaProjectsForList,
   type MediaFilterState,
 } from '../utils/mediaProjectUtils'
+import { parseMediaSearch, sameMediaSearch, toMediaSearch } from '../utils/mediaSearchParams'
 import {
   getMediaProjectSkills,
   groupSkillsByCategory,
@@ -20,7 +23,32 @@ import type { SkillItem } from '../types/wordpress'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const EnhancedMediaPage: React.FC = () => {
-  const [filters, setFilters] = useState<MediaFilterState>(EMPTY_MEDIA_FILTERS)
+  // The filters live in the URL (/media?q=...&artist=...), so a reload keeps
+  // them and a link can be shared.
+  const urlSearch = useSearch({ from: '/media/' })
+  const navigate = useNavigate({ from: '/media' })
+  const urlFilters = useMemo(() => parseMediaSearch(urlSearch), [urlSearch])
+
+  // A local copy keeps typing in the search box immediate. It follows the URL
+  // whenever the URL changes to something else (Back / Forward, a new link).
+  const [filters, setLocalFilters] = useState<MediaFilterState>(urlFilters)
+  const [seenUrlFilters, setSeenUrlFilters] = useState(urlFilters)
+  if (seenUrlFilters !== urlFilters) {
+    setSeenUrlFilters(urlFilters)
+    if (!sameMediaSearch(filters, urlFilters)) setLocalFilters(urlFilters)
+  }
+
+  // Replace the current history entry: no new entry per keystroke or choice.
+  const setFilters = useCallback(
+    (next: MediaFilterState) => {
+      setLocalFilters(next)
+      navigate({ search: toMediaSearch(next), replace: true, resetScroll: false })
+    },
+    [navigate]
+  )
+
+  // A link that arrives with filters opens the panel so they can be seen.
+  const [startExpanded] = useState(() => !sameMediaSearch(urlFilters, EMPTY_MEDIA_FILTERS))
 
   const {
     data: projects,
@@ -41,9 +69,22 @@ const EnhancedMediaPage: React.FC = () => {
   // Filter options come from every project, not from the filtered list
   const availableFilters = useMemo(() => getMediaFilterOptions(sortedProjects), [sortedProjects])
 
+  // Once projects are loaded, drop select values no project has (a stale link)
+  const activeFilters = useMemo(
+    () => (sortedProjects.length > 0 ? resolveMediaFilters(filters, availableFilters) : filters),
+    [sortedProjects, filters, availableFilters]
+  )
+
+  // ...and take them out of the URL too
+  useEffect(() => {
+    if (!sameMediaSearch(activeFilters, filters)) {
+      navigate({ search: toMediaSearch(activeFilters), replace: true, resetScroll: false })
+    }
+  }, [activeFilters, filters, navigate])
+
   const filteredProjects = useMemo(
-    () => filterMediaProjects(sortedProjects, filters),
-    [sortedProjects, filters]
+    () => filterMediaProjects(sortedProjects, activeFilters),
+    [sortedProjects, activeFilters]
   )
 
   // Process dynamic skills from all media projects
@@ -112,9 +153,10 @@ const EnhancedMediaPage: React.FC = () => {
             {sortedProjects.length > 0 && (
               <>
                 <MediaFilterBar
-                  filters={filters}
+                  filters={activeFilters}
                   onFiltersChange={setFilters}
                   availableFilters={availableFilters}
+                  defaultExpanded={startExpanded}
                 />
 
                 <MediaProjectList

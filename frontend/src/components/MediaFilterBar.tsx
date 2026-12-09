@@ -9,6 +9,8 @@ interface MediaFilterBarProps {
   filters: MediaFilterState
   onFiltersChange: (filters: MediaFilterState) => void
   availableFilters: MediaFilterOptions
+  /** Start with the filter panel open, e.g. when a link arrives with filters set. */
+  defaultExpanded?: boolean
 }
 
 const SELECTS: {
@@ -27,9 +29,10 @@ const MediaFilterBar: React.FC<MediaFilterBarProps> = ({
   filters,
   onFiltersChange,
   availableFilters,
+  defaultExpanded = false,
 }) => {
   // State for collapsible filter section
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded)
   const panelId = useId()
 
   const updateFilter = (key: keyof MediaFilterState, value: string) => {
