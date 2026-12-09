@@ -114,6 +114,7 @@ describe('SoftwareProjectCard', () => {
     })
     render(<SoftwareProjectCard project={project} layout='detailed' />)
     expect(screen.queryByRole('link', { name: /Live Demo/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Demo:/)).not.toBeInTheDocument()
   })
 
   it('leaves the repo link to the page header in detailed layout', () => {

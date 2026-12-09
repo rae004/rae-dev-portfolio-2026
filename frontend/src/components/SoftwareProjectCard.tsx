@@ -55,8 +55,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
           Demo: {getDomainFromUrl(project.project_demo_link)}
         </span>
       )}
-      {/* The detail page header has its own "View Code" button. */}
-      {!isDetailed && project.project_repo_link && isValidUrl(project.project_repo_link) && (
+      {project.project_repo_link && isValidUrl(project.project_repo_link) && (
         <span className='flex items-center gap-1'>
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
             <path
@@ -97,8 +96,8 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
           </div>
         </div>
 
-        {/* Project metadata */}
-        {showMetadata && <div className='space-y-2'>{renderProjectMetadata()}</div>}
+        {/* Project metadata: the detail page header already has "Live Demo" and "View Code" buttons */}
+        {showMetadata && !isDetailed && <div className='space-y-2'>{renderProjectMetadata()}</div>}
 
         {/* Featured image: detail page only, above the description */}
         {isDetailed && project.featured_image_url && (
