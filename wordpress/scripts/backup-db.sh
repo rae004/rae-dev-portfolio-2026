@@ -44,8 +44,9 @@ done
 
 [ -n "$BUCKET" ] && [ -n "$REGION" ] || usage
 
-# cloud-init's PATH leaves out /usr/local/bin, where wp-cli lives.
-export PATH="/usr/local/sbin:/usr/local/bin:$PATH"
+# cloud-init's PATH leaves out /usr/local/bin, where wp-cli lives. Appended,
+# so anything already earlier on PATH still wins.
+export PATH="$PATH:/usr/local/sbin:/usr/local/bin"
 
 command -v wp >/dev/null || { echo "backup-db: wp-cli not found" >&2; exit 1; }
 command -v aws >/dev/null || { echo "backup-db: aws cli not found" >&2; exit 1; }
