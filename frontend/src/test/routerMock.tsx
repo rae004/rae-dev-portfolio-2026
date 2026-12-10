@@ -30,12 +30,16 @@ export const Link = ({
   params,
   children,
   className,
+  title,
+  'aria-label': ariaLabel,
 }: {
   to: string
   params?: Record<string, string>
   search?: Record<string, string>
   children: ReactNode
   className?: string
+  title?: string
+  'aria-label'?: string
 }) => {
   let href = to
   if (params) {
@@ -44,7 +48,7 @@ export const Link = ({
     })
   }
   return (
-    <a href={href} className={className}>
+    <a href={href} className={className} title={title} aria-label={ariaLabel}>
       {children}
     </a>
   )

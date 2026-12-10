@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { SoftwareProject } from '../types/wordpress'
 import { makeSkill, makeSoftwareProject, queryResult } from '../test/fixtures'
 import { useParams } from '../test/routerMock'
@@ -291,16 +291,26 @@ describe('SoftwareProjectDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Project Gallery' })).not.toBeInTheDocument()
   })
 
-  it('links to the previous and next projects', () => {
+  it('puts compact Previous / Next in the title row and the full set in the footer', () => {
     render(<SoftwareProjectDetailPage />)
 
-    expect(screen.getByRole('link', { name: /previous.*first app/i })).toHaveAttribute(
+    const header = screen.getByRole('navigation', { name: 'Previous and next project' })
+    expect(within(header).getByRole('link', { name: /previous.*first app/i })).toHaveAttribute(
       'href',
       '/projects/1'
     )
-    expect(screen.getByRole('link', { name: /next.*third app/i })).toHaveAttribute(
+    expect(within(header).getByRole('link', { name: /next.*third app/i })).toHaveAttribute(
       'href',
       '/projects/3'
+    )
+    expect(within(header).getByRole('link', { name: /previous/i })).toHaveClass('btn-sm')
+
+    // Footer: Previous, Back, Next
+    expect(screen.getAllByRole('link', { name: /previous/i })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /next/i })).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Back to All Projects' })).toHaveAttribute(
+      'href',
+      '/projects'
     )
   })
 
@@ -309,16 +319,41 @@ describe('SoftwareProjectDetailPage', () => {
     useSoftwareProject.mockReturnValue(queryResult({ data: first }))
     const { unmount } = render(<SoftwareProjectDetailPage />)
 
-    expect(screen.queryByText('← Previous')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /next.*second app/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /previous/i })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /next.*second app/i })).toHaveLength(2)
     unmount()
 
     useParams.mockReturnValue({ projectId: '3' })
     useSoftwareProject.mockReturnValue(queryResult({ data: third }))
     render(<SoftwareProjectDetailPage />)
 
-    expect(screen.queryByText('Next →')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /previous.*second app/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /next/i })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /previous.*second app/i })).toHaveLength(2)
+  })
+
+  it('no longer has the sidebar "Navigate Projects" card', () => {
+    render(<SoftwareProjectDetailPage />)
+
+    expect(screen.queryByText('Navigate Projects')).not.toBeInTheDocument()
+  })
+
+  it('shows Live Demo and View Code in the sidebar, not the title row', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          project_demo_link: 'https://demo.example.com',
+          project_repo_link: 'https://github.com/example/app',
+        }),
+      })
+    )
+    render(<SoftwareProjectDetailPage />)
+
+    const demo = screen.getByRole('link', { name: /live demo/i })
+    const code = screen.getByRole('link', { name: /view code/i })
+    expect(demo).toHaveAttribute('href', 'https://demo.example.com')
+    expect(code).toHaveAttribute('href', 'https://github.com/example/app')
+    expect(demo.closest('.card')).not.toBeNull()
   })
 
   it('omits project navigation when the project is not in the loaded list', () => {
@@ -326,8 +361,8 @@ describe('SoftwareProjectDetailPage', () => {
 
     render(<SoftwareProjectDetailPage />)
 
-    expect(screen.queryByText('Navigate Projects')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /back to all projects/i })).toHaveAttribute(
+    expect(screen.queryByRole('link', { name: /previous|next/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to All Projects' })).toHaveAttribute(
       'href',
       '/projects'
     )
@@ -338,7 +373,7 @@ describe('SoftwareProjectDetailPage', () => {
 
     render(<SoftwareProjectDetailPage />)
 
-    expect(screen.queryByText('Navigate Projects')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /previous|next/i })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Second App' })).toBeInTheDocument()
   })
 })

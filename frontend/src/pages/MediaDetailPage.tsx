@@ -136,6 +136,15 @@ const MediaDetailPage: React.FC = () => {
                 )}
               </div>
             </div>
+
+            <ProjectPagination
+              compact
+              previousItem={previousProject}
+              nextItem={nextProject}
+              backToPath='/media'
+              backToLabel='Back to Media Projects'
+              itemTypePath='media'
+            />
           </div>
         </div>
 
