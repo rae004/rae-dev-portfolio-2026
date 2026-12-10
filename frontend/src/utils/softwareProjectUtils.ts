@@ -62,19 +62,6 @@ export function isValidUrl(url?: string | null): boolean {
 }
 
 /**
- * Get domain name from URL for display
- */
-export function getDomainFromUrl(url?: string | null): string | null {
-  if (!url || !isValidUrl(url)) return null
-
-  try {
-    return new URL(url).hostname
-  } catch {
-    return null
-  }
-}
-
-/**
  * Filter skills by selected tech categories and sort by weight
  */
 export function getFilteredTechSkills(

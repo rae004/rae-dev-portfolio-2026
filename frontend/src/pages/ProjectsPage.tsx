@@ -86,7 +86,6 @@ const ProjectsPage: React.FC = () => {
                       <SoftwareProjectCard
                         project={project}
                         layout='summary'
-                        showMetadata={true}
                         showSkills={true}
                         maxSkillsPreview={4}
                       />

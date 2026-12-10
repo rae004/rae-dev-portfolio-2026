@@ -221,7 +221,6 @@ const SoftwareProjectDetailPage: React.FC = () => {
                 <SoftwareProjectCard
                   project={softwareProject}
                   layout='detailed'
-                  showMetadata={true}
                   showSkills={false} // We'll show skills separately below
                   onFeaturedImageClick={opener => openLightbox(0, opener)}
                 />
