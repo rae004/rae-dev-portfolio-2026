@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import ProjectPagination from './ProjectPagination'
@@ -99,11 +99,40 @@ describe('ProjectPagination', () => {
     expect(screen.getByRole('link', { name: 'Back to Resume' })).toBeInTheDocument()
   })
 
-  it('stacks on small screens and sits in a row from md up', () => {
+  it('stacks on small screens and becomes a three-column grid from md up', () => {
     const { container } = setup(makeResume(1, 'A'), makeResume(3, 'B'))
-    expect(container.firstChild).toHaveClass('flex-col', 'md:flex-row')
+    expect(container.firstChild).toHaveClass(
+      'flex-col',
+      'md:grid',
+      'md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+    )
     const prev = screen.getByRole('link', { name: /Previous/ })
-    expect(prev).toHaveClass('h-auto', 'w-full', 'md:max-w-xs')
+    expect(prev).toHaveClass('h-auto', 'w-full', 'md:max-w-[min(20rem,100%)]')
+  })
+
+  it('pins Back to the middle column, Previous to its left and Next to its right', () => {
+    setup(makeResume(1, 'A much longer previous title'), makeResume(3, 'B'))
+    expect(screen.getByRole('link', { name: 'Back to Resume' })).toHaveClass('md:col-start-2')
+    // Previous hugs Back and grows leftward; Next hugs Back and grows rightward.
+    expect(screen.getByRole('link', { name: /Previous/ })).toHaveClass(
+      'md:col-start-1',
+      'md:justify-self-end'
+    )
+    expect(screen.getByRole('link', { name: /Next/ })).toHaveClass(
+      'md:col-start-3',
+      'md:justify-self-start'
+    )
+  })
+
+  it('keeps Back in the middle column when a neighbour is missing', () => {
+    setup(null, makeResume(3, 'B'))
+    expect(screen.getByRole('link', { name: 'Back to Resume' })).toHaveClass('md:col-start-2')
+    expect(screen.getByRole('link', { name: /Next/ })).toHaveClass('md:col-start-3')
+
+    cleanup()
+    setup(makeResume(1, 'A'), null)
+    expect(screen.getByRole('link', { name: 'Back to Resume' })).toHaveClass('md:col-start-2')
+    expect(screen.getByRole('link', { name: /Previous/ })).toHaveClass('md:col-start-1')
   })
 
   it('draws the Previous and Next labels at full strength (no opacity)', () => {

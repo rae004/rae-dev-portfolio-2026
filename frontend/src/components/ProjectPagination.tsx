@@ -14,8 +14,17 @@ interface ProjectPaginationProps {
   compact?: boolean
 }
 
+// From md up the footer is a grid with an `auto` middle column for Back and two
+// equal side columns. Previous is right-aligned in the left column and Next is
+// left-aligned in the right one, so Back never moves and the side buttons grow
+// outward with their text (capped at 20rem or their column, whichever is less).
 const sideButtonClasses =
-  'btn btn-outline btn-primary h-auto min-h-12 w-full min-w-0 flex-col gap-0 py-2 normal-case md:w-auto md:max-w-xs'
+  'btn btn-outline btn-primary h-auto min-h-12 w-full min-w-0 flex-col gap-0 py-2 normal-case md:row-start-1 md:w-auto md:max-w-[min(20rem,100%)]'
+
+const sideColumnClasses = {
+  previous: 'order-1 md:col-start-1 md:justify-self-end',
+  next: 'order-2 md:col-start-3 md:justify-self-start',
+}
 
 const ProjectPagination = ({
   previousItem,
@@ -63,7 +72,7 @@ const ProjectPagination = ({
     return (
       <Link
         {...getItemRoute(item)}
-        className={`${sideButtonClasses} ${direction === 'previous' ? 'order-1' : 'order-2'} md:order-none`}
+        className={`${sideButtonClasses} ${sideColumnClasses[direction]} md:order-none`}
         title={title}
       >
         <span className='text-xs'>{direction === 'previous' ? '← Previous' : 'Next →'}</span>
@@ -72,13 +81,15 @@ const ProjectPagination = ({
     )
   }
 
-  // Phones stack Previous, Next, Back; from md up the row is Previous, Back, Next.
+  // Phones stack Previous, Next, Back; from md up the row is Previous, Back, Next
+  // with Back fixed in the middle column (a missing neighbour leaves its column
+  // empty, so Back stays put on the first and last item).
   return (
-    <div className='flex flex-col items-stretch gap-3 md:flex-row md:items-center md:justify-center md:gap-6'>
+    <div className='flex flex-col items-stretch gap-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-6'>
       {previousItem && renderSideLink(previousItem, 'previous')}
       <Link
         to={backToPath}
-        className='btn btn-primary order-3 h-auto min-h-12 w-full py-2 md:order-none md:w-auto'
+        className='btn btn-primary order-3 h-auto min-h-12 w-full py-2 md:order-none md:col-start-2 md:row-start-1 md:w-auto'
       >
         {backToLabel}
       </Link>
