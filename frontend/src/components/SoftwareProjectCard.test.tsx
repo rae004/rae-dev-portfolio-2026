@@ -136,6 +136,19 @@ describe('SoftwareProjectCard', () => {
     ).toBeTruthy()
   })
 
+  it('starts a fresh image element when the card shows a different project', () => {
+    const first = makeProject({ id: 1, featured_image_url: 'https://media.example.com/a.png' })
+    const { rerender } = render(<SoftwareProjectCard project={first} layout='detailed' />)
+    const previous = screen.getByRole('img', { name: 'My Project screenshot' })
+
+    const second = makeProject({ id: 2, featured_image_url: 'https://media.example.com/b.png' })
+    rerender(<SoftwareProjectCard project={second} layout='detailed' />)
+
+    const next = screen.getByRole('img', { name: 'My Project screenshot' })
+    expect(next).not.toBe(previous)
+    expect(next).toHaveAttribute('src', 'https://media.example.com/b.png')
+  })
+
   it('hands the clicked featured image button to the page, which owns the lightbox', () => {
     const project = makeProject({ featured_image_url: 'https://media.example.com/shot.png' })
     const onFeaturedImageClick = vi.fn()

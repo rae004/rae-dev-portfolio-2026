@@ -109,6 +109,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             aria-label={`View the ${decodeHtml(project.title.rendered)} screenshot full size`}
           >
             <img
+              key={project.id}
               src={project.featured_image_url}
               alt={`${decodeHtml(project.title.rendered)} screenshot`}
               className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'

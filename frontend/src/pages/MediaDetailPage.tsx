@@ -146,6 +146,7 @@ const MediaDetailPage: React.FC = () => {
             {mediaProject.featured_image_url && (
               <figure className='card bg-base-100 shadow-xl overflow-hidden'>
                 <img
+                  key={mediaProject.id}
                   src={mediaProject.featured_image_url}
                   alt={`${title} artwork`}
                   className='w-full max-h-[32rem] object-contain bg-base-200'
