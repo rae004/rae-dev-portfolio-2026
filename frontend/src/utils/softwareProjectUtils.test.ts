@@ -4,7 +4,6 @@ import {
   formatReleaseDate,
   formatReleaseYear,
   isValidUrl,
-  getDomainFromUrl,
   getFilteredTechSkills,
   getAllProjectSkills,
   groupSkillsByCategory,
@@ -94,17 +93,6 @@ describe('isValidUrl', () => {
     expect(isValidUrl()).toBe(false)
     expect(isValidUrl(null)).toBe(false)
     expect(isValidUrl('not a url')).toBe(false)
-  })
-})
-
-describe('getDomainFromUrl', () => {
-  it('returns the hostname for valid URLs', () => {
-    expect(getDomainFromUrl('https://github.com/foo/bar')).toBe('github.com')
-  })
-
-  it('returns null for invalid URLs', () => {
-    expect(getDomainFromUrl('not a url')).toBeNull()
-    expect(getDomainFromUrl()).toBeNull()
   })
 })
 

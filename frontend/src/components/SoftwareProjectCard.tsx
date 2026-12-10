@@ -5,8 +5,6 @@ import {
   getProjectStateBadge,
   formatReleaseDate,
   getFilteredTechSkills,
-  isValidUrl,
-  getDomainFromUrl,
 } from '../utils/softwareProjectUtils'
 import SkillPill from './SkillPill'
 import { decodeHtml } from '../utils/decodeHtml'
@@ -14,7 +12,6 @@ import { decodeHtml } from '../utils/decodeHtml'
 interface SoftwareProjectCardProps {
   project: SoftwareProject
   layout?: 'summary' | 'detailed'
-  showMetadata?: boolean
   showSkills?: boolean
   maxSkillsPreview?: number
   /**
@@ -28,7 +25,6 @@ interface SoftwareProjectCardProps {
 const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
   project,
   layout = 'summary',
-  showMetadata = true,
   showSkills = true,
   maxSkillsPreview = 6,
   onFeaturedImageClick,
@@ -39,38 +35,6 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
   const techSkills = getFilteredTechSkills(project, maxSkillsPreview)
   const projectState = getProjectStateBadge(project.project_state)
   const releaseDate = formatReleaseDate(project.project_release_date)
-
-  // Helper function to render project metadata
-  const renderProjectMetadata = () => (
-    <div className='flex flex-wrap gap-2 text-sm text-base-content/80'>
-      {project.project_demo_link && isValidUrl(project.project_demo_link) && (
-        <span className='flex items-center gap-1'>
-          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'
-            />
-          </svg>
-          Demo: {getDomainFromUrl(project.project_demo_link)}
-        </span>
-      )}
-      {project.project_repo_link && isValidUrl(project.project_repo_link) && (
-        <span className='flex items-center gap-1'>
-          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4'
-            />
-          </svg>
-          Code: {getDomainFromUrl(project.project_repo_link)}
-        </span>
-      )}
-    </div>
-  )
 
   return (
     <div className={!isDetailed ? 'card-body' : `border-l-4 border-primary pl-6 pb-6`}>
@@ -96,9 +60,6 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Project metadata: the detail page header already has "Live Demo" and "View Code" buttons */}
-        {showMetadata && !isDetailed && <div className='space-y-2'>{renderProjectMetadata()}</div>}
 
         {/* Featured image: detail page only, above the description */}
         {isDetailed && project.featured_image_url && (

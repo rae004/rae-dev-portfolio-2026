@@ -98,15 +98,20 @@ describe('SoftwareProjectCard', () => {
     expect(screen.queryByText('Technologies:')).not.toBeInTheDocument()
   })
 
-  it('renders the demo and repo domains when both URLs are valid', () => {
-    const project = makeProject({
-      project_demo_link: 'https://demo.example.com/path',
-      project_repo_link: 'https://github.com/org/repo',
-    })
-    render(<SoftwareProjectCard project={project} />)
-    expect(screen.getByText('demo.example.com', { exact: false })).toBeInTheDocument()
-    expect(screen.getByText('github.com', { exact: false })).toBeInTheDocument()
-  })
+  it.each(['summary', 'detailed'] as const)(
+    'does not show Demo or Code link lines in %s layout',
+    layout => {
+      const project = makeProject({
+        project_demo_link: 'https://demo.example.com/path',
+        project_repo_link: 'https://github.com/org/repo',
+      })
+      render(<SoftwareProjectCard project={project} layout={layout} />)
+      expect(screen.queryByText(/Demo:/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Code:/)).not.toBeInTheDocument()
+      expect(screen.queryByText('demo.example.com', { exact: false })).not.toBeInTheDocument()
+      expect(screen.queryByText('github.com', { exact: false })).not.toBeInTheDocument()
+    }
+  )
 
   it('leaves the Live Demo link to the page header in detailed layout', () => {
     const project = makeProject({
