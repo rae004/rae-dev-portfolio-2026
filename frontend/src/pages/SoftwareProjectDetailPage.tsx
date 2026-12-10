@@ -201,23 +201,6 @@ const SoftwareProjectDetailPage: React.FC = () => {
               imagesPerPage={6}
               onSelectImage={(index, opener) => openLightbox(galleryOffset + index, opener)}
             />
-
-            {/* Related Skills Section */}
-            {Object.keys(groupedSkills).length > 0 && (
-              <div className='card bg-base-100 shadow-xl'>
-                <div className='card-body'>
-                  <h2 className='card-title text-2xl mb-4'>Technologies & Skills</h2>
-                  <div className='space-y-6'>
-                    <SkillsGroup
-                      groupedSkills={groupedSkills}
-                      layout='grid'
-                      pillSize='md'
-                      className='flex-wrap'
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Sidebar */}
@@ -275,6 +258,21 @@ const SoftwareProjectDetailPage: React.FC = () => {
                         </a>
                       )}
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Related Skills: the sidebar is narrow, so categories stack */}
+              {Object.keys(groupedSkills).length > 0 && (
+                <div className='card bg-base-100 shadow-xl'>
+                  <div className='card-body'>
+                    <h2 className='card-title text-2xl mb-2'>Technologies & Skills</h2>
+                    <SkillsGroup
+                      groupedSkills={groupedSkills}
+                      layout='grid'
+                      pillSize='md'
+                      className='!flex-col !items-stretch !justify-start'
+                    />
                   </div>
                 </div>
               )}

@@ -162,13 +162,35 @@ describe('SoftwareProjectDetailPage', () => {
     expect(screen.getByText('CDK')).toBeInTheDocument()
   })
 
+  it('puts the skills card in the sidebar, below the Live Demo / View Code card', () => {
+    useSoftwareProject.mockReturnValue(
+      queryResult({
+        data: makeSoftwareProject({
+          id: 2,
+          project_demo_link: 'https://demo.example.com',
+          related_skills: [makeSkill({ id: 5, skills_type: 'Front-end', skills_value: 'React' })],
+        }),
+      })
+    )
+
+    render(<SoftwareProjectDetailPage />)
+
+    const skills = screen.getByRole('heading', { name: 'Technologies & Skills' })
+    const demo = screen.getByRole('link', { name: /live demo/i })
+    // Same sidebar column as the links card, after it; not in the main column
+    expect(skills.closest('.lg\\:col-span-1')).toBe(demo.closest('.lg\\:col-span-1'))
+    expect(skills.closest('.lg\\:col-span-1')).not.toBeNull()
+    expect(demo.compareDocumentPosition(skills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(skills.closest('.lg\\:col-span-2')).toBeNull()
+  })
+
   it('hides the skills section when the project has none', () => {
     render(<SoftwareProjectDetailPage />)
 
     expect(screen.queryByRole('heading', { name: 'Technologies & Skills' })).not.toBeInTheDocument()
   })
 
-  it('shows the project gallery, below the project card and above the skills', () => {
+  it('shows the project gallery, below the project card, with the skills after it in the sidebar', () => {
     useSoftwareProject.mockReturnValue(
       queryResult({
         data: makeSoftwareProject({
