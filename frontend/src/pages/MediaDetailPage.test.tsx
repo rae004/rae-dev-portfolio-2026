@@ -145,6 +145,44 @@ describe('MediaDetailPage', () => {
     expect(previous).not.toBeInTheDocument()
   })
 
+  it("sets the artwork's size so the page holds its space before it loads", () => {
+    useMediaProject.mockReturnValue(
+      queryResult({
+        data: {
+          ...album,
+          featured_image_url: 'https://cdn.test/cover.jpg',
+          featured_image_width: 1600,
+          featured_image_height: 900,
+        },
+      })
+    )
+
+    render(<MediaDetailPage />)
+
+    const image = screen.getByRole('img', { name: 'Middle Album artwork' })
+    expect(image).toHaveAttribute('width', '1600')
+    expect(image).toHaveAttribute('height', '900')
+  })
+
+  it('sets no size on the artwork when the API does not know it', () => {
+    useMediaProject.mockReturnValue(
+      queryResult({
+        data: {
+          ...album,
+          featured_image_url: 'https://cdn.test/cover.jpg',
+          featured_image_width: null,
+          featured_image_height: null,
+        },
+      })
+    )
+
+    render(<MediaDetailPage />)
+
+    const image = screen.getByRole('img', { name: 'Middle Album artwork' })
+    expect(image).not.toHaveAttribute('width')
+    expect(image).not.toHaveAttribute('height')
+  })
+
   it('renders no artwork when the project has no featured image', () => {
     render(<MediaDetailPage />)
 

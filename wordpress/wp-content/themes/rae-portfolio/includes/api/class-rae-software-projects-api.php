@@ -185,6 +185,10 @@ class RAE_Software_Projects_API extends RAE_API_Base {
 			'featured_image_url' => get_the_post_thumbnail_url( $post->ID, 'full' ),
 		);
 
+		$featured_size                 = RAE_Meta_Utilities::get_image_dimensions( (int) get_post_thumbnail_id( $post->ID ) );
+		$data['featured_image_width']  = $featured_size['width'];
+		$data['featured_image_height'] = $featured_size['height'];
+
 		// Add software project specific fields
 
 		$data['project_release_date'] = get_post_meta( $post->ID, '_software_project_release_date', true )
