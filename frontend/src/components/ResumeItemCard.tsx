@@ -4,6 +4,7 @@ import type { ResumeItem, SkillItem } from '../types/wordpress'
 import { getResumeSkills, getSkillPreview, getRemainingSkillsCount } from '../utils/skillMatching'
 import SkillPill from './SkillPill'
 import { decodeHtml } from '../utils/decodeHtml'
+import { resumeLink } from '../utils/itemLinks'
 
 interface ResumeItemCardProps {
   resumeItem: ResumeItem
@@ -38,11 +39,7 @@ const ResumeItemCard: React.FC<ResumeItemCardProps> = ({
             {isDetailed ? (
               decodeHtml(resumeItem.title.rendered)
             ) : (
-              <Link
-                to='/resume/$resumeId'
-                params={{ resumeId: resumeItem.id.toString() }}
-                className='hover:link hover:link-primary'
-              >
+              <Link {...resumeLink(resumeItem)} className='hover:link hover:link-primary'>
                 {decodeHtml(resumeItem.title.rendered)}
               </Link>
             )}
@@ -85,11 +82,7 @@ const ResumeItemCard: React.FC<ResumeItemCardProps> = ({
         {/* Read Details Link for Summary Layout */}
         {!isDetailed && (
           <div className='flex justify-between items-center mt-4'>
-            <Link
-              to='/resume/$resumeId'
-              params={{ resumeId: resumeItem.id.toString() }}
-              className='btn btn-sm btn-outline btn-primary'
-            >
+            <Link {...resumeLink(resumeItem)} className='btn btn-sm btn-outline btn-primary'>
               Read details...
             </Link>
           </div>

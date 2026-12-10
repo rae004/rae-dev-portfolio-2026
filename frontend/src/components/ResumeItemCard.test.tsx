@@ -45,6 +45,7 @@ const makeSkill = (overrides: Partial<SkillItem> = {}): SkillItem =>
 const makeResume = (overrides: Partial<ResumeItem> = {}): ResumeItem =>
   ({
     id: 42,
+    slug: 'senior-engineer',
     title: { rendered: 'Senior Engineer' },
     content: { rendered: '<p>Did things</p>', protected: false },
     excerpt: { rendered: '', protected: false },
@@ -56,7 +57,7 @@ describe('ResumeItemCard', () => {
   it('renders the title as a link to the detail route in summary layout', () => {
     render(<ResumeItemCard resumeItem={makeResume()} />)
     const link = screen.getByRole('link', { name: 'Senior Engineer' })
-    expect(link).toHaveAttribute('href', '/resume/42')
+    expect(link).toHaveAttribute('href', '/resume/senior-engineer')
   })
 
   it('renders the title as plain text in detailed layout', () => {

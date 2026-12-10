@@ -88,7 +88,22 @@ describe('wordpressApi request building', () => {
   it.each([
     ['getResumeItems', () => wordpressApi.getResumeItems(), '/wp/v2/resume'],
     ['getResumeItem', () => wordpressApi.getResumeItem(12), '/wp/v2/resume/12'],
+    [
+      'getResumeItem by slug',
+      () => wordpressApi.getResumeItem('acme-engineer-iii'),
+      '/wp/v2/resume/acme-engineer-iii',
+    ],
     ['getSoftwareProjects', () => wordpressApi.getSoftwareProjects(), '/wp/v2/software-projects'],
+    [
+      'getSoftwareProject by slug',
+      () => wordpressApi.getSoftwareProject('globe-ui'),
+      '/wp/v2/software-projects/globe-ui',
+    ],
+    [
+      'getMediaProject by slug',
+      () => wordpressApi.getMediaProject('bummer-summer-flashlights'),
+      '/wp/v2/media-projects/bummer-summer-flashlights',
+    ],
     ['getSoftwareProject', () => wordpressApi.getSoftwareProject(4), '/wp/v2/software-projects/4'],
     ['getMediaProjects', () => wordpressApi.getMediaProjects(), '/wp/v2/media-projects'],
     ['getMediaProject', () => wordpressApi.getMediaProject(9), '/wp/v2/media-projects/9'],

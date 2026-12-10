@@ -45,6 +45,7 @@ const makeSkill = (overrides: Partial<SkillItem> = {}): SkillItem =>
 const makeProject = (overrides: Partial<SoftwareProject> = {}): SoftwareProject =>
   ({
     id: 11,
+    slug: 'my-project',
     title: { rendered: 'My Project' },
     content: { rendered: '<p>Long content</p>', protected: false },
     excerpt: { rendered: '<p>Short excerpt</p>', protected: false },
@@ -57,10 +58,10 @@ describe('SoftwareProjectCard', () => {
   it('renders title as a route link and "View Details" CTA in summary layout', () => {
     render(<SoftwareProjectCard project={makeProject()} />)
     const titleLink = screen.getByRole('link', { name: 'My Project' })
-    expect(titleLink).toHaveAttribute('href', '/projects/11')
+    expect(titleLink).toHaveAttribute('href', '/projects/my-project')
     expect(screen.getByRole('link', { name: 'View Details' })).toHaveAttribute(
       'href',
-      '/projects/11'
+      '/projects/my-project'
     )
   })
 

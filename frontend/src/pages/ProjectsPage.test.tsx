@@ -103,6 +103,9 @@ describe('ProjectsPage', () => {
 
     const titles = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     expect(titles).toEqual(['Newest', 'Middle', 'Oldest'])
-    expect(screen.getByRole('link', { name: 'Newest' })).toHaveAttribute('href', '/projects/2')
+    expect(screen.getByRole('link', { name: 'Newest' })).toHaveAttribute(
+      'href',
+      '/projects/software-2'
+    )
   })
 })

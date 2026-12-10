@@ -8,6 +8,7 @@ import {
 } from '../utils/softwareProjectUtils'
 import SkillPill from './SkillPill'
 import { decodeHtml } from '../utils/decodeHtml'
+import { softwareLink } from '../utils/itemLinks'
 
 interface SoftwareProjectCardProps {
   project: SoftwareProject
@@ -44,11 +45,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
           <div className='flex flex-col gap-2'>
             {!isDetailed && (
               <h2 className='card-title'>
-                <Link
-                  to='/projects/$projectId'
-                  params={{ projectId: project.id.toString() }}
-                  className='hover:link hover:link-primary'
-                >
+                <Link {...softwareLink(project)} className='hover:link hover:link-primary'>
                   {decodeHtml(project.title.rendered)}
                 </Link>
               </h2>
@@ -124,11 +121,7 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             {projectState && (
               <span className={`badge ${projectState.className}`}>{projectState.text}</span>
             )}
-            <Link
-              to='/projects/$projectId'
-              params={{ projectId: project.id.toString() }}
-              className='btn btn-primary btn-sm'
-            >
+            <Link {...softwareLink(project)} className='btn btn-primary btn-sm'>
               View Details
             </Link>
           </div>

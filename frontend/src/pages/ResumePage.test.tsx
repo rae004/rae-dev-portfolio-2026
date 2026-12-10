@@ -151,7 +151,7 @@ describe('ResumePage', () => {
 
     expect(screen.getByRole('link', { name: 'Cloud Engineer' })).toHaveAttribute(
       'href',
-      '/resume/7'
+      '/resume/resume-7'
     )
     expect(screen.getByText('Jan 2022 - Present')).toBeInTheDocument()
   })

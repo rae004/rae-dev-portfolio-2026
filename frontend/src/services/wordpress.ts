@@ -129,8 +129,9 @@ export const wordpressApi = {
     return apiRequest<ResumeItem[]>('/resume', params)
   },
 
-  async getResumeItem(id: number): Promise<ResumeItem> {
-    return apiRequest<ResumeItem>(`/resume/${id}`)
+  // The single-item endpoints take a numeric ID or a slug.
+  async getResumeItem(idOrSlug: number | string): Promise<ResumeItem> {
+    return apiRequest<ResumeItem>(`/resume/${encodeURIComponent(idOrSlug)}`)
   },
 
   // Software projects
@@ -138,8 +139,8 @@ export const wordpressApi = {
     return apiRequest<SoftwareProject[]>('/software-projects', params)
   },
 
-  async getSoftwareProject(id: number): Promise<SoftwareProject> {
-    return apiRequest<SoftwareProject>(`/software-projects/${id}`)
+  async getSoftwareProject(idOrSlug: number | string): Promise<SoftwareProject> {
+    return apiRequest<SoftwareProject>(`/software-projects/${encodeURIComponent(idOrSlug)}`)
   },
 
   // Media projects
@@ -147,8 +148,8 @@ export const wordpressApi = {
     return apiRequest<MediaProject[]>('/media-projects', params)
   },
 
-  async getMediaProject(id: number): Promise<MediaProject> {
-    return apiRequest<MediaProject>(`/media-projects/${id}`)
+  async getMediaProject(idOrSlug: number | string): Promise<MediaProject> {
+    return apiRequest<MediaProject>(`/media-projects/${encodeURIComponent(idOrSlug)}`)
   },
 
   // Skills

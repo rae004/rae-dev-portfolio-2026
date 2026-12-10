@@ -1,5 +1,5 @@
 import React from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { useParams, useNavigate, Link } from '@tanstack/react-router'
 import { useMediaProject, useMediaProjects, useSkills } from '../hooks/useWordPress'
 import { isMusicProject } from '../types/wordpress'
 import {
@@ -16,13 +16,25 @@ import { decodeHtml } from '../utils/decodeHtml'
 import { formatMediaProjectDate, sortMediaProjectsForList } from '../utils/mediaProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
+import { mediaLink, needsSlugRedirect } from '../utils/itemLinks'
 
 const MediaDetailPage: React.FC = () => {
-  const { mediaId } = useParams({ from: '/media/$mediaId' })
-  const id = Number(mediaId)
+  const { slug } = useParams({ from: '/media/$slug' })
+  const navigate = useNavigate()
 
   // Get the specific media project
-  const { data: mediaProject, isLoading: projectLoading, error: projectError } = useMediaProject(id)
+  const {
+    data: mediaProject,
+    isLoading: projectLoading,
+    error: projectError,
+  } = useMediaProject(slug)
+
+  // An old URL (numeric ID or a former slug): replace it with the current one.
+  React.useEffect(() => {
+    if (needsSlugRedirect(slug, mediaProject)) {
+      void navigate({ ...mediaLink(mediaProject!), replace: true })
+    }
+  }, [slug, mediaProject, navigate])
 
   // Get all media projects for navigation
   const { data: allProjectsData, isLoading: allProjectsLoading } = useMediaProjects({
@@ -192,8 +204,7 @@ const MediaDetailPage: React.FC = () => {
                           className='w-full sm:w-[calc(50%-0.5rem)] border-l-2 border-primary/30 pl-3'
                         >
                           <Link
-                            to='/media/$mediaId'
-                            params={{ mediaId: project.id.toString() }}
+                            {...mediaLink(project)}
                             className='flex items-center gap-3 hover:bg-base-200/50 rounded p-2 transition-colors'
                           >
                             {thumbnailUrl && (

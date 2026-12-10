@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { useParams, useNavigate, Link } from '@tanstack/react-router'
 import { useSoftwareProject, useSoftwareProjects } from '../hooks/useWordPress'
 import {
   getAllProjectSkills,
@@ -15,20 +15,28 @@ import SkillsGroup from '../components/SkillsGroup'
 import MediaProjectGallery from '../components/MediaProjectGallery'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import { decodeHtml } from '../utils/decodeHtml'
+import { softwareLink, needsSlugRedirect } from '../utils/itemLinks'
 import { sortSoftwareProjectsByReleaseDate } from '../utils/softwareProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
 
 const SoftwareProjectDetailPage: React.FC = () => {
-  const { projectId } = useParams({ from: '/projects/$projectId' })
-  const id = Number(projectId)
+  const { slug } = useParams({ from: '/projects/$slug' })
+  const navigate = useNavigate()
 
   // Get the specific software project
   const {
     data: softwareProject,
     isLoading: projectLoading,
     error: projectError,
-  } = useSoftwareProject(id)
+  } = useSoftwareProject(slug)
+
+  // An old URL (numeric ID or a former slug): replace it with the current one.
+  React.useEffect(() => {
+    if (needsSlugRedirect(slug, softwareProject)) {
+      void navigate({ ...softwareLink(softwareProject!), replace: true })
+    }
+  }, [slug, softwareProject, navigate])
 
   // Get all software projects for navigation
   const { data: allProjects } = useSoftwareProjects({

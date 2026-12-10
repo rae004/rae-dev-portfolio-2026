@@ -14,6 +14,7 @@ import {
   formatMediaProjectDate,
   parseCalendarDate,
 } from '../utils/mediaProjectUtils'
+import { mediaLink } from '../utils/itemLinks'
 
 interface MediaProjectCardProps {
   project: MediaProject
@@ -145,13 +146,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
       {thumbnailUrl && (
         // The title below links to the same page, so this link is decorative:
         // no second tab stop and nothing extra for a screen reader to read.
-        <Link
-          to='/media/$mediaId'
-          params={{ mediaId: project.id.toString() }}
-          className='shrink-0'
-          tabIndex={-1}
-          aria-hidden='true'
-        >
+        <Link {...mediaLink(project)} className='shrink-0' tabIndex={-1} aria-hidden='true'>
           <img
             src={thumbnailUrl}
             alt=''
@@ -171,11 +166,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
               {isDetailed ? (
                 decodeHtml(project.title.rendered)
               ) : (
-                <Link
-                  to='/media/$mediaId'
-                  params={{ mediaId: project.id.toString() }}
-                  className='hover:link hover:link-primary'
-                >
+                <Link {...mediaLink(project)} className='hover:link hover:link-primary'>
                   {decodeHtml(project.title.rendered)}
                 </Link>
               )}
@@ -234,11 +225,7 @@ const MediaProjectCard: React.FC<MediaProjectCardProps> = ({
         {/* Discover More Link for Summary Layout */}
         {!isDetailed && (
           <div className='flex justify-between items-center mt-4'>
-            <Link
-              to='/media/$mediaId'
-              params={{ mediaId: project.id.toString() }}
-              className='btn btn-sm btn-outline btn-primary'
-            >
+            <Link {...mediaLink(project)} className='btn btn-sm btn-outline btn-primary'>
               Discover More...
             </Link>
           </div>

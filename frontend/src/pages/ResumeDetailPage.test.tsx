@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { makeResume, makeSkill, queryResult } from '../test/fixtures'
-import { useParams } from '../test/routerMock'
+import { navigate, useParams } from '../test/routerMock'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
 
@@ -25,11 +25,28 @@ const oldest = makeResume({ id: 1, title: { rendered: 'Oldest Role' }, date: '20
 describe('ResumeDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useParams.mockReturnValue({ resumeId: '2' })
+    useParams.mockReturnValue({ slug: 'resume-2' })
     useResumeItem.mockReturnValue(queryResult({ data: middle }))
     // Job-date order, as the API returns it: the page must keep it as is.
     useResumeItems.mockReturnValue(queryResult({ data: [newest, middle, oldest] }))
     useSkills.mockReturnValue(queryResult({ data: [] }))
+  })
+
+  it('replaces an old numeric-ID URL with the slug URL, and leaves a slug URL alone', () => {
+    useParams.mockReturnValue({ slug: '2' })
+    render(<ResumeDetailPage />)
+    expect(useResumeItem).toHaveBeenCalledWith('2')
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/resume/$slug',
+      params: { slug: 'resume-2' },
+      replace: true,
+    })
+
+    cleanup()
+    navigate.mockClear()
+    useParams.mockReturnValue({ slug: 'resume-2' })
+    render(<ResumeDetailPage />)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('titles the document with the item once loaded, and the site name before', () => {
@@ -44,7 +61,7 @@ describe('ResumeDetailPage', () => {
   it('loads the resume item named by the route param', () => {
     render(<ResumeDetailPage />)
 
-    expect(useResumeItem).toHaveBeenCalledWith(2)
+    expect(useResumeItem).toHaveBeenCalledWith('resume-2')
   })
 
   it('shows a spinner while the item loads', () => {
@@ -163,23 +180,23 @@ describe('ResumeDetailPage', () => {
     // Previous is the earlier job, Next is the later one.
     expect(screen.getByRole('link', { name: /Previous\s*Oldest Role/ })).toHaveAttribute(
       'href',
-      '/resume/1'
+      '/resume/resume-1'
     )
     expect(screen.getByRole('link', { name: /Next →\s*Newest Role/ })).toHaveAttribute(
       'href',
-      '/resume/3'
+      '/resume/resume-3'
     )
   })
 
   it('has no next link on the newest item', () => {
-    useParams.mockReturnValue({ resumeId: '3' })
+    useParams.mockReturnValue({ slug: 'resume-3' })
     useResumeItem.mockReturnValue(queryResult({ data: newest }))
 
     render(<ResumeDetailPage />)
 
     expect(screen.getByRole('link', { name: /Previous\s*Middle Role/ })).toHaveAttribute(
       'href',
-      '/resume/2'
+      '/resume/resume-2'
     )
     expect(screen.queryByRole('link', { name: /Next →/ })).not.toBeInTheDocument()
   })
