@@ -8,6 +8,7 @@ import {
 } from '../utils/skillMatching'
 import SkillsGroup from '../components/SkillsGroup'
 import ProjectPagination from '../components/ProjectPagination'
+import Breadcrumbs from '../components/Breadcrumbs'
 import { decodeHtml } from '../utils/decodeHtml'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
@@ -45,12 +46,15 @@ const ResumeDetailPage: React.FC = () => {
   if (resumeError || !resumeItem) {
     return (
       <div className='container mx-auto px-4 py-8'>
-        <div className='alert alert-error'>
-          <span>Resume item not found or could not be loaded.</span>
+        <div className='max-w-6xl mx-auto'>
+          <Breadcrumbs items={[{ label: 'Resume', to: '/resume' }, { label: 'Not found' }]} />
+          <div className='alert alert-error'>
+            <span>Resume item not found or could not be loaded.</span>
+          </div>
+          <Link to='/resume' className='btn btn-primary mt-4'>
+            Back to Resume
+          </Link>
         </div>
-        <Link to='/resume' className='btn btn-primary mt-4'>
-          Back to Resume
-        </Link>
       </div>
     )
   }
@@ -75,18 +79,12 @@ const ResumeDetailPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
-        {/* Breadcrumb Navigation */}
-        <div className='breadcrumbs text-sm mb-6'>
-          <ul>
-            <li>
-              <Link to='/'>Home</Link>
-            </li>
-            <li>
-              <Link to='/resume'>Resume</Link>
-            </li>
-            <li className='font-semibold'>{decodeHtml(resumeItem.title.rendered)}</li>
-          </ul>
-        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'Resume', to: '/resume' },
+            { label: decodeHtml(resumeItem.title.rendered) },
+          ]}
+        />
 
         {/* Resume Item Detail Card */}
         <div className='card bg-base-100 shadow-xl mb-8'>

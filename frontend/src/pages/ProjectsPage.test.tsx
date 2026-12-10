@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { makeSoftwareProject, queryResult } from '../test/fixtures'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
@@ -14,6 +14,17 @@ import ProjectsPage from './ProjectsPage'
 describe('ProjectsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('shows a Home › Projects breadcrumb, with the current page unlinked', () => {
+    useSoftwareProjects.mockReturnValue(queryResult({ isLoading: true }))
+
+    render(<ProjectsPage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument()
+    expect(within(trail).getByText('Projects')).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows a loading indicator while projects load', () => {

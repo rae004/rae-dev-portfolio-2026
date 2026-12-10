@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { makeResume, makeSkill, queryResult } from '../test/fixtures'
 import type { ResumeItem, SkillItem } from '../types/wordpress'
 
@@ -62,6 +62,15 @@ describe('ResumePage', () => {
   it('sets the document title', () => {
     render(<ResumePage />)
     expect(document.title).toBe('Resume | Rae Dev Portfolio')
+  })
+
+  it('shows a Home › Resume breadcrumb, with the current page unlinked', () => {
+    render(<ResumePage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).queryByRole('link', { name: 'Resume' })).not.toBeInTheDocument()
+    expect(within(trail).getByText('Resume')).toHaveAttribute('aria-current', 'page')
   })
 
   it('requests the paged resume and up to 100 published skills', () => {

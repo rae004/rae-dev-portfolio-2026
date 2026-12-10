@@ -78,6 +78,31 @@ describe('SoftwareProjectDetailPage', () => {
     expect(screen.getByText('Software project not found.')).toBeInTheDocument()
   })
 
+  it('shows a Home › Projects › title breadcrumb', () => {
+    render(<SoftwareProjectDetailPage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).getByRole('link', { name: 'Projects' })).toHaveAttribute(
+      'href',
+      '/projects'
+    )
+    expect(within(trail).getByText('Second App')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('keeps the breadcrumb on the not-found page', () => {
+    useSoftwareProject.mockReturnValue(queryResult({ data: undefined }))
+
+    render(<SoftwareProjectDetailPage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Projects' })).toHaveAttribute(
+      'href',
+      '/projects'
+    )
+    expect(within(trail).getByText('Not found')).toHaveAttribute('aria-current', 'page')
+  })
+
   it('renders the decoded title, state badge and release date', () => {
     useSoftwareProject.mockReturnValue(
       queryResult({
@@ -330,7 +355,7 @@ describe('SoftwareProjectDetailPage', () => {
     // Footer: Previous, Back, Next
     expect(screen.getAllByRole('link', { name: /previous/i })).toHaveLength(2)
     expect(screen.getAllByRole('link', { name: /next/i })).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Back to All Projects' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Projects' })).toHaveAttribute(
       'href',
       '/projects'
     )
@@ -384,7 +409,7 @@ describe('SoftwareProjectDetailPage', () => {
     render(<SoftwareProjectDetailPage />)
 
     expect(screen.queryByRole('link', { name: /previous|next/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to All Projects' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Projects' })).toHaveAttribute(
       'href',
       '/projects'
     )

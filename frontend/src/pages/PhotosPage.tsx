@@ -2,6 +2,7 @@ import React from 'react'
 import { usePhotoCollections } from '../hooks/useWordPress'
 import CollectionTile from '../components/photos/CollectionTile'
 import Reveal from '../components/photos/Reveal'
+import Breadcrumbs from '../components/Breadcrumbs'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /**
@@ -20,6 +21,7 @@ const PhotosPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
+        <Breadcrumbs items={[{ label: 'Photos' }]} />
         <h1 className='text-4xl font-bold mb-8'>Photos</h1>
 
         {isLoading && (

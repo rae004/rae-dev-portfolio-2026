@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { makePhotoCollection, queryResult } from '../test/fixtures'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
@@ -22,9 +22,24 @@ const result = (state: Parameters<typeof queryResult>[0] = {}) => ({
   refetch: vi.fn(),
 })
 
+// The links on the page itself, leaving out the breadcrumb trail.
+const tileLinks = () =>
+  screen.queryAllByRole('link').filter(link => !link.closest('[aria-label="Breadcrumb"]'))
+
 describe('PhotosPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('shows a Home › Photos breadcrumb with the current page unlinked', () => {
+    usePhotoCollections.mockReturnValue(result({ data: collections }))
+
+    render(<PhotosPage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).queryByRole('link', { name: 'Photos' })).not.toBeInTheDocument()
+    expect(within(trail).getByText('Photos')).toHaveAttribute('aria-current', 'page')
   })
 
   it('has a page heading', () => {
@@ -40,8 +55,7 @@ describe('PhotosPage', () => {
 
     render(<PhotosPage />)
 
-    const links = screen.getAllByRole('link')
-    expect(links.map(link => link.getAttribute('href'))).toEqual([
+    expect(tileLinks().map(link => link.getAttribute('href'))).toEqual([
       '/photos/family',
       '/photos/travel',
       '/photos/studio',
@@ -67,7 +81,7 @@ describe('PhotosPage', () => {
     render(<PhotosPage />)
 
     expect(screen.queryByRole('link', { name: /empty/i })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(3)
+    expect(tileLinks()).toHaveLength(3)
   })
 
   it('features the first theme and loads the first tiles eagerly', () => {
@@ -88,7 +102,7 @@ describe('PhotosPage', () => {
 
     expect(screen.getByRole('status', { name: 'Loading photos' })).toBeInTheDocument()
     expect(screen.queryByText(/no photos yet/i)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(tileLinks()).toHaveLength(0)
   })
 
   it('shows the error with a retry that refetches', () => {
@@ -120,6 +134,6 @@ describe('PhotosPage', () => {
     render(<PhotosPage />)
 
     expect(screen.getByRole('heading', { name: 'No photos yet' })).toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(tileLinks()).toHaveLength(0)
   })
 })
