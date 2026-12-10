@@ -19,10 +19,10 @@ import { Route as ResumeIndexRouteImport } from './routes/resume/index'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as PhotosIndexRouteImport } from './routes/photos/index'
 import { Route as MediaIndexRouteImport } from './routes/media/index'
-import { Route as ResumeResumeIdRouteImport } from './routes/resume/$resumeId'
-import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
+import { Route as ResumeSlugRouteImport } from './routes/resume/$slug'
+import { Route as ProjectsSlugRouteImport } from './routes/projects/$slug'
 import { Route as PhotosCollectionSlugRouteImport } from './routes/photos/$collectionSlug'
-import { Route as MediaMediaIdRouteImport } from './routes/media/$mediaId'
+import { Route as MediaSlugRouteImport } from './routes/media/$slug'
 
 const PhotosRoute = PhotosRouteImport.update({
   id: '/photos',
@@ -74,14 +74,14 @@ const MediaIndexRoute = MediaIndexRouteImport.update({
   path: '/media/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResumeResumeIdRoute = ResumeResumeIdRouteImport.update({
-  id: '/resume/$resumeId',
-  path: '/resume/$resumeId',
+const ResumeSlugRoute = ResumeSlugRouteImport.update({
+  id: '/resume/$slug',
+  path: '/resume/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
-  id: '/projects/$projectId',
-  path: '/projects/$projectId',
+const ProjectsSlugRoute = ProjectsSlugRouteImport.update({
+  id: '/projects/$slug',
+  path: '/projects/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PhotosCollectionSlugRoute = PhotosCollectionSlugRouteImport.update({
@@ -89,9 +89,9 @@ const PhotosCollectionSlugRoute = PhotosCollectionSlugRouteImport.update({
   path: '/$collectionSlug',
   getParentRoute: () => PhotosRoute,
 } as any)
-const MediaMediaIdRoute = MediaMediaIdRouteImport.update({
-  id: '/media/$mediaId',
-  path: '/media/$mediaId',
+const MediaSlugRoute = MediaSlugRouteImport.update({
+  id: '/media/$slug',
+  path: '/media/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -102,10 +102,10 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/photos': typeof PhotosRouteWithChildren
-  '/media/$mediaId': typeof MediaMediaIdRoute
+  '/media/$slug': typeof MediaSlugRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
-  '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
+  '/resume/$slug': typeof ResumeSlugRoute
   '/media': typeof MediaIndexRoute
   '/photos/': typeof PhotosIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -117,10 +117,10 @@ export interface FileRoutesByTo {
   '/blocked': typeof BlockedRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
-  '/media/$mediaId': typeof MediaMediaIdRoute
+  '/media/$slug': typeof MediaSlugRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
-  '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
+  '/resume/$slug': typeof ResumeSlugRoute
   '/media': typeof MediaIndexRoute
   '/photos': typeof PhotosIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -134,10 +134,10 @@ export interface FileRoutesById {
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/photos': typeof PhotosRouteWithChildren
-  '/media/$mediaId': typeof MediaMediaIdRoute
+  '/media/$slug': typeof MediaSlugRoute
   '/photos/$collectionSlug': typeof PhotosCollectionSlugRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
-  '/resume/$resumeId': typeof ResumeResumeIdRoute
+  '/projects/$slug': typeof ProjectsSlugRoute
+  '/resume/$slug': typeof ResumeSlugRoute
   '/media/': typeof MediaIndexRoute
   '/photos/': typeof PhotosIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -152,10 +152,10 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/photos'
-    | '/media/$mediaId'
+    | '/media/$slug'
     | '/photos/$collectionSlug'
-    | '/projects/$projectId'
-    | '/resume/$resumeId'
+    | '/projects/$slug'
+    | '/resume/$slug'
     | '/media'
     | '/photos/'
     | '/projects'
@@ -167,10 +167,10 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/blog'
     | '/contact'
-    | '/media/$mediaId'
+    | '/media/$slug'
     | '/photos/$collectionSlug'
-    | '/projects/$projectId'
-    | '/resume/$resumeId'
+    | '/projects/$slug'
+    | '/resume/$slug'
     | '/media'
     | '/photos'
     | '/projects'
@@ -183,10 +183,10 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/photos'
-    | '/media/$mediaId'
+    | '/media/$slug'
     | '/photos/$collectionSlug'
-    | '/projects/$projectId'
-    | '/resume/$resumeId'
+    | '/projects/$slug'
+    | '/resume/$slug'
     | '/media/'
     | '/photos/'
     | '/projects/'
@@ -200,9 +200,9 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRoute
   ContactRoute: typeof ContactRoute
   PhotosRoute: typeof PhotosRouteWithChildren
-  MediaMediaIdRoute: typeof MediaMediaIdRoute
-  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
-  ResumeResumeIdRoute: typeof ResumeResumeIdRoute
+  MediaSlugRoute: typeof MediaSlugRoute
+  ProjectsSlugRoute: typeof ProjectsSlugRoute
+  ResumeSlugRoute: typeof ResumeSlugRoute
   MediaIndexRoute: typeof MediaIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ResumeIndexRoute: typeof ResumeIndexRoute
@@ -280,18 +280,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/resume/$resumeId': {
-      id: '/resume/$resumeId'
-      path: '/resume/$resumeId'
-      fullPath: '/resume/$resumeId'
-      preLoaderRoute: typeof ResumeResumeIdRouteImport
+    '/resume/$slug': {
+      id: '/resume/$slug'
+      path: '/resume/$slug'
+      fullPath: '/resume/$slug'
+      preLoaderRoute: typeof ResumeSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/projects/$projectId': {
-      id: '/projects/$projectId'
-      path: '/projects/$projectId'
-      fullPath: '/projects/$projectId'
-      preLoaderRoute: typeof ProjectsProjectIdRouteImport
+    '/projects/$slug': {
+      id: '/projects/$slug'
+      path: '/projects/$slug'
+      fullPath: '/projects/$slug'
+      preLoaderRoute: typeof ProjectsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/photos/$collectionSlug': {
@@ -301,11 +301,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PhotosCollectionSlugRouteImport
       parentRoute: typeof PhotosRoute
     }
-    '/media/$mediaId': {
-      id: '/media/$mediaId'
-      path: '/media/$mediaId'
-      fullPath: '/media/$mediaId'
-      preLoaderRoute: typeof MediaMediaIdRouteImport
+    '/media/$slug': {
+      id: '/media/$slug'
+      path: '/media/$slug'
+      fullPath: '/media/$slug'
+      preLoaderRoute: typeof MediaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -331,9 +331,9 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRoute,
   ContactRoute: ContactRoute,
   PhotosRoute: PhotosRouteWithChildren,
-  MediaMediaIdRoute: MediaMediaIdRoute,
-  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
-  ResumeResumeIdRoute: ResumeResumeIdRoute,
+  MediaSlugRoute: MediaSlugRoute,
+  ProjectsSlugRoute: ProjectsSlugRoute,
+  ResumeSlugRoute: ResumeSlugRoute,
   MediaIndexRoute: MediaIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ResumeIndexRoute: ResumeIndexRoute,

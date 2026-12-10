@@ -32,7 +32,7 @@ export const queryKeys = {
     // Under lists(), so a detail page can start from an entry loaded here.
     pages: (perPage: number) => [...queryKeys.resume.lists(), 'pages', perPage] as const,
     details: () => [...queryKeys.resume.all, 'detail'] as const,
-    detail: (id: number) => [...queryKeys.resume.details(), id] as const,
+    detail: (idOrSlug: number | string) => [...queryKeys.resume.details(), idOrSlug] as const,
   },
   softwareProjects: {
     all: ['software-projects'] as const,
@@ -40,7 +40,8 @@ export const queryKeys = {
     list: (params?: WordPressQueryParams) =>
       [...queryKeys.softwareProjects.lists(), params] as const,
     details: () => [...queryKeys.softwareProjects.all, 'detail'] as const,
-    detail: (id: number) => [...queryKeys.softwareProjects.details(), id] as const,
+    detail: (idOrSlug: number | string) =>
+      [...queryKeys.softwareProjects.details(), idOrSlug] as const,
   },
   mediaProjects: {
     all: ['media-projects'] as const,
@@ -48,7 +49,8 @@ export const queryKeys = {
     list: (params?: MediaProjectQueryParams) =>
       [...queryKeys.mediaProjects.lists(), params] as const,
     details: () => [...queryKeys.mediaProjects.all, 'detail'] as const,
-    detail: (id: number) => [...queryKeys.mediaProjects.details(), id] as const,
+    detail: (idOrSlug: number | string) =>
+      [...queryKeys.mediaProjects.details(), idOrSlug] as const,
   },
   skills: {
     all: ['skills'] as const,
@@ -97,15 +99,17 @@ function cachedListItems<T>(data: unknown): T[] {
   return pages.flatMap(page => (Array.isArray(page) ? (page as T[]) : []))
 }
 
-function findInCachedLists<T extends { id: number }>(
+function findInCachedLists<T extends { id: number; slug: string }>(
   queryClient: QueryClient,
   listsKey: QueryKey,
-  id: number
+  idOrSlug: number | string
 ): { item: T; updatedAt: number } | undefined {
   let newest: { item: T; updatedAt: number } | undefined
   for (const query of queryClient.getQueryCache().findAll({ queryKey: listsKey })) {
     const { data, dataUpdatedAt } = query.state
-    const item = cachedListItems<T>(data).find(entry => entry.id === id)
+    const item = cachedListItems<T>(data).find(
+      entry => entry.id === idOrSlug || entry.slug === idOrSlug
+    )
     if (item && (!newest || dataUpdatedAt > newest.updatedAt)) {
       newest = { item, updatedAt: dataUpdatedAt }
     }
@@ -114,11 +118,14 @@ function findInCachedLists<T extends { id: number }>(
 }
 
 /** `initialData` options that start a detail query from the cached lists. */
-function useListItemAsInitialData<T extends { id: number }>(listsKey: QueryKey, id: number) {
+function useListItemAsInitialData<T extends { id: number; slug: string }>(
+  listsKey: QueryKey,
+  idOrSlug: number | string
+) {
   const queryClient = useQueryClient()
   return {
-    initialData: () => findInCachedLists<T>(queryClient, listsKey, id)?.item,
-    initialDataUpdatedAt: () => findInCachedLists<T>(queryClient, listsKey, id)?.updatedAt,
+    initialData: () => findInCachedLists<T>(queryClient, listsKey, idOrSlug)?.item,
+    initialDataUpdatedAt: () => findInCachedLists<T>(queryClient, listsKey, idOrSlug)?.updatedAt,
   }
 }
 
@@ -165,14 +172,14 @@ export function useResumeItemPages(perPage: number = RESUME_PER_PAGE) {
 }
 
 export function useResumeItem(
-  id: number,
+  idOrSlug: number | string,
   options?: Omit<UseQueryOptions<ResumeItem, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
-  const fromList = useListItemAsInitialData<ResumeItem>(queryKeys.resume.lists(), id)
+  const fromList = useListItemAsInitialData<ResumeItem>(queryKeys.resume.lists(), idOrSlug)
   return useQuery({
-    queryKey: queryKeys.resume.detail(id),
-    queryFn: () => wordpressApi.getResumeItem(id),
-    enabled: !!id,
+    queryKey: queryKeys.resume.detail(idOrSlug),
+    queryFn: () => wordpressApi.getResumeItem(idOrSlug),
+    enabled: !!idOrSlug,
     ...fromList,
     ...options,
   })
@@ -191,14 +198,17 @@ export function useSoftwareProjects(
 }
 
 export function useSoftwareProject(
-  id: number,
+  idOrSlug: number | string,
   options?: Omit<UseQueryOptions<SoftwareProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
-  const fromList = useListItemAsInitialData<SoftwareProject>(queryKeys.softwareProjects.lists(), id)
+  const fromList = useListItemAsInitialData<SoftwareProject>(
+    queryKeys.softwareProjects.lists(),
+    idOrSlug
+  )
   return useQuery({
-    queryKey: queryKeys.softwareProjects.detail(id),
-    queryFn: () => wordpressApi.getSoftwareProject(id),
-    enabled: !!id,
+    queryKey: queryKeys.softwareProjects.detail(idOrSlug),
+    queryFn: () => wordpressApi.getSoftwareProject(idOrSlug),
+    enabled: !!idOrSlug,
     ...fromList,
     ...options,
   })
@@ -217,14 +227,14 @@ export function useMediaProjects(
 }
 
 export function useMediaProject(
-  id: number,
+  idOrSlug: number | string,
   options?: Omit<UseQueryOptions<MediaProject, WordPressAPIError>, 'queryKey' | 'queryFn'>
 ) {
-  const fromList = useListItemAsInitialData<MediaProject>(queryKeys.mediaProjects.lists(), id)
+  const fromList = useListItemAsInitialData<MediaProject>(queryKeys.mediaProjects.lists(), idOrSlug)
   return useQuery({
-    queryKey: queryKeys.mediaProjects.detail(id),
-    queryFn: () => wordpressApi.getMediaProject(id),
-    enabled: !!id,
+    queryKey: queryKeys.mediaProjects.detail(idOrSlug),
+    queryFn: () => wordpressApi.getMediaProject(idOrSlug),
+    enabled: !!idOrSlug,
     ...fromList,
     ...options,
   })

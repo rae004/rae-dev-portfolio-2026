@@ -40,8 +40,12 @@ export const answerRestRoute = (restRoute, params) => {
     }
     return { status: 200, body: items }
   }
-  if (kind in LISTS && parts.length === 2 && /^\d+$/.test(id)) {
-    const item = loadFixture(LISTS[kind]).find(entry => entry.id === Number(id))
+  // A single item is asked for by numeric ID or by slug, as the real API allows.
+  if (kind in LISTS && parts.length === 2 && /^(\d+|[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(id)) {
+    const byId = /^\d+$/.test(id)
+    const item = loadFixture(LISTS[kind]).find(entry =>
+      byId ? entry.id === Number(id) : entry.slug === id
+    )
     return item ? { status: 200, body: item } : notFound
   }
   if (kind === 'social-links' && parts.length === 1) {

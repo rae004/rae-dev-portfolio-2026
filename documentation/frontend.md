@@ -22,11 +22,11 @@ demand.
 |---|---|---|
 | `/` | `HomePage` | Turntable, newest software and media projects |
 | `/resume` | `ResumePage` | Resume items, 10 at a time as the visitor scrolls; all skills |
-| `/resume/<id>` | `ResumeDetailPage` | One resume item and its skills |
+| `/resume/<slug>` | `ResumeDetailPage` | One resume item and its skills |
 | `/projects` | `ProjectsPage` | Software projects |
-| `/projects/<id>` | `SoftwareProjectDetailPage` | One software project and its gallery |
+| `/projects/<slug>` | `SoftwareProjectDetailPage` | One software project and its gallery |
 | `/media` | `EnhancedMediaPage` | Media projects in one list, newest release first, with search and Artist, Genre, Record Label and Studio filters. The filters are kept in the URL (`?q=&artist=&genre=&label=&studio=`), so a reload keeps them and a filtered list can be shared |
-| `/media/<id>` | `MediaDetailPage` | One media project, its gallery and streaming links |
+| `/media/<slug>` | `MediaDetailPage` | One media project, its gallery and streaming links |
 | `/photos` | `PhotosPage` | One cover tile per photo collection |
 | `/photos/<slug>` | `PhotoCollectionPage` | A justified wall of photos, 40 at a time, with a lightbox |
 | `/contact` | `ContactPage` | Contact form and the social links |
@@ -76,6 +76,15 @@ A new page must also be added to two lists, and tests fail if it is missing:
 There are no `.env` files. `vite.config.ts` works out the environment from the
 build script and writes it into the code as `__APP_ENV__`;
 `src/config/environment.ts` turns that into the settings the app reads.
+
+### Detail page links
+
+A detail page is addressed by slug. Every link to one is built by `resumeLink`,
+`softwareLink` or `mediaLink` in `src/utils/itemLinks.ts`
+(`<Link {...mediaLink(project)}>`); never write the path by hand. A page opened
+with a numeric ID or a slug the item used to have loads the item and replaces
+the URL with the current slug (`needsSlugRedirect`). How slugs are made and
+changed: [`wordpress.md`](wordpress.md#detail-page-urls-and-slugs).
 
 ## What makes a landing fast
 

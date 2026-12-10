@@ -63,10 +63,10 @@ read-only except the reCAPTCHA check.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /resume`, `/resume/<id>` | Resume items with `employment_dates` and `related_skills`, in job-date order: current roles first, then the most recently ended |
+| `GET /resume`, `/resume/<id or slug>` | Resume items with `employment_dates` and `related_skills`, in job-date order: current roles first, then the most recently ended |
 | `GET /skills`, `/skills/<id>` | Skills with `skills_type`, `skills_value`, `skills_weight`, `skills_info_url` |
-| `GET /software-projects`, `/software-projects/<id>` | Software projects with their details, `gallery` and related skills |
-| `GET /media-projects`, `/media-projects/<id>` | Media projects with `project_type`, the `music_*` or `audio_*` fields, `gallery`, related skills, and the featured image at full size (`featured_image_url`) and at 300 px for list pages (`featured_image_thumbnail_url`); the full-size image's pixel size (`featured_image_width`, `featured_image_height`, null when unknown), on software projects too, so the page can hold the image's space before it loads |
+| `GET /software-projects`, `/software-projects/<id or slug>` | Software projects with their details, `gallery` and related skills |
+| `GET /media-projects`, `/media-projects/<id or slug>` | Media projects with `project_type`, the `music_*` or `audio_*` fields, `gallery`, related skills, and the featured image at full size (`featured_image_url`) and at 300 px for list pages (`featured_image_thumbnail_url`); the full-size image's pixel size (`featured_image_width`, `featured_image_height`, null when unknown), on software projects too, so the page can hold the image's space before it loads |
 | `GET /photo-collections` | Each collection's title, cover and `photo_count`, never its photos. `?slug=` finds one; `&include_photos=<n>` adds its first photos |
 | `GET /photo-collections/<id>/photos` | One page of photos, each with its dimensions and the sizes that exist as files. Totals are in the body |
 | `GET /social-links` | The links set in Settings, in order |
@@ -75,6 +75,51 @@ read-only except the reCAPTCHA check.
 | `GET /posts`, `/posts/<id>` | WordPress's own blog endpoints |
 
 List endpoints accept `page`, `per_page` (100 at most), `orderby` and `order`.
+
+### Detail page URLs and slugs
+
+A resume, software or media detail page is addressed by the item's WordPress
+slug: `/media/bummer-summer-flashlights`, `/projects/globe-ui`,
+`/resume/mutual-of-omaha-engineer-iii`. WordPress makes the slug from the title
+when the item is first published (a second item with the same title gets
+`-2`). The three single-item endpoints accept an ID or a slug
+(`RAE_API_Base::find_published_post`); a value of digits only is always an ID,
+so **never give an item a slug that is only digits**. A slug that is not found
+on the item's type, or belongs to a draft, answers 404.
+
+Old URLs keep working: `/media/169` (the form used before slugs) and any slug
+an item used to have both load the item, and the page then replaces the URL
+with the current slug. WordPress remembers a published item's previous slugs
+itself (post meta `_wp_old_slug`), which is what the API falls back to.
+
+#### Changing a detail page URL
+
+Only needed when a slug is wrong or a title changed and the URL should follow.
+
+1. Edit the slug in wp-admin: in the list, **Quick Edit** -> **Slug**; or, on
+   the edit screen, tick **Slug** under Screen Options and edit the box.
+   Lowercase letters, digits and single hyphens only; include a letter.
+   Update the item. WordPress files the old slug under `_wp_old_slug`.
+2. Wait about 20 seconds for the saved item to clear CloudFront's cache (see
+   below), or invalidate `/*` on the WordPress distribution.
+3. Check both: the new URL (`https://rae-dev.com/<type>/<new-slug>`) shows the
+   item, and the old one (`.../<old-slug>`) lands on the new one.
+4. Update every link you control that points at the old URL: shared posts,
+   the resume or other sites, bookmarks. They still work through the redirect,
+   but the new URL is the one to publish.
+
+Things to know:
+
+- Changing a **title** does not change the slug. Change the slug as above.
+- The old URL only redirects while no other item of that type has taken that
+  slug. Giving an old slug to a different item sends visitors of the old link
+  to the new item. Do not reuse a former slug.
+- A slug is remembered only if the item was published when it changed. A draft
+  has no URL yet, so change it freely.
+- Deleting an item (or moving it to the trash) makes its URL answer 404.
+- Local check:
+  `curl -s "http://localhost:8080/?rest_route=/wp/v2/media-projects/<slug>" | jq .slug`
+  returns the item for the new and the old slug.
 
 ### What an anonymous visitor can reach
 

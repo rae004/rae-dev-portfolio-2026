@@ -165,11 +165,11 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('link', { name: 'Learn More about Portfolio & CMS' })).toHaveAttribute(
       'href',
-      '/projects/11'
+      '/projects/software-11'
     )
     expect(screen.getByRole('link', { name: 'Learn More about Live at the Ritz' })).toHaveAttribute(
       'href',
-      '/media/22'
+      '/media/media-22'
     )
     expect(screen.queryByRole('link', { name: 'Learn More' })).not.toBeInTheDocument()
   })

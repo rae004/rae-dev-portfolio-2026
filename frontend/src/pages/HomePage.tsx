@@ -7,6 +7,7 @@ import Turntable, { TURNTABLE_SONGS } from '../components/Turntable'
 import { TapeReelIcon } from '../components/icons/TapeReelIcon'
 import { FEATURES } from '../config/features'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { mediaLink, softwareLink } from '../utils/itemLinks'
 
 const HomePage: React.FC = () => {
   useDocumentTitle(undefined)
@@ -167,11 +168,7 @@ const HomePage: React.FC = () => {
                                   : 'Explore this software project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link
-                                  to='/projects/$projectId'
-                                  params={{ projectId: project.id.toString() }}
-                                  className='btn btn-primary btn-sm'
-                                >
+                                <Link {...softwareLink(project)} className='btn btn-primary btn-sm'>
                                   Learn More{' '}
                                   <span className='sr-only'>
                                     about {decodeHtml(project.title.rendered)}
@@ -208,11 +205,7 @@ const HomePage: React.FC = () => {
                                   : 'Discover this media project...'}
                               </p>
                               <div className='card-actions justify-end'>
-                                <Link
-                                  to='/media/$mediaId'
-                                  params={{ mediaId: project.id.toString() }}
-                                  className='btn btn-primary btn-sm'
-                                >
+                                <Link {...mediaLink(project)} className='btn btn-primary btn-sm'>
                                   Learn More{' '}
                                   <span className='sr-only'>
                                     about {decodeHtml(project.title.rendered)}

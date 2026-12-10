@@ -65,18 +65,11 @@ class RAE_Software_Projects_API extends RAE_API_Base {
 		// Individual software project endpoint
 		register_rest_route(
 			'wp/v2',
-			'/software-projects/(?P<id>\d+)',
+			'/software-projects/(?P<id>' . self::ID_OR_SLUG_PATTERN . ')',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'get_item' ),
 				'permission_callback' => array( $this, 'public_permission_callback' ),
-				'args'                => array(
-					'id' => array(
-						'validate_callback' => function ( $param ) {
-							return is_numeric( $param );
-						},
-					),
-				),
 			)
 		);
 	}
@@ -125,10 +118,9 @@ class RAE_Software_Projects_API extends RAE_API_Base {
 	 */
 	public function get_item( WP_REST_Request $request ): WP_Error|WP_REST_Response {
 		try {
-			$id   = (int) $request['id'];
-			$post = get_post( $id );
+			$post = $this->find_published_post( 'software-project', (string) $request['id'] );
 
-			if ( empty( $post ) || 'software-project' !== $post->post_type || 'publish' !== $post->post_status ) {
+			if ( null === $post ) {
 				return new WP_Error( 'software_project_not_found', 'Software project not found.', array( 'status' => 404 ) );
 			}
 

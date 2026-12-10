@@ -48,6 +48,7 @@ const makeSkill = (overrides: Partial<SkillItem> = {}): SkillItem =>
 const makeMedia = (overrides: Partial<MediaProject> = {}): MediaProject =>
   ({
     id: 21,
+    slug: 'untitled',
     title: { rendered: 'Untitled' },
     content: { rendered: '<p>Content</p>', protected: false },
     excerpt: { rendered: '<p>Excerpt</p>', protected: false },
@@ -78,7 +79,10 @@ const makeAudioPost = (overrides: Partial<AudioPostProject> = {}): MediaProject 
 describe('MediaProjectCard', () => {
   it('renders the title as a route link in summary layout', () => {
     render(<MediaProjectCard project={makeMusic({ id: 21 })} />)
-    expect(screen.getByRole('link', { name: 'Untitled' })).toHaveAttribute('href', '/media/21')
+    expect(screen.getByRole('link', { name: 'Untitled' })).toHaveAttribute(
+      'href',
+      '/media/untitled'
+    )
   })
 
   it('shows no project type badge: the list does not split projects by type', () => {
@@ -132,7 +136,7 @@ describe('MediaProjectCard', () => {
       expect(img).toHaveAttribute('src', 'https://cdn.test/cover-300x300.jpg')
       expect(img).toHaveAttribute('loading', 'lazy')
       expect(img).toHaveClass('object-cover', 'w-20', 'h-20', 'sm:w-32', 'sm:h-32')
-      expect(img?.closest('a')).toHaveAttribute('href', '/media/21')
+      expect(img?.closest('a')).toHaveAttribute('href', '/media/untitled')
     })
 
     it('keeps the thumbnail link out of the tab order and the accessibility tree', () => {

@@ -65,18 +65,11 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 		// Individual media project endpoint
 		register_rest_route(
 			'wp/v2',
-			'/media-projects/(?P<id>\d+)',
+			'/media-projects/(?P<id>' . self::ID_OR_SLUG_PATTERN . ')',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'get_item' ),
 				'permission_callback' => array( $this, 'public_permission_callback' ),
-				'args'                => array(
-					'id' => array(
-						'validate_callback' => function ( $param ) {
-							return is_numeric( $param );
-						},
-					),
-				),
 			)
 		);
 	}
@@ -110,10 +103,9 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 	 * @return WP_Error|WP_REST_Response|WP_HTTP_Response
 	 */
 	public function get_item( WP_REST_Request $request ): WP_Error|WP_REST_Response|WP_HTTP_Response {
-		$id   = $request->get_param( 'id' );
-		$post = get_post( $id );
+		$post = $this->find_published_post( 'media-project', (string) $request->get_param( 'id' ) );
 
-		if ( empty( $post ) || 'media-project' !== $post->post_type || 'publish' !== $post->post_status ) {
+		if ( null === $post ) {
 			return new WP_Error( 'not_found', 'Media project not found', array( 'status' => 404 ) );
 		}
 

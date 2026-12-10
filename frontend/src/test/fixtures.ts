@@ -27,8 +27,14 @@ export const makeSkill = (overrides: Partial<SkillItem> = {}): SkillItem =>
     ...overrides,
   }) as SkillItem
 
+/** A slug derived from the id (`resume-42`) unless the test gives one. */
+const withSlug = <T extends { id: number; slug?: string }>(prefix: string, item: T): T => ({
+  ...item,
+  slug: item.slug ?? `${prefix}-${item.id}`,
+})
+
 export const makeResume = (overrides: Partial<ResumeItem> = {}): ResumeItem =>
-  ({
+  withSlug('resume', {
     id: 42,
     type: 'resume',
     date: '2024-01-01T00:00:00',
@@ -40,7 +46,7 @@ export const makeResume = (overrides: Partial<ResumeItem> = {}): ResumeItem =>
   }) as unknown as ResumeItem
 
 export const makeSoftwareProject = (overrides: Partial<SoftwareProject> = {}): SoftwareProject =>
-  ({
+  withSlug('software', {
     id: 11,
     type: 'software-project',
     date: '2024-01-01T00:00:00',
@@ -53,7 +59,7 @@ export const makeSoftwareProject = (overrides: Partial<SoftwareProject> = {}): S
   }) as unknown as SoftwareProject
 
 export const makeMediaProject = (overrides: Partial<MediaProject> = {}): MediaProject =>
-  ({
+  withSlug('media', {
     id: 21,
     type: 'media-project',
     date: '2024-01-01T00:00:00',

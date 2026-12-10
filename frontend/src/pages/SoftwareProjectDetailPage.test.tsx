@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { SoftwareProject } from '../types/wordpress'
 import { makeSkill, makeSoftwareProject, queryResult } from '../test/fixtures'
-import { useParams } from '../test/routerMock'
+import { navigate, useParams } from '../test/routerMock'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
 
@@ -23,9 +23,26 @@ const third = makeSoftwareProject({ id: 3, title: { rendered: 'Third App' } })
 describe('SoftwareProjectDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useParams.mockReturnValue({ projectId: '2' })
+    useParams.mockReturnValue({ slug: 'software-2' })
     useSoftwareProject.mockReturnValue(queryResult({ data: second }))
     useSoftwareProjects.mockReturnValue(queryResult({ data: [first, second, third] }))
+  })
+
+  it('replaces an old numeric-ID URL with the slug URL, and leaves a slug URL alone', () => {
+    useParams.mockReturnValue({ slug: '2' })
+    render(<SoftwareProjectDetailPage />)
+    expect(useSoftwareProject).toHaveBeenCalledWith('2')
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/projects/$slug',
+      params: { slug: 'software-2' },
+      replace: true,
+    })
+
+    cleanup()
+    navigate.mockClear()
+    useParams.mockReturnValue({ slug: 'software-2' })
+    render(<SoftwareProjectDetailPage />)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('titles the document with the project once loaded', () => {
@@ -36,7 +53,7 @@ describe('SoftwareProjectDetailPage', () => {
   it('loads the project named by the route param', () => {
     render(<SoftwareProjectDetailPage />)
 
-    expect(useSoftwareProject).toHaveBeenCalledWith(2)
+    expect(useSoftwareProject).toHaveBeenCalledWith('software-2')
   })
 
   it('shows a loading message while the project loads', () => {
@@ -344,11 +361,11 @@ describe('SoftwareProjectDetailPage', () => {
     const header = screen.getByRole('navigation', { name: 'Previous and next project' })
     expect(within(header).getByRole('link', { name: /previous.*first app/i })).toHaveAttribute(
       'href',
-      '/projects/1'
+      '/projects/software-1'
     )
     expect(within(header).getByRole('link', { name: /next.*third app/i })).toHaveAttribute(
       'href',
-      '/projects/3'
+      '/projects/software-3'
     )
     expect(within(header).getByRole('link', { name: /previous/i })).toHaveClass('btn-sm')
 
@@ -362,7 +379,7 @@ describe('SoftwareProjectDetailPage', () => {
   })
 
   it('offers only "next" on the first project and only "previous" on the last', () => {
-    useParams.mockReturnValue({ projectId: '1' })
+    useParams.mockReturnValue({ slug: 'software-1' })
     useSoftwareProject.mockReturnValue(queryResult({ data: first }))
     const { unmount } = render(<SoftwareProjectDetailPage />)
 
@@ -370,7 +387,7 @@ describe('SoftwareProjectDetailPage', () => {
     expect(screen.getAllByRole('link', { name: /next.*second app/i })).toHaveLength(2)
     unmount()
 
-    useParams.mockReturnValue({ projectId: '3' })
+    useParams.mockReturnValue({ slug: 'software-3' })
     useSoftwareProject.mockReturnValue(queryResult({ data: third }))
     render(<SoftwareProjectDetailPage />)
 

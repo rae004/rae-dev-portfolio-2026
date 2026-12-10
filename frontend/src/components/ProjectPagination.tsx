@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ResumeItem, MediaProject, SoftwareProject } from '../types/wordpress'
 import { decodeHtml } from '../utils/decodeHtml'
+import { mediaLink, resumeLink, softwareLink } from '../utils/itemLinks'
 
 type PaginationItem = ResumeItem | MediaProject | SoftwareProject
 
@@ -35,13 +36,9 @@ const ProjectPagination = ({
   compact = false,
 }: ProjectPaginationProps) => {
   const getItemRoute = (item: PaginationItem) => {
-    if (itemTypePath === 'resume') {
-      return { to: '/resume/$resumeId' as const, params: { resumeId: item.id.toString() } }
-    }
-    if (itemTypePath === 'software') {
-      return { to: '/projects/$projectId' as const, params: { projectId: item.id.toString() } }
-    }
-    return { to: '/media/$mediaId' as const, params: { mediaId: item.id.toString() } }
+    if (itemTypePath === 'resume') return resumeLink(item)
+    if (itemTypePath === 'software') return softwareLink(item)
+    return mediaLink(item)
   }
 
   if (compact) {

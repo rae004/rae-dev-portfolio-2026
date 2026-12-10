@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { makeMediaProject, makeSkill, queryResult } from '../test/fixtures'
-import { useParams } from '../test/routerMock'
+import { navigate, useParams } from '../test/routerMock'
 import type { MediaProject } from '../types/wordpress'
 
 vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
@@ -43,11 +43,28 @@ const allProjects = (all: MediaProject[]) => queryResult({ data: all })
 describe('MediaDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useParams.mockReturnValue({ mediaId: '2' })
+    useParams.mockReturnValue({ slug: 'media-2' })
     useMediaProject.mockReturnValue(queryResult({ data: album }))
     // Deliberately out of order: the page must sort before picking neighbours.
     useMediaProjects.mockReturnValue(allProjects([olderFilm, newerAlbum, album]))
     useSkills.mockReturnValue(queryResult({ data: [] }))
+  })
+
+  it('replaces an old numeric-ID URL with the slug URL, and leaves a slug URL alone', () => {
+    useParams.mockReturnValue({ slug: '2' })
+    render(<MediaDetailPage />)
+    expect(useMediaProject).toHaveBeenCalledWith('2')
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/media/$slug',
+      params: { slug: 'media-2' },
+      replace: true,
+    })
+
+    cleanup()
+    navigate.mockClear()
+    useParams.mockReturnValue({ slug: 'media-2' })
+    render(<MediaDetailPage />)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('titles the document with the project once loaded', () => {
@@ -58,7 +75,7 @@ describe('MediaDetailPage', () => {
   it('loads the media project named by the route param', () => {
     render(<MediaDetailPage />)
 
-    expect(useMediaProject).toHaveBeenCalledWith(2)
+    expect(useMediaProject).toHaveBeenCalledWith('media-2')
   })
 
   it('shows a loading message while the project loads', () => {
@@ -105,7 +122,7 @@ describe('MediaDetailPage', () => {
   })
 
   it('renders an audio post project with its own label', () => {
-    useParams.mockReturnValue({ mediaId: '1' })
+    useParams.mockReturnValue({ slug: 'media-1' })
     useMediaProject.mockReturnValue(queryResult({ data: olderFilm }))
 
     render(<MediaDetailPage />)
@@ -135,7 +152,7 @@ describe('MediaDetailPage', () => {
     const { rerender } = render(<MediaDetailPage />)
     const previous = screen.getByRole('img', { name: 'Middle Album artwork' })
 
-    useParams.mockReturnValue({ mediaId: '3' })
+    useParams.mockReturnValue({ slug: 'media-3' })
     useMediaProject.mockReturnValue(withCover(newerAlbum, 'https://cdn.test/newer.jpg'))
     rerender(<MediaDetailPage />)
 
@@ -302,7 +319,10 @@ describe('MediaDetailPage', () => {
     expect(tile('No Image').querySelector('img')).toBeNull()
     // Decorative: the title names the link, so the image adds nothing to read out.
     expect(tile('With Thumb').querySelector('img')).toHaveAttribute('alt', '')
-    expect(screen.getByRole('link', { name: /With Thumb/ })).toHaveAttribute('href', '/media/10')
+    expect(screen.getByRole('link', { name: /With Thumb/ })).toHaveAttribute(
+      'href',
+      '/media/media-10'
+    )
   })
 
   it('lists every highlighted project, in /media order, with no cap', () => {
@@ -346,10 +366,10 @@ describe('MediaDetailPage', () => {
     // Each direction appears twice: compact in the title row, full in the footer
     screen
       .getAllByRole('link', { name: /previous.*newer album/i })
-      .forEach(l => expect(l).toHaveAttribute('href', '/media/3'))
+      .forEach(l => expect(l).toHaveAttribute('href', '/media/media-3'))
     screen
       .getAllByRole('link', { name: /next.*older film/i })
-      .forEach(l => expect(l).toHaveAttribute('href', '/media/1'))
+      .forEach(l => expect(l).toHaveAttribute('href', '/media/media-1'))
   })
 
   it('still renders the project while the list used for navigation is loading', () => {
@@ -398,7 +418,7 @@ describe('MediaDetailPage', () => {
     const a = music(1, 'Oldest', '2006-10-24')
     const b = music(2, 'Middle', '2011-03-24')
     const c = music(3, 'Newest', '2014-06-01')
-    useParams.mockReturnValue({ mediaId: '2' })
+    useParams.mockReturnValue({ slug: 'media-2' })
     useMediaProject.mockReturnValue(queryResult({ data: b }))
     useMediaProjects.mockReturnValue(allProjects([a, c, b]))
 
@@ -410,11 +430,11 @@ describe('MediaDetailPage', () => {
     const header = screen.getByRole('navigation', { name: 'Previous and next project' })
     expect(within(header).getByRole('link', { name: /previous.*newest/i })).toHaveAttribute(
       'href',
-      '/media/3'
+      '/media/media-3'
     )
     expect(within(header).getByRole('link', { name: /next.*oldest/i })).toHaveAttribute(
       'href',
-      '/media/1'
+      '/media/media-1'
     )
   })
 

@@ -1,5 +1,5 @@
 import React from 'react'
-import { useParams, Link } from '@tanstack/react-router'
+import { useParams, useNavigate, Link } from '@tanstack/react-router'
 import { useResumeItem, useResumeItems, useSkills } from '../hooks/useWordPress'
 import {
   getResumeSkills,
@@ -10,15 +10,23 @@ import SkillsGroup from '../components/SkillsGroup'
 import ProjectPagination from '../components/ProjectPagination'
 import Breadcrumbs from '../components/Breadcrumbs'
 import { decodeHtml } from '../utils/decodeHtml'
+import { resumeLink, needsSlugRedirect } from '../utils/itemLinks'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
 
 const ResumeDetailPage: React.FC = () => {
-  const { resumeId } = useParams({ from: '/resume/$resumeId' })
-  const id = Number(resumeId)
+  const { slug } = useParams({ from: '/resume/$slug' })
+  const navigate = useNavigate()
 
   // Get the specific resume item
-  const { data: resumeItem, isLoading: resumeLoading, error: resumeError } = useResumeItem(id)
+  const { data: resumeItem, isLoading: resumeLoading, error: resumeError } = useResumeItem(slug)
+
+  // An old URL (numeric ID or a former slug): replace it with the current one.
+  React.useEffect(() => {
+    if (needsSlugRedirect(slug, resumeItem)) {
+      void navigate({ ...resumeLink(resumeItem!), replace: true })
+    }
+  }, [slug, resumeItem, navigate])
 
   // Get all resume items for navigation, in the same job-date order as the
   // resume list page (current role first, then most recently ended).

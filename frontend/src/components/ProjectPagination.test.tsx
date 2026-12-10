@@ -35,6 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
 const makeResume = (id: number, title: string): ResumeItem =>
   ({
     id,
+    slug: `resume-${id}`,
     title: { rendered: title },
     content: { rendered: '', protected: false },
     excerpt: { rendered: '', protected: false },
@@ -44,6 +45,7 @@ const makeResume = (id: number, title: string): ResumeItem =>
 const makeMedia = (id: number, title: string): MediaProject =>
   ({
     id,
+    slug: `media-${id}`,
     title: { rendered: title },
     content: { rendered: '', protected: false },
     excerpt: { rendered: '', protected: false },
@@ -67,7 +69,11 @@ describe('ProjectPagination', () => {
     setup(makeResume(1, 'Old Job'), makeResume(3, 'New Job'))
     const links = screen.getAllByRole('link')
     expect(links).toHaveLength(3)
-    expect(links.map(l => l.getAttribute('href'))).toEqual(['/resume/1', '/resume', '/resume/3'])
+    expect(links.map(l => l.getAttribute('href'))).toEqual([
+      '/resume/resume-1',
+      '/resume',
+      '/resume/resume-3',
+    ])
     expect(screen.getByRole('link', { name: /Previous\D*Old Job/ })).toHaveAttribute(
       'title',
       'Old Job'
@@ -88,7 +94,7 @@ describe('ProjectPagination', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
     expect(screen.getByRole('link', { name: /Next\D*New Job/ })).toHaveAttribute(
       'href',
-      '/resume/3'
+      '/resume/resume-3'
     )
     expect(screen.queryByRole('link', { name: /Previous/ })).not.toBeInTheDocument()
   })
@@ -152,7 +158,7 @@ describe('ProjectPagination', () => {
       />
     )
     const next = screen.getByRole('link', { name: /Next\D*Album & Single/ })
-    expect(next).toHaveAttribute('href', '/media/7')
+    expect(next).toHaveAttribute('href', '/media/media-7')
     expect(next).toHaveAttribute('title', 'Album & Single')
   })
 })

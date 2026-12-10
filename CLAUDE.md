@@ -89,7 +89,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 ```
 
 ## WordPress Custom Post Types & REST API
-- **Resume Items**: `/wp/v2/resume` (with employment dates)
+- **Resume Items**: `/wp/v2/resume` (with employment dates). Resume, software and media detail pages use the item's slug in the URL (`/media/<slug>`); the single-item endpoints take an ID or a slug, and old IDs/slugs redirect. Changing one: `documentation/wordpress.md` → "Changing a detail page URL"
 - **Software Projects**: `/wp/v2/software-projects`
 - **Media Projects**: `/wp/v2/media-projects`
 - **📷 Photo Collections**: `/wp/v2/photo-collections` (lean: title, cover, photo_count; `?slug=`) and `/wp/v2/photo-collections/<id>/photos` (paginated, totals in the body)
