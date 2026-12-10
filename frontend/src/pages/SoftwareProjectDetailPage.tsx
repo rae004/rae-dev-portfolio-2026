@@ -13,6 +13,7 @@ import SkillsGroup from '../components/SkillsGroup'
 import MediaProjectGallery from '../components/MediaProjectGallery'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import { decodeHtml } from '../utils/decodeHtml'
+import { sortSoftwareProjectsByReleaseDate } from '../utils/softwareProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
 
@@ -117,11 +118,14 @@ const SoftwareProjectDetailPage: React.FC = () => {
   }
 
   // Navigation helpers
-  const currentIndex = allProjects?.findIndex(p => p.id === softwareProject.id) ?? -1
-  const previousProject = allProjects && currentIndex > 0 ? allProjects[currentIndex - 1] : null
+  // Same order as the grid on /projects (release date, newest first), so
+  // Previous / Next match what the visitor browsed
+  const sortedProjects = allProjects ? sortSoftwareProjectsByReleaseDate(allProjects, 'desc') : []
+  const currentIndex = sortedProjects.findIndex(p => p.id === softwareProject.id)
+  const previousProject = currentIndex > 0 ? sortedProjects[currentIndex - 1] : null
   const nextProject =
-    allProjects && currentIndex < allProjects.length - 1 && currentIndex !== -1
-      ? allProjects[currentIndex + 1]
+    currentIndex !== -1 && currentIndex < sortedProjects.length - 1
+      ? sortedProjects[currentIndex + 1]
       : null
 
   return (
