@@ -10,6 +10,7 @@ import {
 } from '../utils/softwareProjectUtils'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
 import ProjectPagination from '../components/ProjectPagination'
+import Breadcrumbs from '../components/Breadcrumbs'
 import SkillsGroup from '../components/SkillsGroup'
 import MediaProjectGallery from '../components/MediaProjectGallery'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
@@ -57,30 +58,33 @@ const SoftwareProjectDetailPage: React.FC = () => {
   if (projectError || !softwareProject) {
     return (
       <div className='container mx-auto px-4 py-8'>
-        <div className='alert alert-error'>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            className='stroke-current shrink-0 h-6 w-6'
-            fill='none'
-            viewBox='0 0 24 24'
-          >
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth='2'
-              d='M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'
-            />
-          </svg>
-          <span>
-            {projectError && projectError.status !== 404
-              ? projectError.message
-              : 'Software project not found.'}
-          </span>
-        </div>
-        <div className='mt-6'>
-          <Link to='/projects' className='btn btn-outline'>
-            ← Back to Projects
-          </Link>
+        <div className='max-w-4xl mx-auto'>
+          <Breadcrumbs items={[{ label: 'Projects', to: '/projects' }, { label: 'Not found' }]} />
+          <div className='alert alert-error'>
+            <svg
+              xmlns='http://www.w3.org/2000/svg'
+              className='stroke-current shrink-0 h-6 w-6'
+              fill='none'
+              viewBox='0 0 24 24'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth='2'
+                d='M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'
+              />
+            </svg>
+            <span>
+              {projectError && projectError.status !== 404
+                ? projectError.message
+                : 'Software project not found.'}
+            </span>
+          </div>
+          <div className='mt-6'>
+            <Link to='/projects' className='btn btn-outline'>
+              ← Back to Projects
+            </Link>
+          </div>
         </div>
       </div>
     )
@@ -137,21 +141,12 @@ const SoftwareProjectDetailPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-4xl mx-auto'>
-        {/* Breadcrumb Navigation */}
-        <nav className='text-sm breadcrumbs mb-6'>
-          <ul>
-            <li>
-              <Link to='/projects' className='link link-hover'>
-                Software Projects
-              </Link>
-            </li>
-            <li>
-              <span className='text-base-content/80'>
-                {decodeHtml(softwareProject.title.rendered)}
-              </span>
-            </li>
-          </ul>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: 'Projects', to: '/projects' },
+            { label: decodeHtml(softwareProject.title.rendered) },
+          ]}
+        />
 
         {/* Project Header */}
         <div className='mb-8'>
@@ -173,7 +168,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
               previousItem={previousProject}
               nextItem={nextProject}
               backToPath='/projects'
-              backToLabel='Back to All Projects'
+              backToLabel='Back to Projects'
               itemTypePath='software'
             />
           </div>
@@ -286,7 +281,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
             previousItem={previousProject}
             nextItem={nextProject}
             backToPath='/projects'
-            backToLabel='Back to All Projects'
+            backToLabel='Back to Projects'
             itemTypePath='software'
           />
         </div>

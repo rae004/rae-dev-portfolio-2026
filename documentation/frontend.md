@@ -38,6 +38,19 @@ demand.
 Every page sits inside `RootComponent`: a skip link, the navigation bar, and
 `<main>`.
 
+**Breadcrumbs.** Every list page (`/resume`, `/projects`, `/media`, `/photos`)
+and every detail page shows one trail from `components/Breadcrumbs.tsx`:
+Home › Section › Item. It sits inside the page's width wrapper, above the
+heading. A detail page whose item is missing keeps the trail
+(Home › Section › Not found). Pages with no parent (home, contact,
+accessibility, blocked, blog, 404) have none. Section crumbs use the
+navigation bar's labels (Resume, Projects, Media, Photos). The component adds
+Home itself, links every crumb but the last, marks the last with
+`aria-current='page'`, and adds a schema.org `BreadcrumbList` to the head while
+mounted (the last crumb has no `item`, which the format allows). A new section
+or detail page passes its `items`; a new section path also goes in
+`BreadcrumbPath`.
+
 A new page must also be added to two lists, and tests fail if it is missing:
 
 - `SPLIT_PAGES` in `src/config/routePreload.ts` (the page's code is preloaded on landing).

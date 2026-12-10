@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { navigate, useSearch } from '../test/routerMock'
 import { makeMediaProject, makeSkill, queryResult } from '../test/fixtures'
 import type { MediaProject } from '../types/wordpress'
@@ -68,6 +68,15 @@ describe('EnhancedMediaPage', () => {
     useSearch.mockReturnValue({})
     useMediaProjects.mockReturnValue(queryResult({ data: projects }))
     useSkills.mockReturnValue(queryResult({ data: [] }))
+  })
+
+  it('shows a Home › Media breadcrumb, with the current page unlinked', () => {
+    render(<EnhancedMediaPage />)
+
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).queryByRole('link', { name: 'Media' })).not.toBeInTheDocument()
+    expect(within(trail).getByText('Media')).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows a loading message and no filters while projects load', () => {

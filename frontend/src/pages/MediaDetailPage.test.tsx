@@ -78,10 +78,9 @@ describe('MediaDetailPage', () => {
     render(<MediaDetailPage />)
 
     expect(screen.getByText(/media project not found or could not be loaded/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Media Projects' })).toHaveAttribute(
-      'href',
-      '/media'
-    )
+    expect(screen.getByRole('link', { name: 'Back to Media' })).toHaveAttribute('href', '/media')
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByText('Not found')).toHaveAttribute('aria-current', 'page')
   })
 
   it('renders a music project with its title, type, date and description', () => {
@@ -430,10 +429,11 @@ describe('MediaDetailPage', () => {
 
     expect(screen.queryByRole('heading', { name: 'Quick Actions' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /back to all projects/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Media Projects' })).toHaveAttribute('href', '/media')
-    expect(screen.getByRole('link', { name: 'Back to Media Projects' })).toHaveAttribute(
-      'href',
-      '/media'
-    )
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(within(trail).getByRole('link', { name: 'Media' })).toHaveAttribute('href', '/media')
+    // The type is the badge's job now, not a crumb
+    expect(within(trail).queryByText(/music project|audio post/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Media' })).toHaveAttribute('href', '/media')
   })
 })

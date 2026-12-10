@@ -1,7 +1,7 @@
 import React from 'react'
 import { useParams, Link } from '@tanstack/react-router'
 import { useMediaProject, useMediaProjects, useSkills } from '../hooks/useWordPress'
-import { isMusicProject, isAudioPostProject } from '../types/wordpress'
+import { isMusicProject } from '../types/wordpress'
 import {
   getMediaProjectSkills,
   groupSkillsByCategory,
@@ -10,6 +10,7 @@ import {
 import MediaProjectMetadata from '../components/MediaProjectMetadata'
 import MediaProjectGallery from '../components/MediaProjectGallery'
 import ProjectPagination from '../components/ProjectPagination'
+import Breadcrumbs from '../components/Breadcrumbs'
 import SkillsGroup from '../components/SkillsGroup'
 import { decodeHtml } from '../utils/decodeHtml'
 import { formatMediaProjectDate, sortMediaProjectsForList } from '../utils/mediaProjectUtils'
@@ -50,6 +51,7 @@ const MediaDetailPage: React.FC = () => {
     return (
       <div className='container mx-auto px-4 py-8'>
         <div className='max-w-6xl mx-auto'>
+          <Breadcrumbs items={[{ label: 'Media', to: '/media' }, { label: 'Not found' }]} />
           <div className='alert alert-error'>
             <svg
               xmlns='http://www.w3.org/2000/svg'
@@ -67,7 +69,7 @@ const MediaDetailPage: React.FC = () => {
             <span>Media project not found or could not be loaded.</span>
           </div>
           <Link to='/media' className='btn btn-primary mt-4'>
-            Back to Media Projects
+            Back to Media
           </Link>
         </div>
       </div>
@@ -89,13 +91,6 @@ const MediaDetailPage: React.FC = () => {
     project => project.highlighted && project.id !== mediaProject.id
   )
 
-  // Get project type for breadcrumb
-  const getProjectTypeLabel = () => {
-    if (isMusicProject(mediaProject)) return 'Music Project'
-    if (isAudioPostProject(mediaProject)) return 'Audio Post Production'
-    return 'Media Project'
-  }
-
   // Process skills for this media project
   const mediaSkills = getMediaProjectSkills(mediaProject, allSkills || [])
   const groupedSkills = sortSkillsInCategories(groupSkillsByCategory(mediaSkills))
@@ -106,19 +101,7 @@ const MediaDetailPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
-        {/* Breadcrumb Navigation */}
-        <div className='breadcrumbs text-sm mb-6'>
-          <ul>
-            <li>
-              <Link to='/'>Home</Link>
-            </li>
-            <li>
-              <Link to='/media'>Media Projects</Link>
-            </li>
-            <li className='font-semibold'>{getProjectTypeLabel()}</li>
-            <li className='font-semibold'>{decodeHtml(mediaProject.title.rendered)}</li>
-          </ul>
-        </div>
+        <Breadcrumbs items={[{ label: 'Media', to: '/media' }, { label: title }]} />
 
         {/* Project Header */}
         <div className='mb-8'>
@@ -142,7 +125,7 @@ const MediaDetailPage: React.FC = () => {
               previousItem={previousProject}
               nextItem={nextProject}
               backToPath='/media'
-              backToLabel='Back to Media Projects'
+              backToLabel='Back to Media'
               itemTypePath='media'
             />
           </div>
@@ -256,7 +239,7 @@ const MediaDetailPage: React.FC = () => {
             previousItem={previousProject}
             nextItem={nextProject}
             backToPath='/media'
-            backToLabel='Back to Media Projects'
+            backToLabel='Back to Media'
             itemTypePath='media'
           />
         </div>

@@ -122,6 +122,9 @@ describe('PhotoCollectionPage', () => {
       render(<PhotoCollectionPage />)
 
       expect(screen.getByRole('alert')).toHaveTextContent(/could not be found/i)
+      expect(
+        within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Not found')
+      ).toHaveAttribute('aria-current', 'page')
       expect(screen.getByRole('link', { name: 'Back to Photos' })).toHaveAttribute(
         'href',
         '/photos'

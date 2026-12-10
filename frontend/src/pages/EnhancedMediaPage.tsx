@@ -19,6 +19,7 @@ import MediaFilterBar from '../components/MediaFilterBar'
 import MediaProjectList from '../components/MediaProjectList'
 import SkillsGroup from '../components/SkillsGroup'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
+import Breadcrumbs from '../components/Breadcrumbs'
 import type { SkillItem } from '../types/wordpress'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
@@ -114,6 +115,8 @@ const EnhancedMediaPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
+        <Breadcrumbs items={[{ label: 'Media' }]} />
+
         {/* Page Header */}
         <div className='mb-8'>
           <h1 className='text-4xl font-bold mb-4'>Media Projects</h1>

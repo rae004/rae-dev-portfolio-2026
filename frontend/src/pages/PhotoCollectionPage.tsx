@@ -5,6 +5,7 @@ import { decodeHtml } from '../utils/decodeHtml'
 import { formatPhotoCount, photoAltText, pickSize } from '../utils/photoUtils'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
 import PhotoWall from '../components/photos/PhotoWall'
+import Breadcrumbs from '../components/Breadcrumbs'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useNoIndex } from '../hooks/useNoIndex'
 
@@ -103,6 +104,7 @@ const PhotoCollectionPage: React.FC = () => {
   if (collectionError) {
     return (
       <div className='container mx-auto px-4 py-8'>
+        <Breadcrumbs items={[{ label: 'Photos', to: '/photos' }, { label: 'Not found' }]} />
         <div role='alert' className='alert alert-error'>
           <span>Unable to load this collection. {collectionError.message}</span>
           <button type='button' className='btn btn-sm' onClick={() => refetchCollection()}>
@@ -119,6 +121,7 @@ const PhotoCollectionPage: React.FC = () => {
   if (!collection) {
     return (
       <div className='container mx-auto px-4 py-8'>
+        <Breadcrumbs items={[{ label: 'Photos', to: '/photos' }, { label: 'Not found' }]} />
         <div role='alert' className='alert alert-warning'>
           <span>That photo collection could not be found.</span>
         </div>
@@ -131,17 +134,7 @@ const PhotoCollectionPage: React.FC = () => {
 
   return (
     <div className='container mx-auto px-4 py-8'>
-      <nav aria-label='Breadcrumb' className='breadcrumbs text-sm mb-6'>
-        <ul>
-          <li>
-            <Link to='/'>Home</Link>
-          </li>
-          <li>
-            <Link to='/photos'>Photos</Link>
-          </li>
-          <li className='font-semibold'>{title}</li>
-        </ul>
-      </nav>
+      <Breadcrumbs items={[{ label: 'Photos', to: '/photos' }, { label: title }]} />
 
       <header className='mb-8'>
         <h1 className='text-4xl font-bold'>{title}</h1>

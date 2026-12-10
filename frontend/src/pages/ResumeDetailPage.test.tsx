@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { makeResume, makeSkill, queryResult } from '../test/fixtures'
 import { useParams } from '../test/routerMock'
 
@@ -66,6 +66,8 @@ describe('ResumeDetailPage', () => {
 
     expect(screen.getByText(/resume item not found or could not be loaded/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Resume' })).toHaveAttribute('href', '/resume')
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(trail).getByText('Not found')).toHaveAttribute('aria-current', 'page')
   })
 
   it('renders the title, date range, breadcrumbs and body content', () => {

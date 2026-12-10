@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { useSoftwareProjects } from '../hooks/useWordPress'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
+import Breadcrumbs from '../components/Breadcrumbs'
 import { sortSoftwareProjectsByReleaseDate } from '../utils/softwareProjectUtils'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
@@ -28,6 +29,7 @@ const ProjectsPage: React.FC = () => {
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-6xl mx-auto'>
+        <Breadcrumbs items={[{ label: 'Projects' }]} />
         <h1 className='text-4xl font-bold mb-8'>Software Projects</h1>
 
         {/* Loading State */}
