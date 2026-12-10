@@ -58,7 +58,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
   if (projectError || !softwareProject) {
     return (
       <div className='container mx-auto px-4 py-8'>
-        <div className='max-w-4xl mx-auto'>
+        <div className='max-w-6xl mx-auto'>
           <Breadcrumbs items={[{ label: 'Projects', to: '/projects' }, { label: 'Not found' }]} />
           <div className='alert alert-error'>
             <svg
@@ -140,7 +140,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
 
   return (
     <div className='container mx-auto px-4 py-8'>
-      <div className='max-w-4xl mx-auto'>
+      <div className='max-w-6xl mx-auto'>
         <Breadcrumbs
           items={[
             { label: 'Projects', to: '/projects' },
