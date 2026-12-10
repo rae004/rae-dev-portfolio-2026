@@ -129,6 +129,22 @@ describe('MediaDetailPage', () => {
     )
   })
 
+  it('starts a fresh artwork element for the next item instead of reusing the previous one', () => {
+    const withCover = (project: MediaProject, url: string) =>
+      queryResult({ data: { ...project, featured_image_url: url } })
+    useMediaProject.mockReturnValue(withCover(album, 'https://cdn.test/middle.jpg'))
+    const { rerender } = render(<MediaDetailPage />)
+    const previous = screen.getByRole('img', { name: 'Middle Album artwork' })
+
+    useParams.mockReturnValue({ mediaId: '3' })
+    useMediaProject.mockReturnValue(withCover(newerAlbum, 'https://cdn.test/newer.jpg'))
+    rerender(<MediaDetailPage />)
+
+    const next = screen.getByRole('img', { name: 'Newer Album artwork' })
+    expect(next).not.toBe(previous)
+    expect(previous).not.toBeInTheDocument()
+  })
+
   it('renders no artwork when the project has no featured image', () => {
     render(<MediaDetailPage />)
 
