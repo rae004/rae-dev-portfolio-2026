@@ -66,7 +66,7 @@ read-only except the reCAPTCHA check.
 | `GET /resume`, `/resume/<id>` | Resume items with `employment_dates` and `related_skills`, in job-date order: current roles first, then the most recently ended |
 | `GET /skills`, `/skills/<id>` | Skills with `skills_type`, `skills_value`, `skills_weight`, `skills_info_url` |
 | `GET /software-projects`, `/software-projects/<id>` | Software projects with their details, `gallery` and related skills |
-| `GET /media-projects`, `/media-projects/<id>` | Media projects with `project_type`, the `music_*` or `audio_*` fields, `gallery`, related skills, and the featured image at full size (`featured_image_url`) and at 300 px for list pages (`featured_image_thumbnail_url`) |
+| `GET /media-projects`, `/media-projects/<id>` | Media projects with `project_type`, the `music_*` or `audio_*` fields, `gallery`, related skills, and the featured image at full size (`featured_image_url`) and at 300 px for list pages (`featured_image_thumbnail_url`); the full-size image's pixel size (`featured_image_width`, `featured_image_height`, null when unknown), on software projects too, so the page can hold the image's space before it loads |
 | `GET /photo-collections` | Each collection's title, cover and `photo_count`, never its photos. `?slug=` finds one; `&include_photos=<n>` adds its first photos |
 | `GET /photo-collections/<id>/photos` | One page of photos, each with its dimensions and the sizes that exist as files. Totals are in the body |
 | `GET /social-links` | The links set in Settings, in order |

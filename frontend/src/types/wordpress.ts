@@ -35,6 +35,9 @@ export interface WordPressPost {
   tags: number[]
   acf_fields?: Record<string, unknown>
   featured_image_url?: string
+  // Pixel size of the featured image, null when unknown; set on the <img> so its space is held before it loads
+  featured_image_width?: number | null
+  featured_image_height?: number | null
   _links: {
     self: Array<{ href: string }>
     collection: Array<{ href: string }>

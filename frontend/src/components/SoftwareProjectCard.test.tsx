@@ -136,6 +136,18 @@ describe('SoftwareProjectCard', () => {
     ).toBeTruthy()
   })
 
+  it("sets the screenshot's size so the page holds its space before it loads", () => {
+    const project = makeProject({
+      featured_image_url: 'https://media.example.com/shot.png',
+      featured_image_width: 1200,
+      featured_image_height: 800,
+    })
+    render(<SoftwareProjectCard project={project} layout='detailed' />)
+    const image = screen.getByRole('img', { name: 'My Project screenshot' })
+    expect(image).toHaveAttribute('width', '1200')
+    expect(image).toHaveAttribute('height', '800')
+  })
+
   it('starts a fresh image element when the card shows a different project', () => {
     const first = makeProject({ id: 1, featured_image_url: 'https://media.example.com/a.png' })
     const { rerender } = render(<SoftwareProjectCard project={first} layout='detailed' />)

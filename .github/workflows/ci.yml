@@ -201,6 +201,10 @@ jobs:
       - name: Media highlighted flag
         run: php wordpress/scripts/test-media-highlighted.php
 
+      # The featured image size the API sends so the page holds its space.
+      - name: Image dimensions
+        run: php wordpress/scripts/test-image-dimensions.php
+
       # Which address a REST request is rate-limited as.
       - name: Client IP
         run: php wordpress/scripts/test-client-ip.php

@@ -64,4 +64,28 @@ class RAE_Meta_Utilities {
 	public static function get_flag_meta( int $post_id, string $meta_key ): bool {
 		return '1' === get_post_meta( $post_id, $meta_key, true );
 	}
+
+	/**
+	 * Get the pixel size of an image's full-size file
+	 *
+	 * The frontend sets these on the <img> so the browser holds the image's
+	 * space before it loads, and the page does not shift when it arrives.
+	 *
+	 * @param int $attachment_id The attachment (image) ID; 0 when there is none
+	 *
+	 * @return array{width: int|null, height: int|null} Both null when unknown
+	 */
+	public static function get_image_dimensions( int $attachment_id ): array {
+		$image = $attachment_id ? wp_get_attachment_image_src( $attachment_id, 'full' ) : false;
+		if ( ! $image || empty( $image[1] ) || empty( $image[2] ) ) {
+			return array(
+				'width'  => null,
+				'height' => null,
+			);
+		}
+		return array(
+			'width'  => (int) $image[1],
+			'height' => (int) $image[2],
+		);
+	}
 }

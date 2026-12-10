@@ -132,43 +132,46 @@ class RAE_Media_Projects_API extends RAE_API_Base {
 		// Get featured image
 		$featured_image_id  = get_post_thumbnail_id( $post->ID );
 		$featured_image_url = $featured_image_id ? wp_get_attachment_image_url( $featured_image_id, 'full' ) : null;
+		$featured_size      = RAE_Meta_Utilities::get_image_dimensions( (int) $featured_image_id );
 
 		// Get project type meta
 		$project_type = get_post_meta( $post->ID, '_media_project_type', true );
 
 		// Base item structure
 		$item = array(
-			'id'                 => $post->ID,
-			'date'               => $post->post_date,
-			'date_gmt'           => $post->post_date_gmt,
-			'guid'               => array(
+			'id'                    => $post->ID,
+			'date'                  => $post->post_date,
+			'date_gmt'              => $post->post_date_gmt,
+			'guid'                  => array(
 				'rendered' => get_permalink( $post->ID ),
 			),
-			'modified'           => $post->post_modified,
-			'modified_gmt'       => $post->post_modified_gmt,
-			'slug'               => $post->post_name,
-			'status'             => $post->post_status,
-			'type'               => $post->post_type,
-			'link'               => get_permalink( $post->ID ),
-			'title'              => array(
+			'modified'              => $post->post_modified,
+			'modified_gmt'          => $post->post_modified_gmt,
+			'slug'                  => $post->post_name,
+			'status'                => $post->post_status,
+			'type'                  => $post->post_type,
+			'link'                  => get_permalink( $post->ID ),
+			'title'                 => array(
 				'rendered' => get_the_title( $post->ID ),
 			),
-			'content'            => array(
+			'content'               => array(
 				'rendered'  => apply_filters( 'the_content', $post->post_content ),
 				'protected' => false,
 			),
-			'excerpt'            => array(
+			'excerpt'               => array(
 				'rendered'  => get_the_excerpt( $post ),
 				'protected' => false,
 			),
-			'featured_media'     => $featured_image_id ? $featured_image_id : 0,
-			'template'           => '',
-			'meta'               => array(),
-			'class_list'         => get_post_class( '', $post->ID ),
-			'featured_image_url' => $featured_image_url,
-			'project_type'       => $project_type ? $project_type : null,
-			'highlighted'        => RAE_Meta_Utilities::get_flag_meta( $post->ID, '_media_highlighted' ),
-			'gallery'            => RAE_Media_Gallery_Meta_Box::get_gallery( $post->ID ),
+			'featured_media'        => $featured_image_id ? $featured_image_id : 0,
+			'template'              => '',
+			'meta'                  => array(),
+			'class_list'            => get_post_class( '', $post->ID ),
+			'featured_image_url'    => $featured_image_url,
+			'featured_image_width'  => $featured_size['width'],
+			'featured_image_height' => $featured_size['height'],
+			'project_type'          => $project_type ? $project_type : null,
+			'highlighted'           => RAE_Meta_Utilities::get_flag_meta( $post->ID, '_media_highlighted' ),
+			'gallery'               => RAE_Media_Gallery_Meta_Box::get_gallery( $post->ID ),
 		);
 
 		// A small version of the featured image for list pages (WordPress's
