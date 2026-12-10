@@ -44,9 +44,9 @@ const ProjectPagination = ({
           {...getItemRoute(item)}
           className='btn btn-outline btn-primary btn-sm normal-case'
           title={title}
-          aria-label={`${direction === 'previous' ? 'Previous' : 'Next'} project: ${title}`}
+          aria-label={`${direction === 'previous' ? 'Previous' : 'Next'}: ${title}`}
         >
-          {direction === 'previous' ? '← Prev' : 'Next →'}
+          {direction === 'previous' ? '← Previous' : 'Next →'}
         </Link>
       )
     }
