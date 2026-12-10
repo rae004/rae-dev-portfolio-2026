@@ -56,6 +56,7 @@ class RAE_Theme_Loader {
 		$this->load_file( $includes_path . 'theme/class-rae-theme-setup.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-cors-handler.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-upload-privacy.php' );
+		$this->load_file( $includes_path . 'theme/class-rae-image-output.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-rest-content-length.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-user-privacy.php' );
 		$this->load_file( $includes_path . 'theme/class-rae-public-surface.php' );
@@ -131,6 +132,10 @@ class RAE_Theme_Loader {
 
 		if ( class_exists( 'RAE_Upload_Privacy' ) ) {
 			new RAE_Upload_Privacy();
+		}
+
+		if ( class_exists( 'RAE_Image_Output' ) ) {
+			new RAE_Image_Output();
 		}
 
 		if ( class_exists( 'RAE_REST_Content_Length' ) ) {
