@@ -111,6 +111,8 @@ const SoftwareProjectCard: React.FC<SoftwareProjectCardProps> = ({
             <img
               key={project.id}
               src={project.featured_image_url}
+              width={project.featured_image_width ?? undefined}
+              height={project.featured_image_height ?? undefined}
               alt={`${decodeHtml(project.title.rendered)} screenshot`}
               className='w-full max-h-[32rem] object-contain rounded-lg bg-base-200'
             />

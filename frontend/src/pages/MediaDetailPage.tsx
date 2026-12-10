@@ -148,6 +148,8 @@ const MediaDetailPage: React.FC = () => {
                 <img
                   key={mediaProject.id}
                   src={mediaProject.featured_image_url}
+                  width={mediaProject.featured_image_width ?? undefined}
+                  height={mediaProject.featured_image_height ?? undefined}
                   alt={`${title} artwork`}
                   className='w-full max-h-[32rem] object-contain bg-base-200'
                 />
