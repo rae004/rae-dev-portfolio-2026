@@ -163,6 +163,13 @@ can type. The secret key never leaves WordPress.
   and so is any image whose metadata cannot be removed.
 - **Sizes.** The theme registers one size of its own, `rae-photo-wall`
   (480 px), next to WordPress's standard sizes.
+- **Format.** `RAE_Image_Output` makes WordPress write the resized copies of an
+  uploaded JPEG as WebP at quality 75 (`image_editor_output_format`,
+  `wp_editor_set_quality`); the target comes from the measurements on #352. The
+  original is kept as uploaded, an image uploaded as WebP already gets WebP
+  copies, and PNG is left alone. If the server cannot encode WebP, the filter
+  steps aside and uploads keep working. Photos uploaded earlier keep their
+  files until they are re-encoded.
 - **Storage.** On the servers the WP Offload Media plugin copies uploads to S3.
   The must-use plugin `wordpress/wp-content/mu-plugins/rewrite-uploads-to-cdn.php`
   rewrites their URLs to the media host (`media.rae-dev.com`,

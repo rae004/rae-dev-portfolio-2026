@@ -185,6 +185,10 @@ jobs:
       - name: Upload privacy (fails closed)
         run: php wordpress/scripts/test-upload-privacy.php
 
+      # Resized copies of an uploaded JPEG are written as WebP at quality 75.
+      - name: Image output (WebP)
+        run: php wordpress/scripts/test-image-output.php
+
       # Content-Length on REST responses, which CloudFront needs to compress them.
       - name: REST Content-Length
         run: php wordpress/scripts/test-rest-content-length.php
