@@ -9,6 +9,7 @@ import {
   isValidUrl,
 } from '../utils/softwareProjectUtils'
 import SoftwareProjectCard from '../components/SoftwareProjectCard'
+import ProjectPagination from '../components/ProjectPagination'
 import SkillsGroup from '../components/SkillsGroup'
 import MediaProjectGallery from '../components/MediaProjectGallery'
 import Lightbox, { type LightboxImage } from '../components/Lightbox'
@@ -29,7 +30,7 @@ const SoftwareProjectDetailPage: React.FC = () => {
   } = useSoftwareProject(id)
 
   // Get all software projects for navigation
-  const { data: allProjects, isLoading: allProjectsLoading } = useSoftwareProjects({
+  const { data: allProjects } = useSoftwareProjects({
     per_page: 100,
     orderby: 'date',
     order: 'desc',
@@ -128,6 +129,11 @@ const SoftwareProjectDetailPage: React.FC = () => {
       ? sortedProjects[currentIndex + 1]
       : null
 
+  const hasDemoLink =
+    !!softwareProject.project_demo_link && isValidUrl(softwareProject.project_demo_link)
+  const hasRepoLink =
+    !!softwareProject.project_repo_link && isValidUrl(softwareProject.project_repo_link)
+
   return (
     <div className='container mx-auto px-4 py-8'>
       <div className='max-w-4xl mx-auto'>
@@ -162,57 +168,14 @@ const SoftwareProjectDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* External Links */}
-            <div className='flex gap-3 lg:flex-col lg:items-end'>
-              {softwareProject.project_demo_link &&
-                isValidUrl(softwareProject.project_demo_link) && (
-                  <a
-                    href={softwareProject.project_demo_link}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='btn btn-primary'
-                  >
-                    <svg
-                      className='w-5 h-5 mr-2'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'
-                      />
-                    </svg>
-                    Live Demo
-                  </a>
-                )}
-              {softwareProject.project_repo_link &&
-                isValidUrl(softwareProject.project_repo_link) && (
-                  <a
-                    href={softwareProject.project_repo_link}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='btn btn-outline'
-                  >
-                    <svg
-                      className='w-5 h-5 mr-2'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4'
-                      />
-                    </svg>
-                    View Code
-                  </a>
-                )}
-            </div>
+            <ProjectPagination
+              compact
+              previousItem={previousProject}
+              nextItem={nextProject}
+              backToPath='/projects'
+              backToLabel='Back to All Projects'
+              itemTypePath='software'
+            />
           </div>
         </div>
 
@@ -260,51 +223,74 @@ const SoftwareProjectDetailPage: React.FC = () => {
           {/* Sidebar */}
           <div className='lg:col-span-1'>
             <div className='sticky top-8 space-y-6'>
-              {/* Project Navigation */}
-              {!allProjectsLoading && (previousProject || nextProject) && (
+              {/* External Links */}
+              {(hasDemoLink || hasRepoLink) && (
                 <div className='card bg-base-100 shadow-xl'>
                   <div className='card-body'>
-                    <h3 className='card-title text-lg'>Navigate Projects</h3>
-                    <div className='space-y-3'>
-                      {previousProject && (
-                        <Link
-                          to='/projects/$projectId'
-                          params={{ projectId: previousProject.id.toString() }}
-                          className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
+                    <div className='flex flex-col gap-3'>
+                      {hasDemoLink && (
+                        <a
+                          href={softwareProject.project_demo_link ?? undefined}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          className='btn btn-primary w-full'
                         >
-                          <div className='text-sm text-base-content/80'>← Previous</div>
-                          <div className='font-medium'>
-                            {decodeHtml(previousProject.title.rendered)}
-                          </div>
-                        </Link>
+                          <svg
+                            className='w-5 h-5 mr-2'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'
+                            />
+                          </svg>
+                          Live Demo
+                        </a>
                       )}
-                      {nextProject && (
-                        <Link
-                          to='/projects/$projectId'
-                          params={{ projectId: nextProject.id.toString() }}
-                          className='block p-3 rounded-lg border border-base-300 hover:bg-base-200 transition-colors'
+                      {hasRepoLink && (
+                        <a
+                          href={softwareProject.project_repo_link ?? undefined}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          className='btn btn-outline w-full'
                         >
-                          <div className='text-sm text-base-content/80'>Next →</div>
-                          <div className='font-medium'>
-                            {decodeHtml(nextProject.title.rendered)}
-                          </div>
-                        </Link>
+                          <svg
+                            className='w-5 h-5 mr-2'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4'
+                            />
+                          </svg>
+                          View Code
+                        </a>
                       )}
                     </div>
                   </div>
                 </div>
               )}
-
-              {/* Back to Projects */}
-              <div className='card bg-base-100 shadow-xl'>
-                <div className='card-body'>
-                  <Link to='/projects' className='btn btn-outline w-full'>
-                    ← Back to All Projects
-                  </Link>
-                </div>
-              </div>
             </div>
           </div>
+        </div>
+
+        {/* Project Navigation */}
+        <div className='mt-12'>
+          <ProjectPagination
+            previousItem={previousProject}
+            nextItem={nextProject}
+            backToPath='/projects'
+            backToLabel='Back to All Projects'
+            itemTypePath='software'
+          />
         </div>
       </div>
 

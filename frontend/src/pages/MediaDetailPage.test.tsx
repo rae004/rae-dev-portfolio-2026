@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { makeMediaProject, makeSkill, queryResult } from '../test/fixtures'
 import { useParams } from '../test/routerMock'
 import type { MediaProject } from '../types/wordpress'
@@ -344,14 +344,13 @@ describe('MediaDetailPage', () => {
   it('links to the neighbouring projects in newest-first order', () => {
     render(<MediaDetailPage />)
 
-    expect(screen.getByRole('link', { name: /previous.*newer album/i })).toHaveAttribute(
-      'href',
-      '/media/3'
-    )
-    expect(screen.getByRole('link', { name: /next.*older film/i })).toHaveAttribute(
-      'href',
-      '/media/1'
-    )
+    // Each direction appears twice: compact in the title row, full in the footer
+    screen
+      .getAllByRole('link', { name: /previous.*newer album/i })
+      .forEach(l => expect(l).toHaveAttribute('href', '/media/3'))
+    screen
+      .getAllByRole('link', { name: /next.*older film/i })
+      .forEach(l => expect(l).toHaveAttribute('href', '/media/1'))
   })
 
   it('still renders the project while the list used for navigation is loading', () => {
@@ -406,11 +405,18 @@ describe('MediaDetailPage', () => {
 
     render(<MediaDetailPage />)
 
-    expect(screen.getByRole('link', { name: /previous.*newest/i })).toHaveAttribute(
+    // A compact pair in the title row and the full pair in the footer
+    expect(screen.getAllByRole('link', { name: /previous.*newest/i })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /next.*oldest/i })).toHaveLength(2)
+    const header = screen.getByRole('navigation', { name: 'Previous and next project' })
+    expect(within(header).getByRole('link', { name: /previous.*newest/i })).toHaveAttribute(
       'href',
       '/media/3'
     )
-    expect(screen.getByRole('link', { name: /next.*oldest/i })).toHaveAttribute('href', '/media/1')
+    expect(within(header).getByRole('link', { name: /next.*oldest/i })).toHaveAttribute(
+      'href',
+      '/media/1'
+    )
   })
 
   it('has no Share Project button', () => {
