@@ -35,7 +35,7 @@
         ]
         const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches
           ? 'dracula'
-          : 'acid'
+          : 'corporate'
         const saved = localStorage.getItem('theme')
         const theme = saved && validThemes.indexOf(saved) !== -1 ? saved : preferred
         document.documentElement.setAttribute('data-theme', theme)
