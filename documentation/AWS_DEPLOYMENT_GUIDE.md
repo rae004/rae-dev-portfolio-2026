@@ -765,3 +765,42 @@ this is wrong is every upload silently staying local, with
    Media → Offload Media, or via `wp eval` with the plugin's
    `Upload_Handler` (see the 2026-10-03 session notes in
    `documentation/follow_ups.md`).
+
+## Installing and updating WordPress plugins
+
+Plugins live on each server, not in this repository (only the theme and the
+`rewrite-uploads-to-cdn` mu-plugin are deployed from here), so they are
+installed and updated by hand or by WordPress's own updater.
+
+**Run plugin commands as `www-data`, the user Apache runs as:**
+
+```bash
+sudo -u www-data -H wp --path=/var/www/html plugin install <slug> --activate
+sudo -u www-data -H wp --path=/var/www/html plugin update --all
+```
+
+The plugin folders must belong to group `www-data` with group write
+(`admin:www-data` 775 or `www-data:www-data` 775). WordPress updates a plugin
+by replacing its whole folder, so if the web user cannot write the folder an
+update fails, whether it is automatic or started from wp-admin.
+
+**What went wrong before (fixed 2026-12-11, #470):** on prod, the plugin
+folders `amazon-s3-and-cloudfront` and `wps-hide-login` were `admin:admin`,
+because they had been installed with WP-CLI as `admin`. `www-data` could not
+write them, so an update would have failed. Dev already had the right group.
+Do not run `wp plugin install` or `wp plugin update` as `admin` without fixing
+the group afterwards:
+
+```bash
+sudo chgrp -R www-data /var/www/html/wp-content/plugins/<slug>
+```
+
+**Check after installing or updating a plugin** (on dev first):
+
+1. As the web user, every plugin folder is writable:
+   `for p in /var/www/html/wp-content/plugins/*/; do sudo -u www-data test -w "$p" && echo "ok $p" || echo "NO $p"; done`
+2. The REST API answers: `curl -s -o /dev/null -w '%{http_code}\n' 'https://api-dev.rae-dev.com/?rest_route=/wp/v2/skills'` (200).
+3. Uploads still offload: `wp media import` a small image, check
+   `wp_get_attachment_url` returns the `media…rae-dev.com` host, then delete the
+   probe with `wp post delete <id> --force`.
+4. The login URL is still hidden: `/wp-login.php` answers 404.
