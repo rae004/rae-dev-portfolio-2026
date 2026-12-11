@@ -23,7 +23,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const DESKTOP = { width: 1280, height: 900 }
 const PHONE = { width: 375, height: 812 }
 // The theme the app picks for a visitor whose browser prefers a light scheme.
-const DEFAULT_THEME = 'acid'
+const DEFAULT_THEME = 'corporate'
 const CONCURRENCY = Number(process.env.A11Y_CONCURRENCY ?? 3)
 const CHROME_CANDIDATES = [
   '/usr/bin/google-chrome',

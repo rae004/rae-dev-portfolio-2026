@@ -125,7 +125,7 @@ Thirteen DaisyUI themes in three groups (`src/components/ThemeSwitcher.tsx`):
 - Light: CMYK, Acid, Bumblebee, Corporate, LoFi
 
 The choice is saved in the browser. With no saved choice the theme follows the
-system setting: Dracula for dark, Acid for light. An inline script in
+system setting: Dracula for dark, Corporate for light. An inline script in
 `index.html` applies the theme before the first paint.
 
 The same list of themes is in three places and they must match:

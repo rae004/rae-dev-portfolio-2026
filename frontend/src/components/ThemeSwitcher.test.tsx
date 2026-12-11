@@ -78,8 +78,8 @@ describe('ThemeSwitcher', () => {
   it('moves a visitor who had Aqua saved to the default theme', () => {
     localStorage.setItem('theme', 'aqua')
     render(<ThemeSwitcher />)
-    expect(localStorage.getItem('theme')).toBe('acid')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'acid')
+    expect(localStorage.getItem('theme')).toBe('corporate')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'corporate')
   })
 
   it('marks the saved theme as active with btn-primary + aria-pressed', () => {
@@ -97,10 +97,12 @@ describe('ThemeSwitcher', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('synthwave')
   })
 
-  it('uses acid as the default for prefers-color-scheme: light', () => {
+  it('uses corporate as the default for prefers-color-scheme: light', () => {
     mockMatchMedia(false)
     render(<ThemeSwitcher />)
-    expect(screen.getByRole('button', { name: 'Switch to Acid theme' })).toHaveClass('btn-primary')
+    expect(screen.getByRole('button', { name: 'Switch to Corporate theme' })).toHaveClass(
+      'btn-primary'
+    )
   })
 
   it('uses black as the default for prefers-color-scheme: dark', () => {
@@ -115,8 +117,8 @@ describe('ThemeSwitcher', () => {
     localStorage.setItem('theme', 'pastel') // removed from the curated list
     mockMatchMedia(false)
     render(<ThemeSwitcher />)
-    expect(localStorage.getItem('theme')).toBe('acid')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('acid')
+    expect(localStorage.getItem('theme')).toBe('corporate')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('corporate')
   })
 
   it('migrates stale saved theme to Dracula under prefers-color-scheme: dark', () => {
