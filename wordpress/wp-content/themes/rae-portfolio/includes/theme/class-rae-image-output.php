@@ -2,8 +2,8 @@
 /**
  * Image Output
  *
- * Makes the resized copies WordPress writes for an uploaded JPEG light: WebP
- * at quality 75 instead of JPEG at 82. The target comes from the measurements
+ * Makes the copies WordPress writes for an uploaded JPEG, PNG or AVIF light:
+ * WebP at quality 75. The target comes from the measurements
  * on issue #352: about 40% fewer bytes on a collection page, with no visible
  * difference.
  *
@@ -39,6 +39,12 @@ class RAE_Image_Output {
 	public const WEBP_QUALITY = 75;
 
 	/**
+	 * Uploaded formats whose copies are written as WebP. GIF is left out:
+	 * an animated GIF would lose its animation.
+	 */
+	public const SOURCE_TYPES = array( 'image/jpeg', 'image/png', 'image/avif' );
+
+	/**
 	 * Constructor
 	 */
 	public function __construct() {
@@ -47,7 +53,7 @@ class RAE_Image_Output {
 	}
 
 	/**
-	 * Write resized copies of a JPEG as WebP.
+	 * Write the copies of a JPEG, PNG or AVIF as WebP.
 	 *
 	 * Left alone when this server cannot encode WebP, so an upload never
 	 * fails because of the format.
@@ -62,7 +68,9 @@ class RAE_Image_Output {
 			return $formats;
 		}
 
-		$formats['image/jpeg'] = 'image/webp';
+		foreach ( self::SOURCE_TYPES as $type ) {
+			$formats[ $type ] = 'image/webp';
+		}
 		return $formats;
 	}
 

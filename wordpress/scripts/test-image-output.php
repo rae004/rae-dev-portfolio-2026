@@ -55,7 +55,9 @@ $out = $format( array() );
 check( 'a JPEG is written as WebP', ( $out['image/jpeg'] ?? '' ) === 'image/webp' );
 
 $out = $format( array( 'image/png' => 'image/png' ) );
-check( 'a PNG is left alone', 'image/png' === $out['image/png'] && 'image/webp' === $out['image/jpeg'] );
+check( 'a PNG is written as WebP', 'image/webp' === $out['image/png'] && 'image/webp' === $out['image/jpeg'] );
+check( 'an AVIF is written as WebP', 'image/webp' === ( $out['image/avif'] ?? '' ) );
+check( 'a GIF is left alone', ! isset( $out['image/gif'] ) );
 
 check( 'a non-array value is tolerated', 'image/webp' === ( $format( null )['image/jpeg'] ?? '' ) );
 
