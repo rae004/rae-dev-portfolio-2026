@@ -804,3 +804,81 @@ sudo chgrp -R www-data /var/www/html/wp-content/plugins/<slug>
    `wp_get_attachment_url` returns the `media…rae-dev.com` host, then delete the
    probe with `wp post delete <id> --force`.
 4. The login URL is still hidden: `/wp-login.php` answers 404.
+
+## Two-factor login for wp-admin (WP 2FA)
+
+Logging in to wp-admin on dev and prod needs a password and a 6-digit code
+from an authenticator app. The plugin is
+[WP 2FA](https://wordpress.org/plugins/wp-2fa/) (free version, GPL v3), set up
+on 2026-12-11 (#471). The public site and the REST API are not affected.
+
+**How it is set up (the same on dev and prod)**
+
+| Setting | Value |
+|---|---|
+| Version | 4.3.0 or newer. Keep it up to date: 2FA bypass bugs were fixed in 4.1.0 and 4.2.0 |
+| Methods | Authenticator app (TOTP) on, backup codes on, **email codes off** (the site does not send mail) |
+| Enforcement | All users |
+| Encryption key | `WP2FA_ENCRYPT_KEY` in `wp-config.php` (see below) |
+
+The settings are stored in the database (options starting `wp_2fa_`, and user
+meta starting `wp_2fa_`); the plugin adds no tables. A copy of prod's database
+restored onto dev brings prod's settings and enrollments with it, but they only
+work if dev's `wp-config.php` holds the same key as prod's; otherwise re-enroll
+on dev (see "Locked out").
+
+It works with WPS Hide Login: the code is asked for on the hidden login
+address, and `/wp-login.php` still answers 404. It blocks Application
+Passwords for users with 2FA; nothing here uses them.
+
+**The encryption key**
+
+The plugin encrypts each user's authenticator secret. The key must be in
+`wp-config.php`, not in the database, or a copy of the database would be enough
+to generate valid codes. The web server cannot write `wp-config.php` (on
+purpose), so the line is added by hand, above the "stop editing" line, **before
+the plugin is activated** so the key is never stored in the database:
+
+```php
+define( 'WP2FA_ENCRYPT_KEY', '<base64 of 16 random bytes>' );
+```
+
+Generate the value on the server (`php -r 'echo base64_encode(random_bytes(16));'`),
+keep the file `admin:www-data` mode 440, and check with
+`wp eval 'var_dump( defined( "WP2FA_SECRET_IS_IN_DB" ) );'`: `false` means the
+key in the file is in use. Do not follow the plugin's suggestion to make
+`wp-config.php` mode 755. Each server has its own key. `wp-config.php` is not
+backed up, so if the key is lost the stored secrets cannot be read: turn 2FA
+off as below and enroll again.
+
+**Setting up a new server or a new user**
+
+1. Add the key line, then install and activate as `www-data` (see "Installing
+   and updating WordPress plugins"): `plugin install wp-2fa --activate`.
+2. Log in and open `/wp-admin/profile.php?show=wp-2fa-setup`. Choose the
+   authenticator app, scan the code, and save the backup codes somewhere
+   outside the browser.
+3. On WP 2FA → 2FA policies: turn email codes off and enforce 2FA for all users.
+4. Log out and back in; it must ask for a code.
+
+**Locked out (lost phone and backup codes, or a lost key)**
+
+From the server, over SSH or SSM:
+
+```bash
+sudo -u www-data -H wp --path=/var/www/html plugin deactivate wp-2fa
+```
+
+Login then needs the password only (tested on dev, 2026-12-11). Enrollments
+are kept, so activating the plugin again brings the code prompt back. To start
+an account over, remove its enrollment before activating:
+`wp user meta list <user> --keys=wp_2fa_totp_key` shows it, and
+`wp user meta delete <user> wp_2fa_totp_key` (plus `wp_2fa_backup_codes` and
+`wp_2fa_enabled_methods`) clears it (these are the keys the plugin stores;
+clearing them this way has not been tested here). A forgotten password is
+separate:
+`wp user update <user> --prompt=user_pass`.
+
+**Accounts.** The only WordPress account on dev and prod is the administrator
+`rae004`. The image's default administrator `user` (ID 1), unused and owning no
+content, was deleted on both on 2026-12-11.
