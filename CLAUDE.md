@@ -185,6 +185,13 @@ curl -I https://dev.rae-dev.com
 - Instances use Apache `php_module` (no php-fpm); `aws ssm` calls need `--region us-east-1`.
 - Full procedure and break-glass manual deploy: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "WordPress Theme Deploys".
 
+### wp-admin login (two-factor)
+- wp-admin on dev and prod needs a password plus an authenticator-app code (plugin **WP 2FA**, free; enforced for all users; email codes off because the site sends no mail). The only account is the administrator `rae004`.
+- The plugin's encryption key is the constant `WP2FA_ENCRYPT_KEY` in each server's `wp-config.php` (added by hand, not backed up, one per server). Never make `wp-config.php` writable for the plugin.
+- **Locked out**: `sudo -u www-data -H wp --path=/var/www/html plugin deactivate wp-2fa` over SSH or SSM gives password-only login back; enrollments are kept.
+- Plugins live on the servers, not in the repo: run `wp plugin install/update` as `www-data`, or updates fail later.
+- Settings, setup for a new server, and recovery: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Two-factor login for wp-admin (WP 2FA)" and "Installing and updating WordPress plugins".
+
 ### Instance firewall and origin lock
 - **SSH (22)** is open only to the addresses in `SSH_ALLOWED_CIDRS` in `infrastructure/.env`. If it is unset, the next `cdk deploy` **closes SSH**. A changed IP is fixed by updating the variable and deploying; no SSH needed.
 - **HTTP (80)** is open at the firewall, but Apache refuses requests without the `X-Origin-Verify` secret CloudFront adds (SSM parameter `/rae-portfolio/<env>/origin-verify-secret`). Exempt: requests from the instance itself and `/health-check.php`.
