@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ThemeSwitcher from './ThemeSwitcher'
+import { navigate, useSearch } from '../test/routerMock'
+
+vi.mock('@tanstack/react-router', () => import('../test/routerMock'))
 
 function mockMatchMedia(prefersDark: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -24,6 +27,8 @@ describe('ThemeSwitcher', () => {
     localStorage.clear()
     document.documentElement.removeAttribute('data-theme')
     mockMatchMedia(false)
+    useSearch.mockReturnValue({})
+    navigate.mockClear()
     // Run requestAnimationFrame callbacks synchronously so click side-effects
     // are observable without waitFor.
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
@@ -155,6 +160,52 @@ describe('ThemeSwitcher', () => {
       fireEvent.click(button)
       fireEvent.pointerDown(document.body)
       expect(button).toHaveAttribute('aria-expanded', 'false')
+    })
+  })
+
+  describe('theme from a link (?theme=<name>)', () => {
+    it('applies the linked theme without saving it', () => {
+      useSearch.mockReturnValue({ theme: 'acid' })
+      render(<ThemeSwitcher />)
+      expect(document.documentElement.getAttribute('data-theme')).toBe('acid')
+      expect(screen.getByRole('button', { name: 'Switch to Acid theme' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      expect(localStorage.getItem('theme')).toBeNull()
+    })
+
+    it('wins over a saved theme and leaves the saved one alone', () => {
+      localStorage.setItem('theme', 'forest')
+      useSearch.mockReturnValue({ theme: 'acid' })
+      render(<ThemeSwitcher />)
+      expect(document.documentElement.getAttribute('data-theme')).toBe('acid')
+      expect(localStorage.getItem('theme')).toBe('forest')
+    })
+
+    it('ignores a name that is not in the theme list', () => {
+      localStorage.setItem('theme', 'forest')
+      useSearch.mockReturnValue({ theme: 'not-a-theme' })
+      render(<ThemeSwitcher />)
+      expect(document.documentElement.getAttribute('data-theme')).toBe('forest')
+      expect(localStorage.getItem('theme')).toBe('forest')
+    })
+
+    it('saves the picked theme and removes the parameter from the address', () => {
+      useSearch.mockReturnValue({ theme: 'acid', q: 'kept' })
+      render(<ThemeSwitcher />)
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to Forest theme' }))
+      expect(localStorage.getItem('theme')).toBe('forest')
+      expect(navigate).toHaveBeenCalledTimes(1)
+      const options = navigate.mock.calls[0][0]
+      expect(options.replace).toBe(true)
+      expect(options.search({ theme: 'acid', q: 'kept' })).toEqual({ theme: undefined, q: 'kept' })
+    })
+
+    it('does not touch the address when no theme is linked', () => {
+      render(<ThemeSwitcher />)
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to Forest theme' }))
+      expect(navigate).not.toHaveBeenCalled()
     })
   })
 })
