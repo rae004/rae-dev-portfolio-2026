@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useDropdown } from '../hooks/useDropdown'
+import { getLinkedTheme } from '../utils/themeLink'
 
 type ThemeOption = { id: string; label: string }
 
@@ -42,7 +44,8 @@ function getDefaultTheme(): string {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'black' : 'corporate'
 }
 
-function getInitialTheme(): string {
+// The visitor's own theme: the one they saved, else the system default.
+function getOwnTheme(): string {
   const saved = localStorage.getItem('theme')
   if (saved && allThemeIds.includes(saved)) {
     return saved
@@ -51,8 +54,18 @@ function getInitialTheme(): string {
 }
 
 const ThemeSwitcher: React.FC = () => {
-  const [currentTheme, setCurrentTheme] = useState(getInitialTheme)
+  const [ownTheme, setOwnTheme] = useState(getOwnTheme)
   const menu = useDropdown()
+  const navigate = useNavigate()
+  // A theme chosen by the link (?theme=<name>) wins while it is in the
+  // address, and is never saved. See utils/themeLink.ts.
+  const search: { theme?: unknown } = useSearch({ strict: false })
+  const linkedTheme = getLinkedTheme(search.theme, allThemeIds)
+  const currentTheme = linkedTheme ?? ownTheme
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', currentTheme)
+  }, [currentTheme])
 
   useEffect(() => {
     // Migrate stale localStorage values from the pre-curation theme list.
@@ -60,17 +73,23 @@ const ThemeSwitcher: React.FC = () => {
     if (saved && !allThemeIds.includes(saved)) {
       const fallback = getDefaultTheme()
       localStorage.setItem('theme', fallback)
-      setCurrentTheme(fallback)
-      document.documentElement.setAttribute('data-theme', fallback)
+      setOwnTheme(fallback)
     }
   }, [])
 
   const handleThemeChange = (theme: string) => {
-    setCurrentTheme(theme)
+    setOwnTheme(theme)
     localStorage.setItem('theme', theme)
-    requestAnimationFrame(() => {
-      document.documentElement.setAttribute('data-theme', theme)
-    })
+    // The visitor has chosen: drop a linked theme from the address so a reload
+    // does not bring it back. Replaces the entry; Back does not return to it.
+    if (search.theme !== undefined) {
+      void navigate({
+        to: '.',
+        search: previous => ({ ...previous, theme: undefined }),
+        replace: true,
+        resetScroll: false,
+      })
+    }
   }
 
   return (

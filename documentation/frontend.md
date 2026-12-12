@@ -131,6 +131,29 @@ system setting: Black for dark, Corporate for light. An inline script in
 The same list of themes is in three places and they must match:
 `ThemeSwitcher.tsx`, `tailwind.config.js` and `index.html`.
 
+### A theme chosen by a link
+
+`?theme=<name>` on any page opens the site in that theme, for example
+`/projects?theme=acid` (#479).
+
+- The linked theme wins for that visit. It is never saved: a visitor's saved
+  theme is left alone, and nothing is saved for a visitor who had none.
+- A name that is not in the list is ignored.
+- The parameter is carried on the site's own links, so the theme stays while
+  the visitor moves around and survives a reload.
+- It ends when the visitor picks a theme in the switcher (the pick is saved and
+  the parameter is removed from the address, without a new history entry) or
+  removes the parameter themselves.
+
+Where: `src/utils/themeLink.ts` (the rules), `src/utils/themeLinkMiddleware.ts`
+and `src/routes/__root.tsx` (keeps the parameter across pages),
+`ThemeSwitcher.tsx` (applies it), and the inline script in `index.html` (applies
+it before the first paint). A test checks that `index.html` and the switcher
+list the same themes.
+
+Pages have no canonical link, so `/projects?theme=acid` and `/projects` are two
+addresses for one page to a search engine.
+
 ## Feature switches
 
 `src/config/features.ts`. A switch that is off hides the navigation and home

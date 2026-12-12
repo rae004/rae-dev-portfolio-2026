@@ -37,7 +37,15 @@
           ? 'black'
           : 'corporate'
         const saved = localStorage.getItem('theme')
-        const theme = saved && validThemes.indexOf(saved) !== -1 ? saved : preferred
+        // A link can choose the theme (?theme=acid). It wins for the visit and
+        // is not saved. Same rule as src/utils/themeLink.ts.
+        const linked = new URLSearchParams(window.location.search).get('theme')
+        const theme =
+          linked && validThemes.indexOf(linked) !== -1
+            ? linked
+            : saved && validThemes.indexOf(saved) !== -1
+              ? saved
+              : preferred
         document.documentElement.setAttribute('data-theme', theme)
       })()
     </script>
