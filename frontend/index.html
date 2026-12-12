@@ -34,7 +34,7 @@
           'coffee',
         ]
         const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dracula'
+          ? 'black'
           : 'corporate'
         const saved = localStorage.getItem('theme')
         const theme = saved && validThemes.indexOf(saved) !== -1 ? saved : preferred

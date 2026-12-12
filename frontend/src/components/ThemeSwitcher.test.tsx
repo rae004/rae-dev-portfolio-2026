@@ -108,9 +108,7 @@ describe('ThemeSwitcher', () => {
   it('uses black as the default for prefers-color-scheme: dark', () => {
     mockMatchMedia(true)
     render(<ThemeSwitcher />)
-    expect(screen.getByRole('button', { name: 'Switch to Dracula theme' })).toHaveClass(
-      'btn-primary'
-    )
+    expect(screen.getByRole('button', { name: 'Switch to Black theme' })).toHaveClass('btn-primary')
   })
 
   it('migrates a stale saved theme onto the OS-preferred default', () => {
@@ -121,11 +119,11 @@ describe('ThemeSwitcher', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('corporate')
   })
 
-  it('migrates stale saved theme to Dracula under prefers-color-scheme: dark', () => {
+  it('migrates stale saved theme to Black under prefers-color-scheme: dark', () => {
     localStorage.setItem('theme', 'pastel')
     mockMatchMedia(true)
     render(<ThemeSwitcher />)
-    expect(localStorage.getItem('theme')).toBe('dracula')
+    expect(localStorage.getItem('theme')).toBe('black')
   })
 
   describe('menu open state', () => {
