@@ -113,7 +113,9 @@ jobs:
         with:
           name: theme-vendor-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.THEME_PATH }}/vendor
-          retention-days: 1
+          # A week, not a day: the prod deploy waits for approval, and a build
+          # that expired while waiting cannot be deployed (#475).
+          retention-days: 7
           if-no-files-found: error
 
   deploy-theme:
