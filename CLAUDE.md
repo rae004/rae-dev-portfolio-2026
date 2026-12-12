@@ -27,7 +27,7 @@ Modern portfolio website for Robert Engel showcasing career journey from music i
 - **Routing**: TanStack Router 1.132.41 with route generation
 - **Styling**: Tailwind CSS 3.4.18 + DaisyUI 4.12.24 (CRITICAL: v4.x only, v5.x broken)
 - **State**: TanStack Query 5.90.2 + React Query Devtools
-- **WordPress**: 6.8.3 + MySQL 8.0 + WP-CLI 2.8.1
+- **WordPress**: 7.1.x (dev and prod were 7.1.5 on 2026-12-11; minor and security releases install themselves, so read the real version with `wp core version`) + MySQL 8.0 + WP-CLI 2.8.1
 - **Infrastructure**: AWS CDK v2 + CloudFront + ACM + Route 53 + LightSail
 - **Package Manager**: PNPM v8.6.0+
 
@@ -190,6 +190,7 @@ curl -I https://dev.rae-dev.com
 - The plugin's encryption key is the constant `WP2FA_ENCRYPT_KEY` in each server's `wp-config.php` (added by hand, not backed up, one per server). Never make `wp-config.php` writable for the plugin.
 - **Locked out**: `sudo -u www-data -H wp --path=/var/www/html plugin deactivate wp-2fa` over SSH or SSM gives password-only login back; enrollments are kept.
 - Plugins live on the servers, not in the repo: run `wp plugin install/update` as `www-data`, or updates fail later.
+- **Automatic updates**: WordPress core minor/security releases on dev and prod; plugin WP 2FA on dev and prod; the other plugins (WP Offload Media, WPS Hide Login) on dev only, so prod gets them by hand after dev has run them. Core major versions are manual. Policy, how to check, and what to do after a bad update: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Automatic updates".
 - Settings, setup for a new server, and recovery: `documentation/AWS_DEPLOYMENT_GUIDE.md` → "Two-factor login for wp-admin (WP 2FA)" and "Installing and updating WordPress plugins".
 
 ### Instance firewall and origin lock

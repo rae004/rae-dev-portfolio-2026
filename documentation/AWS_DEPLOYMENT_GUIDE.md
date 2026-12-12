@@ -882,3 +882,65 @@ separate:
 **Accounts.** The only WordPress account on dev and prod is the administrator
 `rae004`. The image's default administrator `user` (ID 1), unused and owning no
 content, was deleted on both on 2026-12-11.
+
+## Automatic updates (WordPress core and plugins)
+
+Security fixes reach the servers without a manual visit. Set on 2026-12-11
+(#472).
+
+| What | Dev | Prod |
+|---|---|---|
+| WordPress core, minor and security releases (7.1.x) | automatic | automatic |
+| WordPress core, major versions (7.2, 8.0) | by hand | by hand, after a few days on dev |
+| WP 2FA | automatic | automatic |
+| WP Offload Media, WPS Hide Login | automatic | by hand, after dev has run the new version |
+| Debian and PHP packages | automatic (unattended-upgrades) | automatic (unattended-upgrades) |
+
+**Why this split.** WP 2FA guards the login and has had bypass bugs fixed
+recently, so it should never wait. WP Offload Media sits between WordPress and
+every image on the site, and WPS Hide Login controls the login address: a bad
+release of either breaks something visible, so dev takes it first. Dev is a copy
+of prod, which makes it a fair test. A major core version can change the REST
+API or the editor the theme relies on.
+
+**Where it is set**
+
+- Core: `define( 'WP_AUTO_UPDATE_CORE', 'minor' );` in each server's
+  `wp-config.php`.
+- Plugins: per plugin, stored in the database (option `auto_update_plugins`):
+
+  ```bash
+  sudo -u www-data -H wp --path=/var/www/html plugin auto-updates enable <slug>
+  sudo -u www-data -H wp --path=/var/www/html plugin auto-updates disable <slug>
+  sudo -u www-data -H wp --path=/var/www/html plugin list --fields=name,version,update,auto_update
+  ```
+
+  Because the setting is in the database, restoring prod's database onto dev
+  gives dev prod's list: turn the other two plugins back on for dev afterwards.
+- WordPress checks for updates about twice a day and applies them itself. That
+  runs from WordPress's own scheduler, which is started by requests to the site.
+- Updates only work while the web user can write the plugin folders; see
+  "Installing and updating WordPress plugins".
+
+**Updating by hand on prod** (the two manual plugins, or a major core version):
+look at dev first (`plugin list` shows the version dev is running, and the four
+checks under "Installing and updating WordPress plugins" pass there), then on
+prod run `plugin update <slug>` as `www-data` and make the same four checks. For
+a major core version: `sudo -u www-data -H wp --path=/var/www/html core update`
+followed by `core update-db`, dev first.
+
+**If an update breaks something**
+
+1. See what changed: `plugin list` for versions; WordPress also emails the admin
+   address after an automatic update, but these servers send no mail, so the
+   plugin list and the file dates are the record.
+2. A plugin: go back to the previous version,
+   `sudo -u www-data -H wp --path=/var/www/html plugin install <slug> --version=<previous> --force`,
+   and turn its auto-update off until a fixed release is out. If wp-admin login
+   is what broke, deactivating WP 2FA is described under "Locked out".
+3. Core, or anything that changed the database: restore the newest nightly
+   backup ("Backup and restore").
+
+Not yet seen: an update installing itself. No update was waiting when this was
+set up, so the first WP 2FA release after 2026-12-11 is the proof; check its
+version on both servers afterwards.
