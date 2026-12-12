@@ -135,6 +135,25 @@ Each of these can be started from the Actions tab (`workflow_dispatch`):
 | `configure-instance.yml` | Apply the server settings again. |
 | `infra-deploy.yml` | `cdk deploy` both stacks from `main` without cutting a release. |
 
+## A prod deploy failed with "Artifact not found"
+
+The build a prod deploy uses is kept for 7 days. If the `prod` approval comes
+later than that, "Deploy frontend to prod" (and "Deploy theme to prod") fail
+with `Artifact not found`. This happened to v0.44.0 on 2026-12-12, when builds
+were kept for only one day (#475).
+
+**Re-running the release run does not help:** the release job sees that the tag
+already exists and skips every deploy.
+
+Deploy by hand instead, from the Actions tab:
+
+1. Run `deploy-frontend.yml` with environment `prod`. It builds again from
+   `main`, shows the latest release tag as the version, and waits for the
+   `prod` approval.
+2. If the release changed the theme, run `deploy-theme.yml` with environment
+   `prod` as well.
+3. Check the site.
+
 ## Where each part is defined
 
 | File | Holds |
