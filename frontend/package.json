@@ -26,7 +26,7 @@
     "routes:watch": "tsr watch"
   },
   "dependencies": {
-    "@tanstack/react-form": "^1.33.5",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-router": "1.132.41",
     "animejs": "^4.5.0",
