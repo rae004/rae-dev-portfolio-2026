@@ -52,7 +52,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: rae004/.github/.github/workflows/release.yml@45a58161ae49b052955564a5a6e8d2b86a64c041 # v0.3.1
+    uses: rae004/.github/.github/workflows/release.yml@fcd5651a85358ae493b7d81d68345255500f7e3c # v0.5.2
 
   # What would this tag change in each stack? Read-only: the infra-diff role
   # may only fetch the two deployed templates. Runs code from the tag on
@@ -89,7 +89,7 @@ jobs:
           package_json_file: infrastructure/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: pnpm
@@ -107,7 +107,7 @@ jobs:
           node infrastructure/scripts/infra-diff-report.mjs validate
 
       - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_DIFF_ROLE_ARN }}
           aws-region: ${{ vars.CDK_DEFAULT_REGION }}
