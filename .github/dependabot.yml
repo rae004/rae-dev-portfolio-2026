@@ -3,13 +3,14 @@
 # Dependabot config matching the install-time posture set up in phases
 # 1 and 2:
 #
-#   - 7-day cooldown for non-CVE updates (matches `minimum-release-age`
-#     in our pnpm .npmrc files; PRs Dependabot opens with a fresher
+#   - 7-day cooldown for non-CVE updates (matches `minimumReleaseAge`
+#     in our pnpm-workspace.yaml files; PRs Dependabot opens with a fresher
 #     version would otherwise fail CI at install time)
 #   - 14-day cooldown for semver-major bumps (extra review window)
 #   - CVE patches bypass cooldown automatically — they run through the
 #     separate Dependabot security-update channel, which fires on
-#     advisories regardless of this file
+#     advisories regardless of this file (a version under 7 days old still
+#     needs a minimumReleaseAgeExclude entry to pass CI)
 #   - Lambda npm workspaces grouped into a single PR per cycle so we
 #     get one PR per cooldown window instead of three
 #   - GitHub Actions get a 14-day cooldown because a poisoned Action

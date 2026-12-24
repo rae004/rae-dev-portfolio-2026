@@ -1,8 +1,22 @@
 # Supply chain hardening — see documentation/supply_chain_hardening.md
 #
-# Infrastructure (CDK) project. We are not using pnpm workspaces here —
-# this file exists solely to host the transitive-dep security overrides
-# for the infrastructure dependency graph.
+# Infrastructure (CDK) project. We are not using pnpm workspaces here.
+# pnpm 11 reads its settings from this file (only auth, registry and network
+# settings are read from .npmrc).
+
+# Only this folder. Without this, verifyDepsBeforeRun also counts the npm
+# projects in lambda/ and always fails with "workspace structure has changed".
+packages:
+  - '.'
+
+# 7-day cooldown (in minutes) before installing any newly published version.
+# Setting it explicitly also makes it strict and re-checks the lockfile.
+# Emergency CVE bypass: add `minimumReleaseAgeExclude: [<package>]` below.
+minimumReleaseAge: 10080
+
+# Refuse to run scripts if node_modules is out of date with the lockfile.
+verifyDepsBeforeRun: error
+
 #
 # Allowed install-script packages.
 #
