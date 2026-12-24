@@ -35,7 +35,7 @@ intent is defense in depth — any single layer can fail without catastrophe.
 
 | Threat | Defensive layer | Tools |
 |---|---|---|
-| Be the first to install a poisoned version | Time | pnpm `minimum-release-age=7d`, Dependabot `cooldown:` block, pinned `packageManager` |
+| Be the first to install a poisoned version | Time | pnpm `minimumReleaseAge` (7 days), Dependabot `cooldown:` block, pinned `packageManager` |
 | Silent drift onto a poisoned version that falls inside a caret range | Integrity | exact pins for router family, `--frozen-lockfile` everywhere, lockfile pre-commit guard |
 | Payload executes at install time even if a bad package lands on disk | Containment | pnpm `allowBuilds` allowlist in `pnpm-workspace.yaml`, npm `ignore-scripts=true` for lambdas |
 | Known-bad version slips in via PR | Detection | `actions/dependency-review-action`, `pnpm audit` gate, Dependabot alerts, secret scanning |
@@ -64,18 +64,26 @@ intent is defense in depth — any single layer can fail without catastrophe.
 - Locally: `corepack enable && corepack prepare pnpm@11.3.0 --activate`.
 - **Do not run `pnpm install` until Phase 1 is fully staged** — we want a single controlled re-install after the `.npmrc` and `pnpm-workspace.yaml allowBuilds` configs are in place.
 
-**1.2 Create `.npmrc` files**
+**1.2 Settings in `pnpm-workspace.yaml`**
 
-`frontend/.npmrc` and `infrastructure/.npmrc` (pnpm workspaces):
+`frontend/pnpm-workspace.yaml` and `infrastructure/pnpm-workspace.yaml`:
 
-```ini
-minimum-release-age=10080          # 7 days, in minutes
-minimum-release-age-exclude=       # leave empty; populate only for emergency CVE bypass
-frozen-lockfile=true               # belt-and-suspenders with CI flag
-verify-deps-before-run=true        # pnpm refuses to run scripts if lockfile drifted from store
-auto-install-peers=true
-fund=false
+```yaml
+minimumReleaseAge: 10080     # 7 days, in minutes
+verifyDepsBeforeRun: error   # refuse to run scripts if node_modules is stale
 ```
+
+pnpm 11 reads only auth, registry and network settings from `.npmrc`
+([pnpm settings](https://pnpm.io/settings)). These settings were in
+`.npmrc` until issue #501 and had no effect there. Check that they apply with
+`pnpm config get minimumReleaseAge`, which must print `10080`.
+
+Setting `minimumReleaseAge` explicitly also turns on strict mode (no fallback
+to a newer version), and `pnpm install`, frozen installs in CI included,
+re-checks every lockfile entry against it.
+
+`frozenLockfile` is deliberately not set: CI passes `--frozen-lockfile`, and
+setting it would get in the way of `pnpm add` and `pnpm update`.
 
 Note: `strict-peer-dependencies=true` is *not* included in the initial rollout — it can fail installs on legitimate peer-dep mismatches and is unrelated to supply chain. Revisit as a separate hygiene pass if peer-dep drift becomes a problem.
 
@@ -86,7 +94,7 @@ ignore-scripts=true                # SDK clients + node-fetch have no legitimate
 fund=false
 ```
 
-Cooldown for the lambda workspaces is enforced via Dependabot's `cooldown:` block (Phase 4) instead of `.npmrc`; npm itself has no `minimum-release-age` equivalent.
+Cooldown for the lambda workspaces is enforced via Dependabot's `cooldown:` block (Phase 4) instead of `.npmrc`; npm has no setting for this in these files.
 
 **1.3 Postinstall script allowlist (pnpm 11)**
 
@@ -333,7 +341,7 @@ Dependabot is simpler, native, and adequate.
 Effective behavior:
 
 - **All deps wait 7 days before Dependabot opens a non-CVE PR**, matching
-  the pnpm `minimum-release-age=10080` in our `.npmrc` files. A PR with a
+  the pnpm `minimumReleaseAge: 10080` in our `pnpm-workspace.yaml` files. A PR with a
   fresher version would otherwise fail CI at install time anyway —
   this just stops the wasted PR.
 - **Semver-major bumps get a 14-day cooldown** for extra review time.
@@ -429,17 +437,21 @@ Decision rubric:
 If a real CVE drops and the 7-day cooldown blocks the patch:
 
 1. Confirm the advisory in the GitHub Advisory Database or vendor postmortem.
-2. Add the specific package to
-   `minimum-release-age-exclude` in the affected `.npmrc`, e.g.
-   `minimum-release-age-exclude=express,body-parser`.
-3. Run `pnpm install` and verify the lockfile change matches expectation.
-4. Remove the exclusion after the patched version is older than 7 days.
+2. Add the specific package to the affected `pnpm-workspace.yaml`:
 
-Dependabot security updates handle this automatically — they fire on the
-GitHub advisory database regardless of the `cooldown:` setting in
-`dependabot.yml`. The manual `.npmrc` exclusion is only for cases where
-you want to install ahead of a Dependabot PR landing (e.g., patching
-locally before merge).
+   ```yaml
+   minimumReleaseAgeExclude:
+     - express
+     - body-parser
+   ```
+3. Run `pnpm install` and verify the lockfile change matches expectation.
+4. Commit the exclusion with the lockfile change, or CI's frozen install
+   rejects the new version.
+5. Remove the exclusion after the patched version is older than 7 days.
+
+Dependabot security updates are opened regardless of the `cooldown:` setting
+in `dependabot.yml`. If the patched version is less than 7 days old, the
+install check in CI still applies: add the exclusion to that PR, or wait.
 
 ### Relaxing exact pins on the router family
 

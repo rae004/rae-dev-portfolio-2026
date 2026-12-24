@@ -326,7 +326,7 @@ curl -s "http://localhost:8080/?rest_route=/wp/v2/recaptcha/status" | jq
 - **🔗 Social Links**: Maximum 9 links, auto-detects platform icons, drag-and-drop reordering
 - **🛡️ reCAPTCHA**: v3-only scoring threshold configurable 0.1-0.9 (default 0.5), direct blocking for low scores, dynamic light/dark theming
 - **🧹 Code Quality**: Simplified implementation, removed ~100 lines of theme switching complexity
-- **Supply chain**: pnpm install requires 7-day cooldown (`minimum-release-age=10080` in `.npmrc`); first install of any new dep may print `ERR_PNPM_IGNORED_BUILDS` — review and only add to `allowBuilds` in `pnpm-workspace.yaml` if the package legitimately needs scripts. Bootstrap a new clone with `git config core.hooksPath .githooks` to enable the lockfile-only commit guard.
+- **Supply chain**: pnpm install requires 7-day cooldown (`minimumReleaseAge: 10080` in `pnpm-workspace.yaml`; pnpm 11 ignores such settings in `.npmrc`); first install of any new dep may print `ERR_PNPM_IGNORED_BUILDS` — review and only add to `allowBuilds` in `pnpm-workspace.yaml` if the package legitimately needs scripts. Bootstrap a new clone with `git config core.hooksPath .githooks` to enable the lockfile-only commit guard.
 
 ## Working Features
 - ✅ All WordPress REST API endpoints responding with JSON
