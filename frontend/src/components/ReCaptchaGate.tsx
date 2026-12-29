@@ -24,7 +24,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { config } from '../config/environment'
+import { config, devLog } from '../config/environment'
 import {
   fetchReCaptchaConfig,
   verifyReCaptchaToken,
@@ -141,7 +141,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       }
       containerRef.current = createBadgeContainer()
 
-      console.log('[reCAPTCHA] Re-rendering badge with new theme:', newTheme)
+      devLog('[reCAPTCHA] Re-rendering badge with new theme:', newTheme)
 
       // Re-render with new theme
       const newClientId = window.grecaptcha.render(containerRef.current, {
@@ -154,7 +154,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       widgetRef.current = { ...widget, clientId: newClientId }
       setClientId(newClientId)
       setRecaptchaClientId(newClientId)
-      console.log('[reCAPTCHA] Badge re-rendered with clientId:', newClientId, 'theme:', newTheme)
+      devLog('[reCAPTCHA] Badge re-rendered with clientId:', newClientId, 'theme:', newTheme)
     } catch (error) {
       console.error('[reCAPTCHA] Failed to re-render badge with new theme:', error)
     }
@@ -173,12 +173,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
         if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
           const newTheme = detectCurrentTheme()
           if (newTheme !== currentThemeRef.current) {
-            console.log(
-              '[reCAPTCHA] Theme change detected:',
-              currentThemeRef.current,
-              '→',
-              newTheme
-            )
+            devLog('[reCAPTCHA] Theme change detected:', currentThemeRef.current, '→', newTheme)
             currentThemeRef.current = newTheme
             rerenderBadgeWithNewTheme(newTheme)
           }
@@ -192,7 +187,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       attributeFilter: ['data-theme'],
     })
 
-    console.log('[reCAPTCHA] Started monitoring theme changes')
+    devLog('[reCAPTCHA] Started monitoring theme changes')
   }, [rerenderBadgeWithNewTheme])
 
   /**
@@ -200,7 +195,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
    */
   const initializeReCaptcha = useCallback(async (): Promise<void> => {
     if (!wpConfig?.enabled || !wpConfig?.site_keys?.v3) {
-      console.log('[reCAPTCHA] Service disabled or not configured')
+      devLog('[reCAPTCHA] Service disabled or not configured')
       return
     }
 
@@ -218,7 +213,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       const theme = detectCurrentTheme()
       currentThemeRef.current = theme
 
-      console.log('[reCAPTCHA] Rendering widget with theme:', theme)
+      devLog('[reCAPTCHA] Rendering widget with theme:', theme)
 
       const sitekey = wpConfig.site_keys.v3
       const badge = wpConfig.badge_position || 'bottomright'
@@ -237,7 +232,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
       // Start monitoring theme changes
       startThemeMonitoring()
 
-      console.log('[reCAPTCHA] Initialization complete, clientId:', newClientId)
+      devLog('[reCAPTCHA] Initialization complete, clientId:', newClientId)
     } catch (error) {
       console.error('[reCAPTCHA] Initialization failed:', error)
       setError('Failed to initialize reCAPTCHA service')
@@ -254,12 +249,12 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
 
     // Check if cache is still valid
     if (verification && isCacheValid(verification)) {
-      console.log('[reCAPTCHA] Using cached verification, score:', verification.score)
+      devLog('[reCAPTCHA] Using cached verification, score:', verification.score)
       return
     }
 
     try {
-      console.log('[reCAPTCHA] Executing page_view verification')
+      devLog('[reCAPTCHA] Executing page_view verification')
 
       // Execute reCAPTCHA v3
       const token = await executeReCaptcha(clientId, 'page_view')
@@ -269,7 +264,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
 
       // Verify with WordPress
       const result = await verifyReCaptchaToken(token, 'page_view')
-      console.log('[reCAPTCHA] Verification result:', result)
+      devLog('[reCAPTCHA] Verification result:', result)
 
       if (result.success && result.score !== undefined) {
         const newVerification: VerificationCache = {
@@ -283,15 +278,10 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
         // Check if user should be blocked
         const threshold = getThreshold(wpConfig)
         if (result.score < threshold) {
-          console.log(
-            '[reCAPTCHA] Blocking user - score below threshold:',
-            result.score,
-            '<',
-            threshold
-          )
+          devLog('[reCAPTCHA] Blocking user - score below threshold:', result.score, '<', threshold)
           setIsBlocked(true)
         } else {
-          console.log(
+          devLog(
             '[reCAPTCHA] User verified - allowing access, score:',
             result.score,
             '>=',
@@ -355,7 +345,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
         delete window.initReCaptcha
       }
 
-      console.log('[reCAPTCHA] Cleanup complete')
+      devLog('[reCAPTCHA] Cleanup complete')
     }
   }, [])
 
@@ -373,7 +363,7 @@ const ReCaptchaGate: React.FC<ReCaptchaGateProps> = ({ children, cacheDuration =
 
   // Handle disabled reCAPTCHA (wpConfig is undefined while it is still loading)
   if (!config.recaptcha.enabled || (wpConfig && !wpConfig.enabled)) {
-    console.log('[reCAPTCHA] Service disabled, allowing access')
+    devLog('[reCAPTCHA] Service disabled, allowing access')
     return <>{children}</>
   }
 

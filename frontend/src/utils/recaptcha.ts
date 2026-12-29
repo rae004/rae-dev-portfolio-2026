@@ -16,7 +16,7 @@
  * @since 2.0.0 (Fresh implementation)
  */
 
-import { getWordPressApiBase } from '../config/environment'
+import { devLog, getWordPressApiBase } from '../config/environment'
 
 type BadgePosition = 'bottomright' | 'bottomleft' | 'inline'
 type ThemeType = 'light' | 'dark'
@@ -95,7 +95,7 @@ export const fetchReCaptchaConfig = async (): Promise<ReCaptchaConfig> => {
   }
 
   const config = await response.json()
-  console.log('[reCAPTCHA] Configuration loaded:', config)
+  devLog('[reCAPTCHA] Configuration loaded:', config)
   return config
 }
 
@@ -150,7 +150,7 @@ export const loadGoogleReCaptchaScript = (): Promise<void> => {
 
       // Set up global callback for explicit rendering
       window.initReCaptcha = () => {
-        console.log('[reCAPTCHA] Script loaded successfully')
+        devLog('[reCAPTCHA] Script loaded successfully')
         resolve()
       }
 
@@ -164,7 +164,7 @@ export const loadGoogleReCaptchaScript = (): Promise<void> => {
         reject(new Error('Failed to load Google reCAPTCHA scripts'))
       }
 
-      console.log('[reCAPTCHA] Loading scripts with explicit rendering')
+      devLog('[reCAPTCHA] Loading scripts with explicit rendering')
       document.head.appendChild(script)
     } catch (error) {
       reject(error)
@@ -201,7 +201,7 @@ export const detectCurrentTheme = (): ThemeType => {
   ]
 
   const theme = darkThemes.includes(currentTheme) ? 'dark' : 'light'
-  console.log('[reCAPTCHA] Detected DaisyUI theme:', currentTheme, '→ reCAPTCHA theme:', theme)
+  devLog('[reCAPTCHA] Detected DaisyUI theme:', currentTheme, '→ reCAPTCHA theme:', theme)
 
   return theme
 }
@@ -230,7 +230,7 @@ export const removeBadgeElements = (): void => {
     }
   })
 
-  console.log('[reCAPTCHA] Removed existing badge elements')
+  devLog('[reCAPTCHA] Removed existing badge elements')
 }
 
 /**
@@ -245,7 +245,7 @@ export const createBadgeContainer = (): HTMLElement => {
   container.id = 'recaptcha-badge-container'
   container.style.cssText = 'position: fixed; bottom: 0; right: 0; z-index: 1000;'
 
-  console.log('[reCAPTCHA] Created badge container')
+  devLog('[reCAPTCHA] Created badge container')
   document.body.appendChild(container)
 
   return container
@@ -272,7 +272,7 @@ export const executeReCaptcha = async (
       window.grecaptcha
         .execute(clientId, { action })
         .then((token: string) => {
-          console.log('[reCAPTCHA] Token generated for action:', action, 'clientId:', clientId)
+          devLog('[reCAPTCHA] Token generated for action:', action, 'clientId:', clientId)
           resolve(token)
         })
         .catch((error: unknown) => {
