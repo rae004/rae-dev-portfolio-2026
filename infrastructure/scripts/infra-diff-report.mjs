@@ -17,6 +17,7 @@
 
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 export const REQUIRED_CONFIG = [
   ['CDK_DEFAULT_ACCOUNT', 'repository variable', 'the stacks would target the wrong account'],
@@ -123,16 +124,79 @@ export const extractDiff = text => {
     .trim();
 };
 
+// The stacks deploy to one AWS partition (`aws`, region us-east-1). CDK keeps
+// lookup tables (Mappings) with one row per partition, and a CDK upgrade can
+// add a row for another partition (aws-eusc in 2026-12, issue #519). No
+// resource changes, so CloudFormation deploys nothing, the deployed template
+// never gains the row, and the difference would be reported for ever.
+const DEPLOY_PARTITION = 'aws';
+const OTHER_PARTITION = /^aws-[a-z0-9-]+$/;
+
+const isPlainObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// `[~] Mapping <id> <id>: <json> to <json>`. The JSON may itself hold " to ",
+// so try each one until both halves parse.
+const parseMappingChange = line => {
+  const match = /^\[~\] Mapping \S+ \S+: (.*)$/.exec(line);
+  if (!match) return null;
+  const body = match[1];
+  for (let index = body.indexOf(' to '); index !== -1; index = body.indexOf(' to ', index + 1)) {
+    try {
+      return { before: JSON.parse(body.slice(0, index)), after: JSON.parse(body.slice(index + 4)) };
+    } catch {
+      // not the separator; try the next one
+    }
+  }
+  return null;
+};
+
+// True for a changed lookup table that is keyed by partition, whose `aws` row
+// is untouched and whose only changed rows belong to other partitions.
+// Anything else (a table added or removed, a table keyed by something else, a
+// line that does not parse) is not ignored.
+export const isOtherPartitionMappingChange = line => {
+  const change = parseMappingChange(line);
+  if (!change || !isPlainObject(change.before) || !isPlainObject(change.after)) return false;
+  const { before, after } = change;
+  if (!(DEPLOY_PARTITION in before) || !(DEPLOY_PARTITION in after)) return false;
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    key => !isDeepStrictEqual(before[key], after[key]),
+  );
+  return changed.length > 0 && changed.every(key => OTHER_PARTITION.test(key));
+};
+
+// Lines of a diff that are not a change: the stack header, the section header
+// of the lookup tables, blank lines and CDK's own note about differences it
+// left out (a non-ASCII character read back from CloudFormation as "?").
+const NOT_A_CHANGE = [
+  /^Stack \S+/,
+  /^Mappings$/,
+  /^\s*$/,
+  /^Omitted \d+ changes because they are likely mangled non-ASCII characters\./,
+];
+
+// True when the diff holds at least one ignored lookup-table row and nothing
+// else. An unknown line counts as a change.
+export const hasOnlyIgnoredChanges = diff => {
+  const lines = diff.split('\n');
+  return (
+    lines.some(isOtherPartitionMappingChange) &&
+    lines.every(line => isOtherPartitionMappingChange(line) || NOT_A_CHANGE.some(re => re.test(line)))
+  );
+};
+
 export const analyzeDiff = diff => {
   const lines = diff.split('\n');
   const noDifferences = /There were no differences/.test(diff);
+  const onlyIgnored = !noDifferences && hasOnlyIgnoredChanges(diff);
   const resourceChanges = lines.filter(line => /^\[[-+~]\] (?:AWS|Custom)::/.test(line)).length;
   const destructive = lines.filter(line => DESTRUCTIVE_PATTERNS.some(re => re.test(line)));
-  return { noDifferences, resourceChanges, destructive };
+  return { noDifferences, onlyIgnored, resourceChanges, destructive };
 };
 
-export const verdict = ({ noDifferences, resourceChanges }) => {
+export const verdict = ({ noDifferences, onlyIgnored, resourceChanges }) => {
   if (noDifferences) return 'no differences';
+  if (onlyIgnored) return 'nothing to deploy (only lookup-table rows for AWS partitions the stacks do not use)';
   if (resourceChanges === 0) return 'changes outside resources (outputs, parameters or IAM statements)';
   return `${resourceChanges} resource${resourceChanges === 1 ? '' : 's'} change`;
 };
@@ -180,8 +244,11 @@ export const buildSummary = stacks => {
   return out.join('\n');
 };
 
-// True when a `cdk diff` output shows the stack differs from what is deployed.
-export const diffHasChanges = text => !analyzeDiff(extractDiff(text)).noDifferences;
+// True when a `cdk diff` output shows a difference a deploy would act on.
+export const diffHasChanges = text => {
+  const { noDifferences, onlyIgnored } = analyzeDiff(extractDiff(text));
+  return !noDifferences && !onlyIgnored;
+};
 
 // Titles the release workflow cuts a release for (feat, fix, perf, or any
 // breaking change). Only a release deploys infrastructure.
