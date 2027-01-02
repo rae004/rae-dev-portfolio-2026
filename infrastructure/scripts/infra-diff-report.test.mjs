@@ -8,6 +8,8 @@ import {
   isReleasingTitle,
   extractDiff,
   findLeaks,
+  hasOnlyIgnoredChanges,
+  isOtherPartitionMappingChange,
   maskValues,
   redactTemplate,
   residualAddresses,
@@ -160,6 +162,77 @@ test('diffHasChanges tells a changed stack from an unchanged one', () => {
   assert.equal(diffHasChanges('Stack RaePortfolioDev\nResources\n[+] AWS::IAM::Role Thing ThingA1\n'), true);
   assert.equal(diffHasChanges('Stack RaePortfolioDev\nOutputs\n[+] Output X X: {}\n'), true);
   assert.throws(() => diffHasChanges('synthesis failed'), /no "Stack <name>" line/);
+});
+
+// The `cdk diff` output of both stacks after the CDK upgrade of 2026-12-21
+// (issue #519), as CI saw it.
+const ZONES = '{"aws":{"zoneId":"Z2FDTNDATAQYW2"},"aws-cn":{"zoneId":"Z3RFFRIM2A3IF5"}}';
+const ZONES_EUSC =
+  '{"aws":{"zoneId":"Z2FDTNDATAQYW2"},"aws-cn":{"zoneId":"Z3RFFRIM2A3IF5"},"aws-eusc":{"zoneId":"Z02010231DDS20FNRTLEC"}}';
+const mappingLine = (before, after) =>
+  `[~] Mapping AWSCloudFrontPartitionHostedZoneIdMap AWSCloudFrontPartitionHostedZoneIdMap: ${before} to ${after}`;
+const EUSC_LINE = mappingLine(ZONES, ZONES_EUSC);
+const EUSC_DIFF = `${NOISE}
+Mappings
+${EUSC_LINE}
+
+Omitted 5 changes because they are likely mangled non-ASCII characters. Use --strict to print them.
+
+
+✨  Number of stacks with differences: 1
+`;
+
+test('a lookup-table row for another partition is not a change', () => {
+  assert.equal(isOtherPartitionMappingChange(EUSC_LINE), true);
+  assert.equal(diffHasChanges(EUSC_DIFF), false);
+  const result = analyzeDiff(extractDiff(EUSC_DIFF));
+  assert.equal(result.noDifferences, false);
+  assert.equal(result.onlyIgnored, true);
+  assert.match(verdict(result), /^nothing to deploy/);
+  // a row removed, or changed, for another partition
+  assert.equal(isOtherPartitionMappingChange(mappingLine(ZONES_EUSC, ZONES)), true);
+  assert.equal(isOtherPartitionMappingChange(mappingLine(ZONES, ZONES.replace('Z3RFFRIM2A3IF5', 'ZNEW'))), true);
+});
+
+test('a lookup-table change that could reach the stacks is still a change', () => {
+  const awsRowChanged = mappingLine(ZONES, ZONES_EUSC.replace('Z2FDTNDATAQYW2', 'ZCHANGED'));
+  const regionTable =
+    '[~] Mapping RegionMap RegionMap: {"us-east-1":{"ami":"a"}} to {"us-east-1":{"ami":"a"},"aws-eusc":{"ami":"b"}}';
+  const regionRowChanged =
+    '[~] Mapping RegionMap RegionMap: {"aws":{"x":1},"us-east-1":{"ami":"a"}} to {"aws":{"x":1},"us-east-1":{"ami":"b"}}';
+  const lines = [
+    awsRowChanged,
+    regionTable, // not keyed by partition: no `aws` row
+    regionRowChanged,
+    mappingLine(ZONES, ZONES), // nothing changed: not a line to ignore
+    mappingLine(ZONES, 'not json'),
+    `[+] Mapping New New: ${ZONES_EUSC}`,
+    `[-] Mapping Old Old: ${ZONES}`,
+  ];
+  for (const line of lines) {
+    assert.equal(isOtherPartitionMappingChange(line), false, line);
+  }
+  assert.equal(diffHasChanges(`Stack S\nMappings\n${awsRowChanged}\n`), true);
+  assert.equal(diffHasChanges(`Stack S\nMappings\n[+] Mapping New New: ${ZONES_EUSC}\n`), true);
+});
+
+test('an ignored row next to a real change does not hide the change', () => {
+  const withResource = `Stack S\nMappings\n${EUSC_LINE}\n\nResources\n[~] AWS::Lambda::Function Fn FnABC\n └─ [~] Timeout\n`;
+  const withOutput = `Stack S\nMappings\n${EUSC_LINE}\n\nOutputs\n[+] Output X X: {}\n`;
+  const withUnknown = `Stack S\nMappings\n${EUSC_LINE}\nSomething new from a later CDK\n`;
+  for (const text of [withResource, withOutput, withUnknown]) {
+    assert.equal(hasOnlyIgnoredChanges(extractDiff(text)), false, text);
+    assert.equal(diffHasChanges(text), true, text);
+  }
+  assert.equal(analyzeDiff(extractDiff(withResource)).resourceChanges, 1);
+  // no ignored row at all: the helper must not call an empty diff "ignored"
+  assert.equal(hasOnlyIgnoredChanges('Stack S\nMappings\n'), false);
+});
+
+test('summary says when there is nothing to deploy', () => {
+  const md = buildSummary([{ label: 'RaePortfolioDev', diff: extractDiff(EUSC_DIFF) }]);
+  assert.match(md, /### RaePortfolioDev: nothing to deploy/);
+  assert.ok(md.includes('aws-eusc'), 'the diff is still shown');
 });
 
 test('isReleasingTitle matches the titles that cut a release', () => {
